@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:arktall;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+
+arktall:
+  jwt:
+    secret: test-only-secret-change-me-test-only-secret-change-me
+    access-token-ttl-minutes: 15
+  session:
+    refresh-token-ttl-days: 30

@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: arktall-rh
+  datasource:
+    url: jdbc:postgresql://localhost:5432/arktall_rh
+    username: ${DB_USERNAME:arktall}
+    password: ${DB_PASSWORD:arktall}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    locations: classpath:db/migration
+
+arktall:
+  jwt:
+    # ATENCAO: valor abaixo e apenas para desenvolvimento local.
+    # Em qualquer ambiente real, definir JWT_SECRET com um segredo aleatorio de pelo menos 32 bytes.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+    access-token-ttl-minutes: 15
+  session:
+    refresh-token-ttl-days: 30
