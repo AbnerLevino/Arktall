@@ -1,8 +1,26 @@
 package com.arktall.rh.shared.web;
 
+import com.arktall.rh.company.CompanyNotFoundException;
+import com.arktall.rh.company.DepartmentCycleException;
+import com.arktall.rh.company.DepartmentNotFoundException;
+import com.arktall.rh.company.InvalidTaxIdException;
+import com.arktall.rh.company.TaxIdAlreadyInUseException;
 import com.arktall.rh.identity.authentication.InvalidCredentialsException;
 import com.arktall.rh.identity.person.EmailAlreadyInUseException;
 import com.arktall.rh.identity.session.InvalidSessionException;
+import com.arktall.rh.membership.DepartmentManagerAlreadyAssignedException;
+import com.arktall.rh.membership.DepartmentManagerAssignmentNotFoundException;
+import com.arktall.rh.membership.InactiveMembershipException;
+import com.arktall.rh.membership.ManagerRoleRequiredException;
+import com.arktall.rh.membership.MembershipAlreadyOpenException;
+import com.arktall.rh.membership.MembershipNotFoundException;
+import com.arktall.rh.membership.MembershipTypeException;
+import com.arktall.rh.platform.PersonAlreadyPlatformAdminException;
+import com.arktall.rh.platform.PlatformAdminNotFoundException;
+import com.arktall.rh.shared.authorization.CompanyNotActiveException;
+import com.arktall.rh.shared.authorization.MissingOrInvalidAccessTokenException;
+import com.arktall.rh.shared.authorization.NotAuthorizedAsPlatformAdminException;
+import com.arktall.rh.shared.authorization.NotAuthorizedForCompanyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -26,6 +44,98 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InvalidSessionException.class)
     public ResponseEntity<ApiError> handleInvalidSession(InvalidSessionException ex) {
         return error(HttpStatus.UNAUTHORIZED, "Sessão inválida ou expirada.");
+    }
+
+    @ExceptionHandler(InvalidTaxIdException.class)
+    public ResponseEntity<ApiError> handleInvalidTaxId(InvalidTaxIdException ex) {
+        return error(HttpStatus.BAD_REQUEST, "CNPJ inválido.");
+    }
+
+    @ExceptionHandler(TaxIdAlreadyInUseException.class)
+    public ResponseEntity<ApiError> handleTaxIdAlreadyInUse(TaxIdAlreadyInUseException ex) {
+        return error(HttpStatus.CONFLICT, "CNPJ já cadastrado.");
+    }
+
+    @ExceptionHandler(CompanyNotFoundException.class)
+    public ResponseEntity<ApiError> handleCompanyNotFound(CompanyNotFoundException ex) {
+        return error(HttpStatus.NOT_FOUND, "Empresa não encontrada.");
+    }
+
+    @ExceptionHandler(PersonAlreadyPlatformAdminException.class)
+    public ResponseEntity<ApiError> handlePersonAlreadyPlatformAdmin(PersonAlreadyPlatformAdminException ex) {
+        return error(HttpStatus.CONFLICT, "Pessoa já é administradora da plataforma.");
+    }
+
+    @ExceptionHandler(PlatformAdminNotFoundException.class)
+    public ResponseEntity<ApiError> handlePlatformAdminNotFound(PlatformAdminNotFoundException ex) {
+        return error(HttpStatus.NOT_FOUND, "Administrador de plataforma não encontrado.");
+    }
+
+    @ExceptionHandler(DepartmentNotFoundException.class)
+    public ResponseEntity<ApiError> handleDepartmentNotFound(DepartmentNotFoundException ex) {
+        return error(HttpStatus.NOT_FOUND, "Departamento não encontrado.");
+    }
+
+    @ExceptionHandler(DepartmentCycleException.class)
+    public ResponseEntity<ApiError> handleDepartmentCycle(DepartmentCycleException ex) {
+        return error(HttpStatus.BAD_REQUEST, "Essa mudança criaria um ciclo na hierarquia de departamentos.");
+    }
+
+    @ExceptionHandler(MembershipNotFoundException.class)
+    public ResponseEntity<ApiError> handleMembershipNotFound(MembershipNotFoundException ex) {
+        return error(HttpStatus.NOT_FOUND, "Vínculo não encontrado.");
+    }
+
+    @ExceptionHandler(MembershipAlreadyOpenException.class)
+    public ResponseEntity<ApiError> handleMembershipAlreadyOpen(MembershipAlreadyOpenException ex) {
+        return error(HttpStatus.CONFLICT, "Essa pessoa já tem um vínculo aberto nessa empresa.");
+    }
+
+    @ExceptionHandler(InactiveMembershipException.class)
+    public ResponseEntity<ApiError> handleInactiveMembership(InactiveMembershipException ex) {
+        return error(HttpStatus.CONFLICT, "O vínculo já foi encerrado.");
+    }
+
+    @ExceptionHandler(MembershipTypeException.class)
+    public ResponseEntity<ApiError> handleMembershipType(MembershipTypeException ex) {
+        return error(HttpStatus.CONFLICT, "O vínculo não tem o tipo esperado para essa operação.");
+    }
+
+    @ExceptionHandler(ManagerRoleRequiredException.class)
+    public ResponseEntity<ApiError> handleManagerRoleRequired(ManagerRoleRequiredException ex) {
+        return error(HttpStatus.CONFLICT, "Só um vínculo com papel MANAGER pode gerenciar um departamento.");
+    }
+
+    @ExceptionHandler(DepartmentManagerAlreadyAssignedException.class)
+    public ResponseEntity<ApiError> handleDepartmentManagerAlreadyAssigned(
+            DepartmentManagerAlreadyAssignedException ex) {
+        return error(HttpStatus.CONFLICT, "Esse vínculo já gerencia esse departamento.");
+    }
+
+    @ExceptionHandler(DepartmentManagerAssignmentNotFoundException.class)
+    public ResponseEntity<ApiError> handleDepartmentManagerAssignmentNotFound(
+            DepartmentManagerAssignmentNotFoundException ex) {
+        return error(HttpStatus.NOT_FOUND, "Essa atribuição de gerência não existe ou já foi encerrada.");
+    }
+
+    @ExceptionHandler(MissingOrInvalidAccessTokenException.class)
+    public ResponseEntity<ApiError> handleMissingOrInvalidAccessToken(MissingOrInvalidAccessTokenException ex) {
+        return error(HttpStatus.UNAUTHORIZED, "Token de acesso ausente ou inválido.");
+    }
+
+    @ExceptionHandler(NotAuthorizedForCompanyException.class)
+    public ResponseEntity<ApiError> handleNotAuthorizedForCompany(NotAuthorizedForCompanyException ex) {
+        return error(HttpStatus.FORBIDDEN, "Você não tem autorização para agir nessa empresa.");
+    }
+
+    @ExceptionHandler(CompanyNotActiveException.class)
+    public ResponseEntity<ApiError> handleCompanyNotActive(CompanyNotActiveException ex) {
+        return error(HttpStatus.FORBIDDEN, "Essa empresa está suspensa ou cancelada.");
+    }
+
+    @ExceptionHandler(NotAuthorizedAsPlatformAdminException.class)
+    public ResponseEntity<ApiError> handleNotAuthorizedAsPlatformAdmin(NotAuthorizedAsPlatformAdminException ex) {
+        return error(HttpStatus.FORBIDDEN, "Essa ação exige acesso de administrador da plataforma.");
     }
 
     private ResponseEntity<ApiError> error(HttpStatus status, String message) {
