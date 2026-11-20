@@ -19,7 +19,7 @@ class RegistrationServiceTest {
 
     @Test
     void registersPersonWithHashedPassword() {
-        when(personRepository.existsByEmail("ana@example.com")).thenReturn(false);
+        when(personRepository.existsByEmailIgnoreCase("ana@example.com")).thenReturn(false);
         when(personRepository.save(any(Person.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Person person = registrationService.register("ana@example.com", "senha-forte-123");
@@ -31,7 +31,7 @@ class RegistrationServiceTest {
 
     @Test
     void rejectsDuplicateEmail() {
-        when(personRepository.existsByEmail("ana@example.com")).thenReturn(true);
+        when(personRepository.existsByEmailIgnoreCase("ana@example.com")).thenReturn(true);
 
         assertThatThrownBy(() -> registrationService.register("ana@example.com", "senha-forte-123"))
                 .isInstanceOf(EmailAlreadyInUseException.class);

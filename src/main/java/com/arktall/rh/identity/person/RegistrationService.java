@@ -18,7 +18,7 @@ public class RegistrationService {
     }
 
     public Person register(String email, String rawPassword) {
-        if (personRepository.existsByEmail(email)) {
+        if (personRepository.existsByEmailIgnoreCase(email)) {
             throw new EmailAlreadyInUseException(email);
         }
         Person person = new Person(UUID.randomUUID(), email, passwordEncoder.encode(rawPassword), Instant.now());

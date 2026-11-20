@@ -26,7 +26,7 @@ class AuthenticationServiceTest {
     void authenticatesWithCorrectPassword() {
         Person person = new Person(UUID.randomUUID(), "ana@example.com",
                 passwordEncoder.encode("senha-forte-123"), Instant.now());
-        when(personRepository.findByEmail("ana@example.com")).thenReturn(Optional.of(person));
+        when(personRepository.findByEmailIgnoreCase("ana@example.com")).thenReturn(Optional.of(person));
 
         Person authenticated = authenticationService.authenticate("ana@example.com", "senha-forte-123");
 
@@ -37,7 +37,7 @@ class AuthenticationServiceTest {
     void rejectsWrongPassword() {
         Person person = new Person(UUID.randomUUID(), "ana@example.com",
                 passwordEncoder.encode("senha-forte-123"), Instant.now());
-        when(personRepository.findByEmail("ana@example.com")).thenReturn(Optional.of(person));
+        when(personRepository.findByEmailIgnoreCase("ana@example.com")).thenReturn(Optional.of(person));
 
         assertThatThrownBy(() -> authenticationService.authenticate("ana@example.com", "senha-errada"))
                 .isInstanceOf(InvalidCredentialsException.class);
@@ -45,7 +45,7 @@ class AuthenticationServiceTest {
 
     @Test
     void rejectsUnknownEmail() {
-        when(personRepository.findByEmail("desconhecido@example.com")).thenReturn(Optional.empty());
+        when(personRepository.findByEmailIgnoreCase("desconhecido@example.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> authenticationService.authenticate("desconhecido@example.com", "qualquer"))
                 .isInstanceOf(InvalidCredentialsException.class);

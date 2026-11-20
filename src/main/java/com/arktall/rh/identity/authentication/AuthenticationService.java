@@ -17,7 +17,7 @@ public class AuthenticationService {
     }
 
     public Person authenticate(String email, String rawPassword) {
-        Person person = personRepository.findByEmail(email)
+        Person person = personRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(InvalidCredentialsException::new);
         if (!passwordEncoder.matches(rawPassword, person.getPasswordHash())) {
             throw new InvalidCredentialsException();
