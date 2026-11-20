@@ -1,17 +1,17 @@
 package com.arktall.rh.integration;
 
-import com.arktall.rh.company.Company;
-import com.arktall.rh.company.CompanyRepository;
-import com.arktall.rh.company.Department;
-import com.arktall.rh.company.DepartmentManager;
-import com.arktall.rh.company.DepartmentManagerRepository;
-import com.arktall.rh.company.DepartmentRepository;
+import com.arktall.rh.company.company.Company;
+import com.arktall.rh.company.company.CompanyRepository;
+import com.arktall.rh.company.department.Department;
+import com.arktall.rh.company.department.DepartmentManager;
+import com.arktall.rh.company.department.DepartmentManagerRepository;
+import com.arktall.rh.company.department.DepartmentRepository;
 import com.arktall.rh.identity.person.Person;
 import com.arktall.rh.identity.person.PersonRepository;
-import com.arktall.rh.membership.Membership;
-import com.arktall.rh.membership.MembershipRepository;
-import com.arktall.rh.membership.MembershipRole;
-import com.arktall.rh.membership.MembershipType;
+import com.arktall.rh.membership.membership.Membership;
+import com.arktall.rh.membership.membership.MembershipRepository;
+import com.arktall.rh.membership.membership.MembershipRole;
+import com.arktall.rh.membership.membership.MembershipType;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;

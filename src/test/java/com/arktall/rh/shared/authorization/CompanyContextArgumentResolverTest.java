@@ -1,13 +1,13 @@
 package com.arktall.rh.shared.authorization;
 
-import com.arktall.rh.company.Company;
-import com.arktall.rh.company.CompanyService;
-import com.arktall.rh.company.CompanyStatus;
+import com.arktall.rh.company.company.Company;
+import com.arktall.rh.company.company.CompanyService;
+import com.arktall.rh.company.company.CompanyStatus;
 import com.arktall.rh.identity.session.AccessTokenService;
-import com.arktall.rh.membership.Membership;
-import com.arktall.rh.membership.MembershipRepository;
-import com.arktall.rh.membership.MembershipRole;
-import com.arktall.rh.membership.MembershipType;
+import com.arktall.rh.membership.membership.Membership;
+import com.arktall.rh.membership.membership.MembershipRepository;
+import com.arktall.rh.membership.membership.MembershipRole;
+import com.arktall.rh.membership.membership.MembershipType;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;

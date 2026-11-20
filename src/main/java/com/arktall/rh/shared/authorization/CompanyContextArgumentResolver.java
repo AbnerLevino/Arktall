@@ -1,10 +1,10 @@
 package com.arktall.rh.shared.authorization;
 
-import com.arktall.rh.company.Company;
-import com.arktall.rh.company.CompanyService;
+import com.arktall.rh.company.company.Company;
+import com.arktall.rh.company.company.CompanyService;
 import com.arktall.rh.identity.session.AccessTokenService;
-import com.arktall.rh.membership.Membership;
-import com.arktall.rh.membership.MembershipRepository;
+import com.arktall.rh.membership.membership.Membership;
+import com.arktall.rh.membership.membership.MembershipRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.MethodParameter;
 import org.springframework.stereotype.Component;
