@@ -1,11 +1,5 @@
 # Arktall RH — Visão de Produto e Arquitetura
 
-> Documento de leitura humana (fundador, futuros sócios, desenvolvedores novos, contadores parceiros). Não é o
-> contexto operacional para IA — para isso, veja `CLAUDE.md` e `docs/DECISOES-TECNICAS.md`. Este documento
-> explica **o que o Arktall RH quer ser e por quê**; os outros dois explicam **como ele é construído, decisão
-> por decisão**. Em caso de conflito sobre uma decisão técnica já tomada, os outros dois documentos têm
-> precedência — este aqui é a narrativa, não o registro oficial.
-
 Base conceitual: `Arktall RH — Visão (v1)`, de 18/11/2026. Esta versão amplia, atualiza contra o que já foi
 construído, e separa explicitamente **visão de longo prazo** de **estado atual real** — as duas coisas estavam
 misturadas no v1, e misturá-las é a forma mais fácil de alguém novo achar que o sistema já faz mais do que faz.
@@ -250,12 +244,14 @@ precisa confirmar ou derrubar — de preferência antes de escrever código do f
 
 ## 10. Estado atual e próximos passos
 
-Em 20/11/2026: a Etapa 1 técnica (identidade, empresa, departamento, vínculo, autorização por recurso, RLS)
-está construída, testada contra Postgres real e committada. Nenhuma parte do roadmap de produto (seção 8)
+Em 21/11/2026: a Etapa 1 técnica (identidade, empresa, departamento, vínculo, autorização por recurso, RLS)
+está construída, testada contra Postgres real e committada. A Etapa 2 (planos e assinaturas) teve a arquitetura
+revisada em 21/11 e está em construção — o histórico de status da empresa já existe; catálogo de planos,
+assinaturas e controle de acesso por funcionalidade vêm a seguir. Nenhuma parte do roadmap de produto (seção 8)
 começou — o roadmap de produto só arranca quando entitlement, mensageria e recrutamento (etapas técnicas 2 a 4)
 existirem.
 
-Para o detalhe de como essa fundação foi construída, as convenções de código, a stratégia de testes e o plano
+Para o detalhe de como essa fundação foi construída, as convenções de código, a estratégia de testes e o plano
 técnico etapa por etapa, veja `02-engenharia-software.md`, neste mesmo diretório.
 
 ## 11. Referências
