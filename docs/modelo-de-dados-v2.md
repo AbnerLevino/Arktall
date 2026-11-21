@@ -6,7 +6,7 @@ Nov 17, 2026 · @Abner dos Santos Levino
 
 Este documento define o modelo de dados da primeira versão do Arktall RH (Núcleo + Recrutamento) e é a base dos requisitos, das regras de negócio e dos casos de uso que virão nos próximos documentos.
 
-- **Dentro do escopo:** identidade (pessoa, empresa, vínculo, departamento), entitlement por módulo, mensageria contextual e recrutamento (vaga, candidatura, funil).
+- **Dentro do escopo:** identidade (pessoa, empresa, vínculo, departamento), entitlement por plano de assinatura (revisado em 2026-11-20, ver `docs/DECISOES-TECNICAS.md`), mensageria contextual e recrutamento (vaga, candidatura, funil).
 - **Fora do escopo:** Admissão, Onboarding, Ponto e Folha (rascunho não revisado na seção 8), API e telas.
 
 SGBD: PostgreSQL 16. O schema desta versão foi aplicado e testado contra um Postgres real, com 12 casos de integridade (violações barradas e usos válidos aceitos).
@@ -29,7 +29,7 @@ O modelo gira em torno de uma ideia: a pessoa é global, e tudo que pertence a u
 | DM-08 | UUID como chave primária | Não expõe contagem de registros nem sequência | Inteiro sequencial |
 | DM-09 | Instantes em `TIMESTAMPTZ` (UTC); datas civis em `DATE` (contratação, desligamento) | Evita ambiguidade de fuso; contratação é uma data, não um instante | `TIMESTAMP` sem fuso |
 | DM-10 | Leitura de mensagem em tabela própria (`message_read_receipt`) | Funciona igual em conversa direta e em grupo | Coluna `read_at` na mensagem (só serve para conversa de duas pessoas) |
-| DM-11 | Entitlement por módulo em `company_module` | Vender Recrutamento e Onboarding primeiro e liberar outros módulos depois ao mesmo cliente | Todos os módulos liberados para todos |
+| DM-11 | Entitlement por plano de assinatura (`plan`/`subscription`), não por módulo individual (revisado em 2026-11-20, ver `docs/DECISOES-TECNICAS.md`) | Vender uma solução de RH por plano comercial; módulo passa a ser só organização interna do catálogo, não unidade vendida | `company_module` por módulo individual (descartado) |
 
 ## 3. Diagramas
 
@@ -49,7 +49,7 @@ Vaga, candidatura, participação e mensagem apontam para o vínculo, então can
 
 ## 4. Dicionário de dados
 
-São 14 tabelas em quatro grupos. Em todas, `id` é UUID e chave primária (exceto onde a chave é composta, indicado), e «Obrig.» significa `NOT NULL`. As tabelas de negócio, ou seja, todas menos `person`, `refresh_token` e `module`, carregam `company_id`.
+São 19 tabelas em quatro grupos. Em todas, `id` é UUID e chave primária (exceto onde a chave é composta, indicado), e «Obrig.» significa `NOT NULL`. As tabelas de negócio, ou seja, todas menos `person`, `refresh_token`, `module`, `feature`, `plan` e `plan_feature`, carregam `company_id`.
 
 ### Identidade e empresa
 
@@ -119,9 +119,10 @@ São 14 tabelas em quatro grupos. Em todas, `id` é UUID e chave primária (exce
 | membership\_id | uuid | Sim | FK composta para `membership`; deve ser funcionário com papel `MANAGER` (RA-01) |
 | company\_id | uuid | Sim | Mesma empresa nos dois lados (RI-12) |
 
-### Entitlement por módulo
+### Entitlement por plano (revisado em 2026-11-20 — ver `docs/DECISOES-TECNICAS.md`)
 
-**module**: catálogo dos módulos vendáveis. Dado de referência, igual para todas as empresas.
+**module**: agrupamento organizacional do catálogo (menu/UI). Dado de referência, igual para todas as empresas.
+Não participa mais da autorização (isso passou para `feature`; ver `RA-04` revisado na seção 5).
 
 | Coluna | Tipo | Obrig. | Significado e restrição |
 | --- | --- | --- | --- |
@@ -129,13 +130,76 @@ São 14 tabelas em quatro grupos. Em todas, `id` é UUID e chave primária (exce
 | key | varchar(50) | Sim | Identificador estável; único. Valores iniciais: `recruitment`, `admission`, `onboarding`, `time_clock`, `payroll` |
 | name | varchar(100) | Sim | Nome para exibição |
 
-**company\_module**: quais módulos cada empresa contratou. Chave composta `(company_id, module_id)`.
+**feature**: a capacidade controlável de fato — unidade de controle de acesso, mais fina que `module`. Dado de
+referência, igual para todas as empresas.
 
 | Coluna | Tipo | Obrig. | Significado e restrição |
 | --- | --- | --- | --- |
+| id | uuid | Sim | Chave primária |
+| module\_id | uuid | Sim | FK para `module`; agrupamento só organizacional, não autoriza nada por si só |
+| key | varchar(50) | Sim | Identificador estável; único (ex.: `recruitment.job_posting`, `payroll.payslip_generation`) |
+| name | varchar(100) | Sim | Nome para exibição |
+
+**plan**: o kit comercial vendido ao cliente. Dado de referência, igual para todas as empresas.
+
+| Coluna | Tipo | Obrig. | Significado e restrição |
+| --- | --- | --- | --- |
+| id | uuid | Sim | Chave primária |
+| key | varchar(50) | Sim | Identificador estável; único (ex.: `basic`, `platinum`, `enterprise`) |
+| name | varchar(100) | Sim | Nome para exibição |
+| reference\_price | numeric(12,2) | Não | Valor indicativo mostrado ao cliente na tela de opções; não cobra nada automaticamente — o valor real é negociado por contrato, fora do sistema |
+| active | boolean | Sim | Padrão `true`; `false` descontinua o plano para novas assinaturas sem apagar o histórico de quem já contratou |
+
+**plan\_feature**: quais features cada plano inclui. Dado de referência. Chave composta `(plan_id, feature_id)`.
+
+| Coluna | Tipo | Obrig. | Significado e restrição |
+| --- | --- | --- | --- |
+| plan\_id | uuid | Sim | FK para `plan` |
+| feature\_id | uuid | Sim | FK para `feature` |
+
+**subscription**: qual plano cada empresa tem, com vigência no tempo — substitui `company_module`. Mesmo padrão
+de `employment_contract` (seção 8): trocar de plano fecha a vigência atual e abre uma nova (RA-19), nunca
+sobrepondo (RI-21), preservando o histórico completo.
+
+| Coluna | Tipo | Obrig. | Significado e restrição |
+| --- | --- | --- | --- |
+| id | uuid | Sim | Chave primária |
 | company\_id | uuid | Sim | FK para `company` |
-| module\_id | uuid | Sim | FK para `module` |
-| enabled\_at | timestamptz | Sim | Quando o módulo foi habilitado |
+| plan\_id | uuid | Sim | FK para `plan` |
+| valid\_from | date | Sim | Data em que passou a valer; sempre a data em que o `platform_admin` executa a troca (RA-19) |
+| valid\_to | date | Não | Vazio = assinatura vigente |
+| status | varchar(20) | Sim | `ACTIVE` ou `CANCELED`; padrão `ACTIVE` |
+| created\_by\_platform\_admin\_id | uuid | Sim | FK para `platform_admin`; quem executou a troca (RA-18) |
+| created\_at | timestamptz | Sim | Auditoria |
+
+**company\_feature\_grant**: concessão de uma feature a uma empresa fora do plano — cobre addon vendido à parte
+e concessão administrativa (cortesia, negociação pontual) no mesmo mecanismo, distinguidos só por `type`.
+
+| Coluna | Tipo | Obrig. | Significado e restrição |
+| --- | --- | --- | --- |
+| id | uuid | Sim | Chave primária |
+| company\_id | uuid | Sim | FK para `company` |
+| feature\_id | uuid | Sim | FK para `feature` |
+| type | varchar(20) | Sim | `ADDON` ou `GRANT` |
+| granted\_by | uuid | Sim | FK para `person`; geralmente o `platform_admin` |
+| granted\_at | timestamptz | Sim | Quando a concessão começou a valer |
+| expires\_at | timestamptz | Não | Vazio = sem prazo definido |
+| revoked\_at | timestamptz | Não | Vazio = ainda ativa (mesmo padrão de `department_manager.unassigned_at`) |
+
+**plan\_change\_request**: pedido de upgrade/downgrade feito pela própria empresa cliente, pelo botão de "ver
+opções de plano". Não altera `subscription` por si só — só avisa o time, que efetiva a troca manualmente.
+
+| Coluna | Tipo | Obrig. | Significado e restrição |
+| --- | --- | --- | --- |
+| id | uuid | Sim | Chave primária |
+| company\_id | uuid | Sim | FK para `company` |
+| requested\_by\_membership\_id | uuid | Sim | FK composta para `membership`; quem do lado do cliente pediu |
+| requested\_plan\_id | uuid | Sim | FK para `plan`; o plano desejado |
+| requested\_at | timestamptz | Sim | Quando o pedido foi feito |
+| assigned\_to\_platform\_admin\_id | uuid | Não | FK para `platform_admin`; quem ficou responsável por atender |
+| note | text | Não | Anotação livre sobre a conversa com o cliente |
+| outcome | varchar(20) | Não | `CONVERTED`, `DECLINED` ou `NO_RESPONSE`; vazio = ainda em aberto |
+| resolved\_at | timestamptz | Não | Quando o pedido foi encerrado |
 
 ### Mensageria
 
@@ -227,6 +291,7 @@ O banco garante 15 regras (RI) e outras 7 só a aplicação consegue garantir (R
 | RI-13 | Uma conversa por candidatura, da mesma empresa | `UNIQUE (conversation_id)` e FK composta | Contexto (unicidade); proposta (mesma empresa) |
 | RI-14 | Quem cria a vaga é vínculo da mesma empresa | FK composta em `job_opening` | Proposta (decorre de DM-05) |
 | RI-15 | Mensagem não vazia, com até 10.000 caracteres | `CHECK` em `message.content` | Proposta |
+| RI-21 | Duas `subscription` da mesma empresa nunca têm vigência sobreposta | `EXCLUDE USING gist` com `daterange(valid_from, valid_to)` por `company_id` (extensão `btree_gist`), mesmo padrão da RI-16 | Proposta (revisão de entitlement, 2026-11-20) |
 
 ### Garantidas pela aplicação
 
@@ -235,10 +300,14 @@ O banco garante 15 regras (RI) e outras 7 só a aplicação consegue garantir (R
 | RA-01 | O vínculo em `department_manager` deve ser funcionário com papel `MANAGER` | Envolve outra linha (`membership`); um gatilho custaria mais manutenção do que vale | Contexto |
 | RA-02 | Conversa `CONTEXTUAL` só é criada pelo serviço do módulo dono, na mesma transação que grava a entidade (ex.: `application.conversation_id`); não existe endpoint público para criá-la | Depende do fluxo do módulo; risco baixo, custo de gatilho alto | Contexto |
 | RA-03 | Candidato só participa de conversas contextuais da própria candidatura; conversas `DIRECT` e `GROUP` exigem funcionário | Regra de autorização, não de dados | Contexto |
-| RA-04 | Um módulo só pode ser usado por empresa que tenha o registro em `company_module` | Autorização por módulo, checada a cada uso | Contexto |
+| RA-04 | Uma `feature` só pode ser usada por empresa que a tenha pela assinatura vigente (`plan_feature` do `plan` da `subscription` ativa) ou por concessão direta (`company_feature_grant` ativa, não expirada e não revogada) — checado a cada uso, numa guarda própria, separada da checagem de empresa ativa e da permissão individual do usuário | Autorização por funcionalidade, checada a cada uso | Revisado (entitlement por plano, 2026-11-20) |
 | RA-05 | Etapas finais da candidatura (`HIRED`, `REJECTED`) não mudam mais | Depende da etapa anterior (estado), não só da linha | Proposta |
 | RA-06 | Ao contratar, o vínculo do candidato passa a `EMPLOYEE` no mesmo registro, com data de contratação | Orquestra duas tabelas na mesma transação | Contexto |
 | RA-07 | Toda consulta é limitada ao `company_id` do vínculo ativo de quem está autenticado | Quem é o usuário vem da sessão, não do banco | Contexto (DM-02) |
+| RA-18 | Só `platform_admin` executa criação, troca ou cancelamento de `subscription`; não existe endpoint de autoatendimento para a empresa cliente mudar de plano sozinha | Decisão comercial, não de dados | Revisão de entitlement, 2026-11-20 |
+| RA-19 | Toda troca de plano (nova `subscription`) vale a partir do dia em que o `platform_admin` executa a ação — não existe agendamento para data futura | Não há ciclo de cobrança no sistema para calcular "fim de ciclo" | Revisão de entitlement, 2026-11-20 |
+| RA-20 | Cancelar a assinatura vigente da empresa muda `company.status` para `CANCELED`, na mesma transação, bloqueando a empresa inteira | Orquestra duas tabelas; reaproveita o bloqueio por `company.status` já existente | Revisão de entitlement, 2026-11-20 |
+| RA-21 | Um `plan_change_request` nunca altera `subscription` por si só; qualquer efetivação exige ação separada do `platform_admin` | Separa pedido de execução; evita automatizar a troca comercial | Revisão de entitlement, 2026-11-20 |
 
 ## 6. Índices
 
@@ -283,7 +352,7 @@ Esta seção acrescenta ao modelo v1 o que a primeira entrega é (admissão como
 | RA-06 (ampliada) | Contratar também cria o contrato com vigência e abre o pacote de admissão, na mesma transação | RN-18 |
 | `application.stage` | Lista fixa `NEW`, `SCREENING`, `INTERVIEW`, `DECISION`, `HIRED`, `REJECTED` na primeira entrega | Resolve a DA-02 provisoriamente (PA-08) |
 | `job_title` em `membership` | Para funcionário, passa a vir da vigência atual do contrato; o campo não é mais a fonte da verdade | Evita duas fontes para o cargo (DA-01) |
-| `company_module` | Linhas de `recruitment` e `admission` criadas junto com a empresa | PA-05 |
+| `subscription`/`company_feature_grant` | Nenhuma é criada automaticamente na criação da empresa (linha anterior deste quadro, sobre `company_module`, já estava superada pela decisão "company_module na criação da empresa", 2026-11-19, e pela revisão de entitlement de 2026-11-20) | PA-05 |
 
 ### 8.2 Novas tabelas
 

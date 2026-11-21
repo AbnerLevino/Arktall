@@ -245,7 +245,7 @@ Plano técnico (diferente do roadmap de produto do outro documento — ver a not
 | --- | --- | --- |
 | 0 | Ambiente (Maven/Docker) + correção da `RI-05` | `RI-05` corrigida no código; ambiente de CI/deploy ainda pendente |
 | 1 | `company`, `platform_admin`, `department`, `membership`, `membership_assignment`, `department_manager`, `CompanyContext`, RLS | **Concluída e committada** (3 commits — ver seção 11) |
-| 2 | Entitlement (`module`, `company_module`) | Não iniciado |
+| 2 | Entitlement por plano (`feature`, `plan`, `plan_feature`, `subscription`, `company_feature_grant`, `plan_change_request`) — revisado em 20/11/2026, substitui `company_module` | Decisões fechadas; código ainda não escrito |
 | 3 | Mensageria (`conversation*`, `message*`) — entra antes do recrutamento, porque `application` cria conversa contextual na mesma transação | Não iniciado |
 | 4 | Recrutamento (`job_opening`, `application`) | Não iniciado |
 | 5 | Admissão como ponte (seção 8 do v2) — proposta, pendente de `DA-06`/`DA-07`/`DA-08` | Não iniciado |

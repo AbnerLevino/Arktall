@@ -28,7 +28,7 @@ escrita**. Nunca em chat sem registro, nunca só na cabeça de quem codou.
 
 ## 2. Visão do produto
 
-Arktall RH — plataforma de RH: núcleo de identidade e empresa, entitlement por módulo, mensageria contextual e
+Arktall RH — plataforma de RH: núcleo de identidade e empresa, entitlement por plano de assinatura, mensageria contextual e
 recrutamento. Admissão como ponte (seção 8 do modelo v2) é proposta, pendente de confirmação legal antes de
 entrar em código (ver `DA-07`/`DA-08` no v2).
 
@@ -76,8 +76,8 @@ outro módulo; sem dependência circular.
 | Etapa | Conteúdo | Status |
 | --- | --- | --- |
 | 0 | Ambiente (Maven/Docker) + correção da RI-05 | RI-05 corrigida no código; ambiente pendente |
-| 1 | `company`, `platform_admin`, `department`, `membership`, `membership_assignment`, `department_manager`, `CompanyContext`, RLS | Decisões fechadas; código ainda não escrito |
-| 2 | Entitlement (`module`, `company_module`) | Não iniciado |
+| 1 | `company`, `platform_admin`, `department`, `membership`, `membership_assignment`, `department_manager`, `CompanyContext`, RLS | Concluída e committada (`2191f6c`, refatorada em `4502fc0`) |
+| 2 | Entitlement por plano (`feature`, `plan`, `plan_feature`, `subscription`, `company_feature_grant`, `plan_change_request`) — revisado em 2026-11-20, substitui `company_module` | Decisões fechadas; código ainda não escrito |
 | 3 | Mensageria (`conversation*`, `message*`) — entra antes do recrutamento, porque `application` cria conversa contextual na mesma transação | Não iniciado |
 | 4 | Recrutamento (`job_opening`, `application`) | Não iniciado |
 | 5 | Admissão como ponte (seção 8 do v2) — proposta, pendente de `DA-06`/`DA-07`/`DA-08` | Não iniciado |

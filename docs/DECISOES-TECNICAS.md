@@ -154,3 +154,61 @@ decidiu trazer para a Etapa 1 pelo mesmo princípio do `department_manager` acim
   da vigência do contrato — `membership_assignment` não é substituído por isso, continua sendo o histórico de
   cargo/departamento; `employment_contract` adiciona salário e carga horária por cima, sem duplicar o que já
   está aqui.
+
+### Entitlement: planos e assinatura substituem módulo por cliente (supera DM-11) · `DECIDIDO` (2026-11-20)
+A visão comercial mudou: o Arktall RH não vai vender módulo por módulo — vai vender planos comerciais (ex.:
+Basic, Platina, Enterprise; nomes e composição ainda não fechados, não são o ponto decidido aqui) que embrulham
+um conjunto de funcionalidades. Isso muda o papel de `module`: deixa de ser a unidade vendida e passa a ser só
+agrupamento organizacional do catálogo (menu/UI), sem participar mais da autorização. Seis peças substituem
+`company_module`:
+- **`feature`** — a unidade de controle de acesso de fato, mais fina que módulo (ex.: `recruitment.job_posting`,
+  `payroll.payslip_generation`), agrupada por `module` só para organização.
+- **`plan`** — o kit comercial vendido: `key`, `name`, `reference_price` (ver decisão de preço abaixo), `active`.
+- **`plan_feature`** — quais features cada plano inclui. Chave composta `(plan_id, feature_id)`.
+- **`subscription`** — qual plano cada empresa tem, com vigência no tempo, no mesmo padrão de
+  `employment_contract` (`RI-16`/`RA-14`): trocar de plano fecha a vigência atual e abre uma nova, nunca
+  sobrepondo (nova regra `RI-21`). Mantém histórico completo de qual plano a empresa teve e quando.
+- **`company_feature_grant`** — concessão de uma feature a uma empresa fora do plano. Cobre tanto addon vendido à
+  parte quanto cortesia/concessão administrativa num único mecanismo (campo `type`: `ADDON` ou `GRANT`), para não
+  duplicar estrutura por uma diferença que é só de intenção.
+- **`plan_change_request`** — pedido de upgrade/downgrade feito pela própria empresa cliente (ver decisão de
+  registro do pedido, abaixo).
+
+`RA-04` é revisado: o acesso a uma feature passa a ser checado por `(plan_feature do plan da subscription
+vigente) ∪ (company_feature_grant ativo e não expirado)`, numa guarda de autorização própria
+(`FeatureAccessGuard` ou nome equivalente a definir no código), separada da checagem de empresa ativa
+(`AuthorizationGuard`/`company.status`) e da permissão individual do usuário (papel dentro da empresa). As três
+continuam sendo checagens independentes, compostas a cada uso — não uma guarda só.
+
+Isso supera a `DM-11` original ("Entitlement por módulo em `company_module`") e a decisão "company_module na
+criação da empresa" (2026-11-19) listada acima. O princípio de fundo — nada é concedido automaticamente, toda
+concessão é ação manual do `platform_admin` — se mantém; só o objeto muda de `company_module` para
+`subscription`/`company_feature_grant`.
+
+### Processo comercial de troca de plano · `DECIDIDO` (2026-11-20)
+Decisões sobre como a troca de plano funciona na prática, fechadas junto com a revisão de entitlement acima:
+- **Execução (`RA-18`, nova).** Só `platform_admin` cria, troca ou cancela a `subscription` de uma empresa. Não
+  existe autoatendimento de execução — a empresa cliente vem pelo site, fala com o time de vendas, e a
+  implementação (criação da empresa, primeira assinatura) é sempre manual, do mesmo jeito que já é hoje para
+  `company_module`.
+- **Pedido do cliente (`plan_change_request`).** A empresa cliente vê, dentro do próprio sistema, as opções de
+  plano (upgrade e downgrade) com preço de referência e quais features cada um inclui, e pode registrar
+  interesse. Isso fica salvo num nível intermediário de detalhe — quem pediu (`requested_by_membership_id`), pra
+  qual plano, quem do time ficou responsável (`assigned_to_platform_admin_id`), uma nota livre (`note`), e o
+  resultado final (`outcome`: `CONVERTED`/`DECLINED`/`NO_RESPONSE`). Decisão explícita de **não** construir um
+  CRM completo (funil de estágios, histórico de múltiplos contatos) dentro do Arktall RH: se essa necessidade
+  crescer, nasce como produto CRM separado, quando o fundador decidir focar nesse mercado — não escondido dentro
+  do módulo de entitlement.
+- **Preço (`plan.reference_price`).** `plan` ganha um valor de referência, mostrado ao cliente na tela de
+  opções junto com as features incluídas. Não cobra nada automaticamente — é só indicativo; o valor real de cada
+  contrato é negociado fora do sistema.
+- **Cobrança e gateway de pagamento.** Fora do sistema, por completo. Nenhuma integração com meio de pagamento,
+  nenhum ciclo de cobrança calculado pelo Arktall RH — contrato, nota fiscal e cobrança continuam tratados fora,
+  como já é hoje para o resto do comercial.
+- **Vigência da troca (`RA-19`, nova).** Toda troca de plano vale a partir do dia em que o `platform_admin`
+  executa a ação — sem agendamento para data futura. Consequência direta de não haver ciclo de cobrança no
+  sistema: não existe "fim de ciclo" para o sistema calcular, então a data de efetivação é sempre a data da
+  própria ação.
+- **Cancelamento (`RA-20`, nova).** Cancelar a assinatura vigente muda `company.status` para `CANCELED` na mesma
+  transação, bloqueando a empresa inteira — reaproveita a regra já existente de bloqueio por `company.status`
+  (não cria um bloqueio separado só por feature).
