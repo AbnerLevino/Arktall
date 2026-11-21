@@ -239,7 +239,7 @@ Decisões sobre como a troca de plano funciona na prática, fechadas junto com a
 
 Origem: análise arquitetural crítica pedida pelo fundador em 2026-11-21 (sem implementação), seguida das respostas
 dele às 10 perguntas pendentes. A análise completa, as alternativas comparadas e as respostas estão em
-`claudedoc.md` (raiz do repositório). Princípio declarado pelo fundador: a ideia evoluiu, e decisões anteriores
+`docs/ETAPA-2-PLANOS-E-ASSINATURAS.md` (antes `claudedoc.md`). Princípio declarado pelo fundador: a ideia evoluiu, e decisões anteriores
 só valem onde não conflitam com estas. Na passagem de contexto, as decisões abaixo aparecem como `D1`…`D22`
 (`DEC-RH-02` = `D1`, e assim por diante).
 
@@ -365,7 +365,7 @@ global da pessoa (identidade e vitrine da `DA-05`). A LGPD não obriga o operado
 dados no fim do contrato (art. 16 trata de eliminação após o término, com exceções), mas na prática a exportação é
 necessária porque o cliente-empregador tem obrigações de guarda trabalhista. Empresa `CLOSED` passa por janela de
 exportação e depois eliminação dos dados com o `company_id` dela; a pessoa continua existindo. Prazo, formato e
-termos contratuais ficam para o futuro e para orientação jurídica. Pesquisa e fontes em `claudedoc.md`.
+termos contratuais ficam para o futuro e para orientação jurídica. Pesquisa e fontes em `docs/ETAPA-2-PLANOS-E-ASSINATURAS.md`.
 
 ### DEC-RH-22 — Deploy zero e imutabilidade de migrations · `DECIDIDO` (2026-11-21)
 > **Confirmado em 2026-11-21:** `psql -l` no PostgreSQL local do notebook não mostrou banco `arktall_rh` — V3 e
@@ -404,7 +404,38 @@ Detalhes fechados ao codar `DEC-RH-02` e `DEC-RH-19` (V3 e V4 editadas, V9 nova)
   <> 'CLOSED'`), e o cadastro antigo fica intacto com o mesmo CNPJ. Parada temporária que pode ser retomada com o
   mesmo cadastro usa `SUSPENDED`.
 
-### Pendências registradas para a Etapa 4 (recrutamento) · `EM ABERTO`
+## Mudança de foco para o MVP — 2026-11-21
+
+### DEC-RH-24 — Etapa 2 adiada; foco em MVP usável · `DECIDIDO` (2026-11-21)
+Planos, assinaturas e controle de acesso por funcionalidade (Etapa 2) saem da frente. O fundador avaliou que o
+projeto vinha fechando regras de negócio cada vez mais finas antes de existir algo para usar; o foco agora é um MVP
+em que se possa mexer, amadurecendo as regras conforme o desenvolvimento. Tudo o que foi discutido da Etapa 2 fica
+em `docs/ETAPA-2-PLANOS-E-ASSINATURAS.md` (dossiê completo, com plano e pendências) e nas decisões `DEC-RH-02`…`23`
+acima, que **continuam valendo** — só a implementação foi adiada. Passos 0 e 1 já feitos ficam. **Consequência:**
+no MVP, toda empresa `ACTIVE` usa todas as funcionalidades (comportamento atual do código).
+
+### DEC-RH-25 — Escopo do MVP · `DECIDIDO` (2026-11-21)
+O MVP tem as duas faces do produto — a de pessoas e a burocrática: **recrutamento** (vagas, candidatura, funil
+do RH), **admissão** (candidato aprovado vira funcionário, com dados e documentos) e **mensageria simples**
+(conversa entre RH e candidato). Mais as telas da base já construída na Etapa 1 (empresa, departamentos,
+funcionários). Cada parte passa pela rodada curta de decisão antes de ser codada (regra da seção 6 do `CLAUDE.md`).
+Admissão no MVP é para **uso de demonstração**: antes de receber dado real de cliente, precisa das validações já
+previstas (`DA-07` retenção de documentos, `DA-08` armazenamento dos arquivos, orientação jurídica — seção 8 do v2).
+
+### DEC-RH-26 — Interface: app desktop primeiro, web depois · `DECIDIDO` o rumo; framework `EM ABERTO` (2026-11-21)
+A primeira interface é um **aplicativo desktop** (janela), e depois uma versão web. **Por quê:** o Arktall RH nasce
+da ambição de unificar os sistemas da empresa — a empresa usar só ele para os processos de RH — e o fundador quer
+essa presença de aplicativo instalado desde o início. Requisitos: framework moderno, interface limpa e bonita, e
+migração para a web sem reescrever as telas. O backend não muda: o app é cliente da mesma API REST.
+- **Proposta (aguardando confirmação do fundador):** Tauri 2 + React + TypeScript. As telas são web (React), o
+  Tauri as empacota numa janela nativa usando o navegador embutido do sistema — app leve, e a versão web depois é o
+  mesmo código de telas publicado num servidor. Biblioteca de componentes a decidir junto (ex.: shadcn/ui +
+  Tailwind).
+- Alternativas consideradas: **Electron** (mesma migração para web, mais maduro, mas app bem mais pesado);
+  **Flutter** (desktop e web, mas Dart e a versão web não se comporta como site comum); **Avalonia/.NET** (C#, web
+  ainda experimental); **JavaFX** (Java, mas não migra para web — descartado pelo requisito).
+
+### Pendências registradas para o recrutamento (antiga Etapa 4, agora MVP-3) · `EM ABERTO`
 - Acesso depois do cancelamento: o fundador quer que a empresa consulte vagas e receba candidaturas. Recomendação
   registrada: consulta do que existia antes do cancelamento liberada sem prazo; vagas já abertas recebem
   candidaturas por uma carência (ex.: 30 dias, calculada pela data de fim, sem job) e depois somem para o

@@ -242,14 +242,18 @@ existe — não antes disso.
 Plano técnico (diferente do roadmap de produto do outro documento — ver a nota na seção 8 de
 `01-visao-produto-arquitetura.md`):
 
-| Etapa | Conteúdo | Status (20/11/2026) |
+| Etapa | Conteúdo | Status (21/11/2026) |
 | --- | --- | --- |
 | 0 | Ambiente (Maven/Docker) + correção da `RI-05` | `RI-05` corrigida no código; ambiente de CI/deploy ainda pendente |
 | 1 | `company`, `platform_admin`, `department`, `membership`, `membership_assignment`, `department_manager`, `CompanyContext`, RLS | **Concluída e committada** (3 commits — ver seção 11) |
-| 2 | Entitlement por plano versionado (`module`, `feature`, `plan`, `plan_version`, `plan_version_feature`, `subscription`, `company_feature_grant`, `plan_change_request`, `company_status_change`) + ajustes de V3/V4 — revisado em 21/11/2026 (`DEC-RH-02`…`DEC-RH-23`) | Em andamento: Passos 0 e 1 feitos (V3/V4 editadas, V9 `company_status_change`); próximo = Passo 2 (catálogo) — plano de 7 passos em `claudedoc.md` |
-| 3 | Mensageria (`conversation*`, `message*`) — entra antes do recrutamento, porque `application` cria conversa contextual na mesma transação | Não iniciado |
-| 4 | Recrutamento (`job_opening`, `application`) | Não iniciado |
-| 5 | Admissão como ponte (seção 8 do v2) — proposta, pendente de `DA-06`/`DA-07`/`DA-08` | Não iniciado |
+| MVP-1 | App desktop (`DEC-RH-26`) + telas da base | Próxima — falta confirmar o framework |
+| MVP-2 | Mensageria simples (antiga Etapa 3) | Não iniciada |
+| MVP-3 | Recrutamento (`job_opening`, `application`) (antiga Etapa 4) | Não iniciada |
+| MVP-4 | Admissão como ponte (seção 8 do v2), para demonstração (antiga Etapa 5) | Não iniciada |
+| 2 | Planos, assinaturas e controle de acesso (`DEC-RH-02`…`DEC-RH-23`) | **Adiada** (`DEC-RH-24`); Passos 0–1 feitos; dossiê em `docs/ETAPA-2-PLANOS-E-ASSINATURAS.md` |
+| Web | Versão web do mesmo app | Depois do MVP |
+
+O plano foi reordenado em 21/11/2026 para priorizar um MVP usável (`DEC-RH-24`/`25`).
 
 Cada etapa passa por uma rodada curta de decisão **antes** de ser codada — não se tenta fechar o detalhe de
 todas as etapas futuras de uma vez só, por escolha explícita do fundador (19/11/2026).

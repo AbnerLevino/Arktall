@@ -196,7 +196,7 @@ prazo. A ordem da fase 2 em diante é hipótese: o que as primeiras empresas e c
 | Fase | O que entrega | Risco legal | O que precisa existir antes | Status (20/11/2026) |
 | --- | --- | --- | --- | --- |
 | 0. Validar | Conversas com empresas e contadores de Limeira; decidir perguntas abertas | Nenhum | Roteiro de entrevista e uma empresa disposta a testar | Não iniciado |
-| 1. Primeira entrega | Admissão como ponte, com contador e auditoria | Baixo | Fundações da seção 7.1 | Não iniciado — depende de Entitlement, Mensageria e Recrutamento (etapas técnicas 2–4) ainda não começadas |
+| 1. Primeira entrega | Admissão como ponte, com contador e auditoria | Baixo | Fundações da seção 7.1 | Não iniciado — é o MVP (etapas técnicas MVP-1 a MVP-4: app desktop, mensagens, recrutamento, admissão); planos e assinaturas adiados |
 | 2. Atestados | Envio pelo funcionário e validação em plataforma oficial | Médio (dado de saúde) | Auditoria e acesso separado por tipo de dado | Não iniciado |
 | 3. Férias | Geração dos documentos de férias | Médio | Contrato com histórico e motor de regras versionadas | Não iniciado |
 | 4. Desligamento | Checklist, documentos e cálculo supervisionado de verbas, com envio ao eSocial | Alto | Motor de regras, conferência do contador, adaptador do eSocial, prazo de 10 dias corridos, estado de recusa de assinatura | Não iniciado |
@@ -245,11 +245,10 @@ precisa confirmar ou derrubar — de preferência antes de escrever código do f
 ## 10. Estado atual e próximos passos
 
 Em 21/11/2026: a Etapa 1 técnica (identidade, empresa, departamento, vínculo, autorização por recurso, RLS)
-está construída, testada contra Postgres real e committada. A Etapa 2 (planos e assinaturas) teve a arquitetura
-revisada em 21/11 e está em construção — o histórico de status da empresa já existe; catálogo de planos,
-assinaturas e controle de acesso por funcionalidade vêm a seguir. Nenhuma parte do roadmap de produto (seção 8)
-começou — o roadmap de produto só arranca quando entitlement, mensageria e recrutamento (etapas técnicas 2 a 4)
-existirem.
+está construída, testada contra Postgres real e committada. No mesmo dia o foco mudou para um MVP usável: um
+aplicativo desktop (depois web) com recrutamento, admissão e mensagens simples. Planos e assinaturas foram
+adiados, com tudo o que foi decidido guardado para retomar depois. Nenhuma parte do roadmap de produto (seção 8)
+começou — a primeira entrega de produto (admissão) agora faz parte do próprio MVP (etapas técnicas MVP-1 a MVP-4).
 
 Para o detalhe de como essa fundação foi construída, as convenções de código, a estratégia de testes e o plano
 técnico etapa por etapa, veja `02-engenharia-software.md`, neste mesmo diretório.
