@@ -125,7 +125,8 @@ Um controller que precisa operar "dentro" de uma empresa simplesmente declara um
 o `CompanyContextArgumentResolver` resolve automaticamente, a partir do token e do `companyId` da URL, se:
 
 1. existe `membership` ativo daquela pessoa naquela empresa;
-2. a empresa está com `company.status = ACTIVE` (`SUSPENDED` e `CANCELED` bloqueiam igualmente);
+2. a empresa está com `company.status = ACTIVE` (`SUSPENDED` e `CLOSED` bloqueiam igualmente — `CANCELED` deixou de
+   existir em 2026-11-21, `DEC-RH-02`; cancelar é um fato da assinatura, não da empresa);
 3. — opcionalmente — o papel exige um `MembershipRole` específico, via a anotação de parâmetro `@RequireRole`:
 
 ```java
@@ -245,7 +246,7 @@ Plano técnico (diferente do roadmap de produto do outro documento — ver a not
 | --- | --- | --- |
 | 0 | Ambiente (Maven/Docker) + correção da `RI-05` | `RI-05` corrigida no código; ambiente de CI/deploy ainda pendente |
 | 1 | `company`, `platform_admin`, `department`, `membership`, `membership_assignment`, `department_manager`, `CompanyContext`, RLS | **Concluída e committada** (3 commits — ver seção 11) |
-| 2 | Entitlement por plano (`feature`, `plan`, `plan_feature`, `subscription`, `company_feature_grant`, `plan_change_request`) — revisado em 20/11/2026, substitui `company_module` | Decisões fechadas; código ainda não escrito |
+| 2 | Entitlement por plano versionado (`module`, `feature`, `plan`, `plan_version`, `plan_version_feature`, `subscription`, `company_feature_grant`, `plan_change_request`, `company_status_change`) + ajustes de V3/V4 — revisado em 21/11/2026 (`DEC-RH-02`…`DEC-RH-23`) | Decisões fechadas; documentação atualizada; código não escrito (plano de 7 passos em `claudedoc.md`) |
 | 3 | Mensageria (`conversation*`, `message*`) — entra antes do recrutamento, porque `application` cria conversa contextual na mesma transação | Não iniciado |
 | 4 | Recrutamento (`job_opening`, `application`) | Não iniciado |
 | 5 | Admissão como ponte (seção 8 do v2) — proposta, pendente de `DA-06`/`DA-07`/`DA-08` | Não iniciado |

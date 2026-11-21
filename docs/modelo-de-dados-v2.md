@@ -49,7 +49,7 @@ Vaga, candidatura, participação e mensagem apontam para o vínculo, então can
 
 ## 4. Dicionário de dados
 
-São 19 tabelas em quatro grupos. Em todas, `id` é UUID e chave primária (exceto onde a chave é composta, indicado), e «Obrig.» significa `NOT NULL`. As tabelas de negócio, ou seja, todas menos `person`, `refresh_token`, `module`, `feature`, `plan` e `plan_feature`, carregam `company_id`.
+São 19 tabelas em quatro grupos. Em todas, `id` é UUID e chave primária (exceto onde a chave é composta, indicado), e «Obrig.» significa `NOT NULL`. As tabelas de negócio, ou seja, todas menos `person`, `refresh_token`, `platform_admin`, `module`, `feature`, `plan`, `plan_version` e `plan_version_feature`, carregam `company_id`. (A contagem de 19 tabelas é da versão original; a revisão de entitlement de 2026-11-21 mudou o bloco de entitlement — ver lá.)
 
 ### Identidade e empresa
 
@@ -61,7 +61,7 @@ São 19 tabelas em quatro grupos. Em todas, `id` é UUID e chave primária (exce
 | legal\_name | varchar(200) | Sim | Razão social |
 | trade\_name | varchar(200) | Não | Nome fantasia |
 | tax\_id | varchar(18) | Sim | CNPJ; único na plataforma |
-| status | varchar(20) | Sim | `ACTIVE`, `SUSPENDED` ou `CANCELED`; padrão `ACTIVE` |
+| status | varchar(20) | Sim | `ACTIVE`, `SUSPENDED` ou `CLOSED`; padrão `ACTIVE`. Só estado operacional; cancelamento é da assinatura, não da empresa (`DEC-RH-02`, 2026-11-21). Histórico em `company_status_change` |
 | created\_at, updated\_at | timestamptz | Sim | Auditoria |
 
 **department**: hierarquia de filiais e departamentos dentro de uma empresa.
@@ -119,87 +119,119 @@ São 19 tabelas em quatro grupos. Em todas, `id` é UUID e chave primária (exce
 | membership\_id | uuid | Sim | FK composta para `membership`; deve ser funcionário com papel `MANAGER` (RA-01) |
 | company\_id | uuid | Sim | Mesma empresa nos dois lados (RI-12) |
 
-### Entitlement por plano (revisado em 2026-11-20 — ver `docs/DECISOES-TECNICAS.md`)
+### Entitlement por plano (revisado em 2026-11-21 — ver `DEC-RH-02`…`DEC-RH-23` em `docs/DECISOES-TECNICAS.md`)
 
-**module**: agrupamento organizacional do catálogo (menu/UI). Dado de referência, igual para todas as empresas.
-Não participa mais da autorização (isso passou para `feature`; ver `RA-04` revisado na seção 5).
+Versão anterior (20/11) com `plan_feature` mutável e vigência em `DATE` foi superada. Vigências abaixo são
+`TIMESTAMPTZ` com semântica `[valid_from, valid_to)`; `valid_to` vazio = sem fim (`DEC-RH-07`).
+
+**module**: agrupamento organizacional do catálogo (menu/UI). Dado de referência. Não autoriza nada.
 
 | Coluna | Tipo | Obrig. | Significado e restrição |
 | --- | --- | --- | --- |
 | id | uuid | Sim | Chave primária |
-| key | varchar(50) | Sim | Identificador estável; único. Valores iniciais: `recruitment`, `admission`, `onboarding`, `time_clock`, `payroll` |
+| key | varchar(50) | Sim | Identificador estável; único. Valores iniciais: `recruitment`, `admission`, `onboarding`, `time_clock`, `payroll` (e um módulo de núcleo para as features de base) |
 | name | varchar(100) | Sim | Nome para exibição |
 
-**feature**: a capacidade controlável de fato — unidade de controle de acesso, mais fina que `module`. Dado de
-referência, igual para todas as empresas.
+**feature**: a unidade de controle de acesso. Dado de referência, semeado por migration (`DEC-RH-10`).
 
 | Coluna | Tipo | Obrig. | Significado e restrição |
 | --- | --- | --- | --- |
 | id | uuid | Sim | Chave primária |
-| module\_id | uuid | Sim | FK para `module`; agrupamento só organizacional, não autoriza nada por si só |
-| key | varchar(50) | Sim | Identificador estável; único (ex.: `recruitment.job_posting`, `payroll.payslip_generation`) |
+| module\_id | uuid | Sim | FK para `module`; só organização |
+| key | varchar(80) | Sim | Identificador estável, único, nunca reutilizado; leitura e gestão separadas onde importa (ex.: `recruitment.job_opening.read`, `recruitment.job_opening.manage`) |
 | name | varchar(100) | Sim | Nome para exibição |
+| is\_base | boolean | Sim | Padrão `false`; `true` = liberada para toda empresa `ACTIVE`, com ou sem assinatura (`DEC-RH-09`) |
+| deprecated\_at | timestamptz | Não | Feature descontinuada; nunca é apagada |
 
-**plan**: o kit comercial vendido ao cliente. Dado de referência, igual para todas as empresas.
+**plan**: a família comercial. Dado de referência; nomes não definitivos.
 
 | Coluna | Tipo | Obrig. | Significado e restrição |
 | --- | --- | --- | --- |
 | id | uuid | Sim | Chave primária |
-| key | varchar(50) | Sim | Identificador estável; único (ex.: `basic`, `platinum`, `enterprise`) |
+| key | varchar(50) | Sim | Identificador estável; único (ex.: `basic`) |
 | name | varchar(100) | Sim | Nome para exibição |
-| reference\_price | numeric(12,2) | Não | Valor indicativo mostrado ao cliente na tela de opções; não cobra nada automaticamente — o valor real é negociado por contrato, fora do sistema |
-| active | boolean | Sim | Padrão `true`; `false` descontinua o plano para novas assinaturas sem apagar o histórico de quem já contratou |
-
-**plan\_feature**: quais features cada plano inclui. Dado de referência. Chave composta `(plan_id, feature_id)`.
-
-| Coluna | Tipo | Obrig. | Significado e restrição |
-| --- | --- | --- | --- |
-| plan\_id | uuid | Sim | FK para `plan` |
-| feature\_id | uuid | Sim | FK para `feature` |
-
-**subscription**: qual plano cada empresa tem, com vigência no tempo — substitui `company_module`. Mesmo padrão
-de `employment_contract` (seção 8): trocar de plano fecha a vigência atual e abre uma nova (RA-19), nunca
-sobrepondo (RI-21), preservando o histórico completo.
-
-| Coluna | Tipo | Obrig. | Significado e restrição |
-| --- | --- | --- | --- |
-| id | uuid | Sim | Chave primária |
-| company\_id | uuid | Sim | FK para `company` |
-| plan\_id | uuid | Sim | FK para `plan` |
-| valid\_from | date | Sim | Data em que passou a valer; sempre a data em que o `platform_admin` executa a troca (RA-19) |
-| valid\_to | date | Não | Vazio = assinatura vigente |
-| status | varchar(20) | Sim | `ACTIVE` ou `CANCELED`; padrão `ACTIVE` |
-| created\_by\_platform\_admin\_id | uuid | Sim | FK para `platform_admin`; quem executou a troca (RA-18) |
 | created\_at | timestamptz | Sim | Auditoria |
 
-**company\_feature\_grant**: concessão de uma feature a uma empresa fora do plano — cobre addon vendido à parte
-e concessão administrativa (cortesia, negociação pontual) no mesmo mecanismo, distinguidos só por `type`.
+**plan\_version**: uma composição publicada de um plano. Imutável depois de publicada (`DEC-RH-05`).
+
+| Coluna | Tipo | Obrig. | Significado e restrição |
+| --- | --- | --- | --- |
+| id | uuid | Sim | Chave primária |
+| plan\_id | uuid | Sim | FK para `plan`; `UNIQUE (plan_id, version)` |
+| version | integer | Sim | 1, 2, ... |
+| reference\_price | numeric(12,2) | Não | Valor indicativo; nada é cobrado pelo sistema (`DEC-RH-06`) |
+| published\_at | timestamptz | Não | Vazio = rascunho (editável); preenchido = imutável |
+| retired\_at | timestamptz | Não | Preenchido = não é mais vendida para novas assinaturas; quem já tem continua |
+| created\_by\_platform\_admin\_id | uuid | Sim | FK para `platform_admin` |
+| created\_at | timestamptz | Sim | Auditoria |
+
+**plan\_version\_feature**: features de uma versão. Chave composta `(plan_version_id, feature_id)`. Só alterável
+enquanto a versão é rascunho.
+
+**subscription**: qual versão de plano a empresa tem, e quando. Histórico só de acréscimo (`RA-22`).
+
+| Coluna | Tipo | Obrig. | Significado e restrição |
+| --- | --- | --- | --- |
+| id | uuid | Sim | Chave primária; `UNIQUE (id, company_id)` |
+| company\_id | uuid | Sim | FK para `company` |
+| plan\_version\_id | uuid | Sim | FK para `plan_version` publicada |
+| valid\_from | timestamptz | Sim | Instante da operação do `platform_admin` (`RA-19`) |
+| valid\_to | timestamptz | Não | Vazio = sem fim; RI-21 impede sobreposição |
+| end\_reason | varchar(20) | Não | `REPLACED` ou `CANCELED`; vazio com `valid_to` passado = expirou pelo prazo |
+| ended\_at | timestamptz | Não | Quando o encerramento foi registrado |
+| ended\_by\_platform\_admin\_id | uuid | Não | FK para `platform_admin` |
+| created\_by\_platform\_admin\_id | uuid | Sim | FK para `platform_admin` (`RA-18`) |
+| source\_request\_id | uuid | Não | FK para `plan_change_request` que originou a assinatura |
+| note | text | Não | Observação livre |
+| created\_at | timestamptz | Sim | Auditoria |
+
+Sem coluna `status` (`DEC-RH-08`). Teste gratuito (`kind = TRIAL`) é futuro (`DEC-RH-14`), entra como coluna aditiva.
+
+**company\_feature\_grant**: concessão de uma feature fora do plano (`DEC-RH-11`).
 
 | Coluna | Tipo | Obrig. | Significado e restrição |
 | --- | --- | --- | --- |
 | id | uuid | Sim | Chave primária |
 | company\_id | uuid | Sim | FK para `company` |
 | feature\_id | uuid | Sim | FK para `feature` |
-| type | varchar(20) | Sim | `ADDON` ou `GRANT` |
-| granted\_by | uuid | Sim | FK para `person`; geralmente o `platform_admin` |
-| granted\_at | timestamptz | Sim | Quando a concessão começou a valer |
-| expires\_at | timestamptz | Não | Vazio = sem prazo definido |
-| revoked\_at | timestamptz | Não | Vazio = ainda ativa (mesmo padrão de `department_manager.unassigned_at`) |
+| type | varchar(20) | Sim | `ADDON` (contratado à parte, ligado à assinatura) ou `GRANT` (cortesia/liberação administrativa, independente) |
+| subscription\_id | uuid | Condicional | FK composta para `subscription`; obrigatório se `ADDON`, vazio se `GRANT`; o ADDON termina com a assinatura |
+| valid\_from, valid\_to | timestamptz | Sim / Não | Vigência |
+| reason | text | Sim | Justificativa |
+| granted\_by\_platform\_admin\_id | uuid | Sim | FK para `platform_admin` |
+| revoked\_at | timestamptz | Não | Revogação antecipada |
+| revoked\_by\_platform\_admin\_id | uuid | Não | Quem revogou |
+| revoke\_reason | text | Não | Por que revogou |
+| created\_at | timestamptz | Sim | Auditoria |
 
-**plan\_change\_request**: pedido de upgrade/downgrade feito pela própria empresa cliente, pelo botão de "ver
-opções de plano". Não altera `subscription` por si só — só avisa o time, que efetiva a troca manualmente.
+Restrição: `EXCLUDE` por `(company_id, feature_id)` com a vigência, entre concessões não revogadas.
+
+**plan\_change\_request**: pedido de troca de plano. Nunca altera `subscription` sozinho (`RA-21`, `DEC-RH-20`).
 
 | Coluna | Tipo | Obrig. | Significado e restrição |
 | --- | --- | --- | --- |
 | id | uuid | Sim | Chave primária |
 | company\_id | uuid | Sim | FK para `company` |
-| requested\_by\_membership\_id | uuid | Sim | FK composta para `membership`; quem do lado do cliente pediu |
-| requested\_plan\_id | uuid | Sim | FK para `plan`; o plano desejado |
+| requested\_plan\_id | uuid | Sim | FK para `plan` (a família; a versão é escolhida na efetivação) |
+| requested\_by\_membership\_id | uuid | Não | FK composta para `membership`; quem pediu do lado do cliente |
+| recorded\_by\_platform\_admin\_id | uuid | Não | FK para `platform_admin`; quem registrou um pedido recebido fora do sistema. Um dos dois autores é obrigatório (`CHECK`) |
 | requested\_at | timestamptz | Sim | Quando o pedido foi feito |
-| assigned\_to\_platform\_admin\_id | uuid | Não | FK para `platform_admin`; quem ficou responsável por atender |
-| note | text | Não | Anotação livre sobre a conversa com o cliente |
-| outcome | varchar(20) | Não | `CONVERTED`, `DECLINED` ou `NO_RESPONSE`; vazio = ainda em aberto |
-| resolved\_at | timestamptz | Não | Quando o pedido foi encerrado |
+| assigned\_to\_platform\_admin\_id | uuid | Não | Responsável por atender |
+| note | text | Não | Anotação livre |
+| outcome | varchar(20) | Não | `CONVERTED`, `DECLINED` ou `NO_RESPONSE`; vazio = em aberto |
+| resolved\_at | timestamptz | Não | Quando foi encerrado |
+| resulting\_subscription\_id | uuid | Condicional | Obrigatório quando `outcome = CONVERTED` (`CHECK`) |
+
+**company\_status\_change**: histórico de `company.status` (`DEC-RH-02`).
+
+| Coluna | Tipo | Obrig. | Significado e restrição |
+| --- | --- | --- | --- |
+| id | uuid | Sim | Chave primária |
+| company\_id | uuid | Sim | FK para `company` |
+| from\_status, to\_status | varchar(20) | Sim / Sim | `ACTIVE`, `SUSPENDED` ou `CLOSED` (`from_status` vazio na criação) |
+| reason | text | Sim | Motivo |
+| changed\_by\_platform\_admin\_id | uuid | Sim | FK para `platform_admin` |
+| changed\_at | timestamptz | Sim | Instante |
 
 ### Mensageria
 
@@ -291,7 +323,7 @@ O banco garante 15 regras (RI) e outras 7 só a aplicação consegue garantir (R
 | RI-13 | Uma conversa por candidatura, da mesma empresa | `UNIQUE (conversation_id)` e FK composta | Contexto (unicidade); proposta (mesma empresa) |
 | RI-14 | Quem cria a vaga é vínculo da mesma empresa | FK composta em `job_opening` | Proposta (decorre de DM-05) |
 | RI-15 | Mensagem não vazia, com até 10.000 caracteres | `CHECK` em `message.content` | Proposta |
-| RI-21 | Duas `subscription` da mesma empresa nunca têm vigência sobreposta | `EXCLUDE USING gist` com `daterange(valid_from, valid_to)` por `company_id` (extensão `btree_gist`), mesmo padrão da RI-16 | Proposta (revisão de entitlement, 2026-11-20) |
+| RI-21 | Duas `subscription` da mesma empresa nunca têm vigência sobreposta | `EXCLUDE USING gist (company_id WITH =, tstzrange(valid_from, valid_to, '[)') WITH &&)` (extensão `btree_gist`) | Revisado em 2026-11-21 (`DEC-RH-07`) |
 
 ### Garantidas pela aplicação
 
@@ -300,14 +332,15 @@ O banco garante 15 regras (RI) e outras 7 só a aplicação consegue garantir (R
 | RA-01 | O vínculo em `department_manager` deve ser funcionário com papel `MANAGER` | Envolve outra linha (`membership`); um gatilho custaria mais manutenção do que vale | Contexto |
 | RA-02 | Conversa `CONTEXTUAL` só é criada pelo serviço do módulo dono, na mesma transação que grava a entidade (ex.: `application.conversation_id`); não existe endpoint público para criá-la | Depende do fluxo do módulo; risco baixo, custo de gatilho alto | Contexto |
 | RA-03 | Candidato só participa de conversas contextuais da própria candidatura; conversas `DIRECT` e `GROUP` exigem funcionário | Regra de autorização, não de dados | Contexto |
-| RA-04 | Uma `feature` só pode ser usada por empresa que a tenha pela assinatura vigente (`plan_feature` do `plan` da `subscription` ativa) ou por concessão direta (`company_feature_grant` ativa, não expirada e não revogada) — checado a cada uso, numa guarda própria, separada da checagem de empresa ativa e da permissão individual do usuário | Autorização por funcionalidade, checada a cada uso | Revisado (entitlement por plano, 2026-11-20) |
+| RA-04 | Uma `feature` só pode ser usada por empresa `ACTIVE` que a tenha como feature de base, pela versão de plano da assinatura vigente ou por concessão válida (não expirada, não revogada) — checado a cada uso, numa guarda própria, separada da checagem de empresa ativa e da permissão individual do usuário | Autorização por funcionalidade, checada a cada uso | Revisado em 2026-11-21 (`DEC-RH-09`) |
 | RA-05 | Etapas finais da candidatura (`HIRED`, `REJECTED`) não mudam mais | Depende da etapa anterior (estado), não só da linha | Proposta |
 | RA-06 | Ao contratar, o vínculo do candidato passa a `EMPLOYEE` no mesmo registro, com data de contratação | Orquestra duas tabelas na mesma transação | Contexto |
 | RA-07 | Toda consulta é limitada ao `company_id` do vínculo ativo de quem está autenticado | Quem é o usuário vem da sessão, não do banco | Contexto (DM-02) |
 | RA-18 | Só `platform_admin` executa criação, troca ou cancelamento de `subscription`; não existe endpoint de autoatendimento para a empresa cliente mudar de plano sozinha | Decisão comercial, não de dados | Revisão de entitlement, 2026-11-20 |
-| RA-19 | Toda troca de plano (nova `subscription`) vale a partir do dia em que o `platform_admin` executa a ação — não existe agendamento para data futura | Não há ciclo de cobrança no sistema para calcular "fim de ciclo" | Revisão de entitlement, 2026-11-20 |
-| RA-20 | Cancelar a assinatura vigente da empresa muda `company.status` para `CANCELED`, na mesma transação, bloqueando a empresa inteira | Orquestra duas tabelas; reaproveita o bloqueio por `company.status` já existente | Revisão de entitlement, 2026-11-20 |
+| RA-19 | Toda nova vigência de `subscription` começa no instante em que o `platform_admin` executa a ação — não existe agendamento de início futuro (um fim já conhecido é permitido) | Não há ciclo de cobrança no sistema para calcular "fim de ciclo" | Revisão de entitlement, 2026-11-20; esclarecida em 2026-11-21 (`DEC-RH-07`) |
+| RA-20 | **Revogada em 2026-11-21 (`DEC-RH-04`).** Texto anterior: cancelar a assinatura mudava `company.status` para `CANCELED`. Agora cancelar só encerra a vigência; a empresa continua `ACTIVE` com as features de base | — | Revogada |
 | RA-21 | Um `plan_change_request` nunca altera `subscription` por si só; qualquer efetivação exige ação separada do `platform_admin` | Separa pedido de execução; evita automatizar a troca comercial | Revisão de entitlement, 2026-11-20 |
+| RA-22 | Operações de assinatura e concessão travam a linha da empresa (`FOR UPDATE`); uma vigência só tem o encerramento preenchido uma vez, e plano e início nunca são editados; versão de plano publicada é imutável | Serialização e imutabilidade de histórico | Revisão de entitlement, 2026-11-21 (`DEC-RH-05`, `DEC-RH-15`) |
 
 ## 6. Índices
 

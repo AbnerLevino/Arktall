@@ -97,8 +97,13 @@ criar uma `V3`, e sem deixar histórico de migration órfão. Isso só se aplica
 migration futura que já tiver rodado num Postgres real (ex.: depois do primeiro deploy) passa a ser imutável.
 
 ### Ator de administração de plataforma (novo, não previsto no v2) · `DECIDIDO` (2026-11-19)
+> **Parcialmente superada em 2026-11-21:** `company.status` passa a ser `ACTIVE`/`SUSPENDED`/`CLOSED`
+> (`DEC-RH-02`), `company_module` nunca existiu e foi substituído por plano/assinatura, e `platform_admin` passa a
+> ter uma linha por concessão (`DEC-RH-19`).
+
 Criada uma tabela nova, `platform_admin`, fora do `membership` — marca quem é staff da plataforma (o fundador e
-funcionários da Data System que ele autorizar), com permissão para criar empresa cliente, mudar `company.status`
+as pessoas da Arktall Software que ele autorizar — texto corrigido em 2026-11-21; a versão anterior citava por
+engano outra empresa), com permissão para criar empresa cliente, mudar `company.status`
 (`ACTIVE`/`SUSPENDED`/`CANCELED`) e gerenciar `company_module` (habilitar/desabilitar módulo por cliente — ligado
 à DM-11, já que essa é uma decisão comercial de quem vende o produto, não do `ADMIN` do próprio cliente).
 Estrutura: `id`, `person_id` (FK para `person`, único — reaproveita a identidade global, não cria login
@@ -111,11 +116,17 @@ não existe ninguém autorizado a criar a primeira empresa pela API.
 de 14 dígitos. Rejeita CNPJ inventado na hora do cadastro do cliente.
 
 ### Bloqueio por company.status · `DECIDIDO` (2026-11-19)
+> **Atualizada em 2026-11-21:** `CANCELED` sai de `company.status` e dá lugar a `CLOSED` (`DEC-RH-02`). Continua
+> valendo que qualquer status diferente de `ACTIVE` bloqueia a empresa inteira.
+
 `SUSPENDED` e `CANCELED` bloqueiam igualmente o uso do sistema pelos funcionários daquela empresa. O
 `AuthorizationGuard` (ver "Mecanismo de contexto de empresa") passa a checar `company.status = ACTIVE`, além do
 vínculo em si, antes de autorizar qualquer operação dentro daquela empresa.
 
-### company_module na criação da empresa · `DECIDIDO` (2026-11-19)
+### company_module na criação da empresa · `SUPERADA` (2026-11-19 → superada em 2026-11-20/21)
+> `company_module` nunca chegou a existir em código nem em migration. O princípio "nada é concedido
+> automaticamente" continua valendo para `subscription` e `company_feature_grant`.
+
 Nenhum módulo é habilitado automaticamente quando `platform_admin` cria uma empresa cliente. Habilitar
 `company_module` é sempre uma ação manual do `platform_admin`, porque depende da assinatura que o cliente
 comprou (quais módulos, não só recruitment) — não existe módulo "de graça" por padrão. Modelar o plano de
@@ -156,6 +167,12 @@ decidiu trazer para a Etapa 1 pelo mesmo princípio do `department_manager` acim
   está aqui.
 
 ### Entitlement: planos e assinatura substituem módulo por cliente (supera DM-11) · `DECIDIDO` (2026-11-20)
+> **Parcialmente superada em 2026-11-21** pela seção "Revisão de entitlement — 2026-11-21" abaixo: `plan_feature`
+> mutável dá lugar a `plan_version`/`plan_version_feature` (`DEC-RH-05`), `RA-04` passa a incluir features de base
+> (`DEC-RH-09`), e as concessões ganham motivo, autor, vigência e vínculo com a assinatura (`DEC-RH-11`). Continuam
+> valendo: feature como unidade de controle, `module` só organizacional, as três checagens independentes e o
+> princípio de nada automático.
+
 A visão comercial mudou: o Arktall RH não vai vender módulo por módulo — vai vender planos comerciais (ex.:
 Basic, Platina, Enterprise; nomes e composição ainda não fechados, não são o ponto decidido aqui) que embrulham
 um conjunto de funcionalidades. Isso muda o papel de `module`: deixa de ser a unidade vendida e passa a ser só
@@ -186,6 +203,11 @@ concessão é ação manual do `platform_admin` — se mantém; só o objeto mud
 `subscription`/`company_feature_grant`.
 
 ### Processo comercial de troca de plano · `DECIDIDO` (2026-11-20)
+> **Parcialmente superada em 2026-11-21:** `RA-20` foi **revogada** (`DEC-RH-04`); `RA-19` foi esclarecida e passa a
+> valer por instante, não por dia (`DEC-RH-07`); `plan.reference_price` vai para `plan_version` (`DEC-RH-06`);
+> `plan_change_request` aceita pedido registrado pelo admin e liga à assinatura resultante (`DEC-RH-20`). Continuam
+> valendo: `RA-18`, `RA-21`, sem cobrança nem gateway no sistema, sem CRM embutido.
+
 Decisões sobre como a troca de plano funciona na prática, fechadas junto com a revisão de entitlement acima:
 - **Execução (`RA-18`, nova).** Só `platform_admin` cria, troca ou cancela a `subscription` de uma empresa. Não
   existe autoatendimento de execução — a empresa cliente vem pelo site, fala com o time de vendas, e a
@@ -212,3 +234,155 @@ Decisões sobre como a troca de plano funciona na prática, fechadas junto com a
 - **Cancelamento (`RA-20`, nova).** Cancelar a assinatura vigente muda `company.status` para `CANCELED` na mesma
   transação, bloqueando a empresa inteira — reaproveita a regra já existente de bloqueio por `company.status`
   (não cria um bloqueio separado só por feature).
+
+## Revisão de entitlement — 2026-11-21
+
+Origem: análise arquitetural crítica pedida pelo fundador em 2026-11-21 (sem implementação), seguida das respostas
+dele às 10 perguntas pendentes. A análise completa, as alternativas comparadas e as respostas estão em
+`claudedoc.md` (raiz do repositório). Princípio declarado pelo fundador: a ideia evoluiu, e decisões anteriores
+só valem onde não conflitam com estas. Na passagem de contexto, as decisões abaixo aparecem como `D1`…`D22`
+(`DEC-RH-02` = `D1`, e assim por diante).
+
+### DEC-RH-02 — `company.status` só operacional · `DECIDIDO` (2026-11-21)
+`company.status` passa a ser `ACTIVE`, `SUSPENDED` (bloqueio administrativo: fraude, abuso, ordem legal,
+inadimplência decidida fora do sistema) ou `CLOSED` (empresa encerrada, entra no ciclo de exportação/eliminação de
+`DEC-RH-21`). `CANCELED` sai: cancelamento é um fato da assinatura, não da empresa. Toda mudança de status grava
+motivo, autor (`platform_admin`) e instante numa tabela de histórico (`company_status_change`). **Por quê:** o status
+antigo misturava estado operacional com comercial, e mudava sem rastro. A V3 é editada se nunca tiver rodado num
+Postgres persistente (ver `DEC-RH-22`); senão, migration nova.
+
+### DEC-RH-03 — Estado comercial derivado · `DECIDIDO` (2026-11-21)
+"A empresa tem assinatura vigente?" nunca é guardado na empresa: é derivado de `subscription` no instante atual.
+Termos: **cadastrada** = existe a linha (nunca é apagada); **ativa/suspensa/encerrada** = `company.status`;
+**sem assinatura** = nenhuma vigência contém o instante atual; **assinatura vigente** = a vigência contém o
+instante atual; **cancelada** = encerrada antes do prazo por ação de alguém; **expirada** = encerrada pelo prazo.
+Reativação = nova assinatura (nunca reabrir a antiga); identidade, vínculos e histórico ficam intactos.
+
+### DEC-RH-04 — RA-20 revogada · `DECIDIDO` (2026-11-21)
+Cancelar a assinatura só encerra a vigência. `company.status` não muda; a empresa continua `ACTIVE` e, sem
+assinatura, fica só com as features de base (`DEC-RH-09`). **Por quê:** cancelar assinatura não deve equivaler a
+suspender a empresa; isso impediria o acesso limitado e a reativação simples.
+
+### DEC-RH-05 — Plano versionado · `DECIDIDO` (2026-11-21)
+`plan` vira a família comercial (`key` estável, `name`). A composição fica em `plan_version` (`plan_id`, `version`,
+`published_at`, `retired_at`) + `plan_version_feature`. Versão publicada é **imutável**; só rascunho
+(`published_at` nulo) é editável. `subscription` aponta para `plan_version_id`. Mudar um cliente do Basic v1 para
+o v2 = encerrar a assinatura e abrir outra, por ação explícita. **Por quê:** com `plan_feature` mutável, editar um
+plano mudaria retroativa e silenciosamente o que todos os clientes contrataram. Alternativa descartada: copiar
+features em cada assinatura (`subscription_feature`) — duplica a composição; negociação individual já é `GRANT`.
+
+### DEC-RH-06 — Preço de referência na versão · `DECIDIDO` (2026-11-21)
+`reference_price` sai de `plan` e vai para `plan_version`, pelo mesmo motivo de `DEC-RH-05`. Continua só
+indicativo; nada é cobrado pelo sistema.
+
+### DEC-RH-07 — Vigências por instante, intervalo semiaberto · `DECIDIDO` (2026-11-21)
+`subscription` e `company_feature_grant` usam `valid_from`/`valid_to` em `TIMESTAMPTZ`, com semântica `[início, fim)`
+(`valid_to` nulo = sem fim). `RI-21` passa a ser `EXCLUDE USING gist (company_id WITH =, tstzrange(valid_from,
+valid_to, '[)') WITH &&)`. `RA-19` é esclarecida: vale do **instante** da operação, e trata do início das vigências
+(não proíbe um fim já conhecido). `RA-14` (encerrar "na véspera") continua só para `employment_contract`, que é por
+data civil. **Por quê:** `DATE` deixa ambígua a troca no meio do dia, quebra com duas trocas no mesmo dia e depende
+de fuso.
+
+### DEC-RH-08 — Sem `subscription.status` · `DECIDIDO` (2026-11-21)
+Vigente = instante atual dentro da vigência. Entram `end_reason` (`REPLACED`, `CANCELED`; expiração pelo prazo fica
+com `end_reason` nulo e `valid_to` no passado), `ended_at`, `ended_by_platform_admin_id`, `note`. **Por quê:** status
+e `valid_to` eram duas fontes de verdade que podiam se contradizer.
+
+### DEC-RH-09 — RA-04 revisada: features de base · `DECIDIDO` (2026-11-21)
+Acesso a uma feature = empresa `ACTIVE` **e** (feature de base ∪ `plan_version_feature` da assinatura vigente ∪
+`company_feature_grant` válida). Feature de base (`feature.is_base = true`) vale para toda empresa ativa, com ou sem
+assinatura — é o que define o "acesso limitado" depois de um cancelamento. As três checagens continuam
+independentes: empresa (`CompanyContext`), usuário (`@RequireRole`), funcionalidade (`@RequireFeature` +
+`FeatureAccessService`). A checagem de feature funciona só com `companyId`, sem vínculo do usuário, porque o lado
+do candidato também depende do direito da empresa. Também é chamada nos serviços para escritas disparadas fora de
+um controller. Erros tipados: `COMPANY_NOT_ACTIVE`, `NOT_AUTHORIZED`, `FEATURE_NOT_ENTITLED`. Sem cache na Etapa 2.
+
+### DEC-RH-10 — Features em leitura e escrita; chaves estáveis · `DECIDIDO` (2026-11-21)
+Onde importa, a feature é separada em leitura e gestão (ex.: `recruitment.job_opening.read` ×
+`recruitment.job_opening.manage`). Chave nunca é reutilizada; feature descontinuada recebe `deprecated_at`, nunca é
+apagada. Catálogo de features vive em migration Flyway (o código referencia as chaves).
+
+### DEC-RH-11 — Concessões: ADDON morre com a assinatura · `DECIDIDO` (2026-11-21)
+`company_feature_grant` mantém `type` `ADDON`/`GRANT`. `ADDON` tem `subscription_id` obrigatório e termina junto com
+a assinatura; numa troca de plano o admin carrega os addons explicitamente para a nova. `GRANT` (cortesia,
+liberação administrativa, inclusive temporária) é independente. Toda concessão tem `reason` obrigatório,
+`granted_by_platform_admin_id`, vigência (`DEC-RH-07`), `revoked_at`, `revoked_by_platform_admin_id`,
+`revoke_reason`. `EXCLUDE` impede duas concessões válidas da mesma feature para a mesma empresa ao mesmo tempo.
+Teste gratuito **não** é representado por concessões (ver `DEC-RH-14`).
+
+### DEC-RH-12 — Bloqueio por feature fica fora · `DECIDIDO` (2026-11-21)
+Conceder e bloquear são conceitos diferentes. Bloqueio total é `SUSPENDED`. Se um dia for preciso bloquear uma
+feature específica, nasce numa tabela separada (`company_feature_restriction`), nunca como `type = DENY` em
+`company_feature_grant`. Possibilidade futura, não requisito.
+
+### DEC-RH-13 — Teste criado por vendas · `DECIDIDO` (2026-11-21)
+Não há autocadastro de empresa nem teste self-service. Teste, quando existir, é criado por `platform_admin` como
+qualquer assinatura — `RA-18` e o princípio de nada automático (PA-05) continuam intactos.
+
+### DEC-RH-14 — Teste gratuito e limites: futuro · `EM ABERTO` (2026-11-21)
+Fora da Etapa 2, por decisão do fundador; limites são assunto estratégico. Direção registrada para quando entrar:
+teste = assinatura com `kind = TRIAL` apontando para uma versão de um plano de teste, `valid_to` obrigatório, um
+teste por empresa (índice parcial); limites em `plan_version_limit`, aplicados com lock na operação que consome o
+limite, com erro tipado `LIMIT_REACHED`. Entrar depois é migration aditiva, sem retrabalho.
+
+### DEC-RH-15 — Concorrência e relógio · `DECIDIDO` (2026-11-21)
+Toda operação de assinatura e concessão trava a linha da empresa (`SELECT … FOR UPDATE`) antes de ler e gravar —
+serializa por empresa e evita erro cru da constraint. O instante das operações vem de um `Clock` injetado na
+aplicação. Uma vigência só pode ter o encerramento preenchido uma vez; plano e início não são editados (nova regra
+de aplicação `RA-22`).
+
+### DEC-RH-16 — Rotas de admin sob a empresa · `DECIDIDO` (2026-11-21)
+Endpoints de assinatura, concessão e pedido de troca ficam em `/api/companies/{companyId}/...` (exigindo
+`PlatformAdminContext`), para o `CompanyRlsFilter` aplicar o RLS da única empresa tocada.
+
+### DEC-RH-17 — Exceção de RLS para consulta entre empresas · `EM ABERTO` (padrão definido, 2026-11-21)
+`subscription` e `company_feature_grant` mantêm RLS como as demais tabelas de negócio. A única exceção é uma
+função `company_has_feature(company_id, feature_key, instante)` em `SECURITY DEFINER`, que devolve só um booleano
+— para consultas que cruzam empresas (lado do candidato). **Benefício de documentar:** evita que alguém "corrija"
+depois e a listagem do candidato volte vazia sem erro, e evita supor que RLS protege algo que não protege.
+Aguardando confirmação do fundador; alternativa: tirar RLS das duas tabelas e documentar. A listagem de vagas do
+candidato (Etapa 4) tem o mesmo problema com `job_opening` e precisa ser decidida no início da Etapa 4.
+
+### DEC-RH-18 — Planos por migration e por API de admin · `DECIDIDO` (2026-11-21)
+No MVP, existem os dois caminhos: semente por migration (catálogo de features e uma versão inicial de plano,
+marcada como provisória) e endpoints de admin para criar plano, montar versão rascunho, publicar e aposentar.
+Nomes e composições comerciais não são definitivos.
+
+### DEC-RH-19 — `platform_admin`: uma linha por concessão · `DECIDIDO` (2026-11-21)
+Sai `UNIQUE (person_id)`; entra índice único parcial em `person_id` onde `revoked_at IS NULL`, e a coluna
+`revoked_by`. Reconceder cria uma linha nova. **Por quê:** reconceder zerava `revoked_at` e apagava o histórico.
+
+### DEC-RH-20 — `plan_change_request` revisado · `DECIDIDO` (2026-11-21)
+Campos: `company_id`, `requested_plan_id` (a família, não a versão — a versão é escolhida na efetivação),
+`requested_by_membership_id` (opcional), `recorded_by_platform_admin_id` (opcional; um dos dois é obrigatório),
+`assigned_to_platform_admin_id`, `note`, `outcome`, `resolved_at`, `resulting_subscription_id`
+(obrigatório quando `outcome = CONVERTED`). Na Etapa 2 só existe o registro pelo admin; a tela de planos e o pedido
+pelo cliente ficam para depois. `RA-21` continua valendo.
+
+### DEC-RH-21 — LGPD: operador e controlador · `DECIDIDO` como princípio (2026-11-21)
+O Arktall RH é **operador** dos dados de RH de cada empresa cliente (controladora) e **controlador** do perfil
+global da pessoa (identidade e vitrine da `DA-05`). A LGPD não obriga o operador, por artigo explícito, a devolver
+dados no fim do contrato (art. 16 trata de eliminação após o término, com exceções), mas na prática a exportação é
+necessária porque o cliente-empregador tem obrigações de guarda trabalhista. Empresa `CLOSED` passa por janela de
+exportação e depois eliminação dos dados com o `company_id` dela; a pessoa continua existindo. Prazo, formato e
+termos contratuais ficam para o futuro e para orientação jurídica. Pesquisa e fontes em `claudedoc.md`.
+
+### DEC-RH-22 — Deploy zero e imutabilidade de migrations · `DECIDIDO` (2026-11-21)
+"Deploy zero" é o **primeiro dado real de cliente**, não o primeiro servidor — ambiente de demonstração (vídeos,
+marketing) pode ser recriado a partir de semente. Antes do deploy zero, migrations podem ser editadas (precedente
+da `RI-05`). Nos commits, V3–V8 nasceram juntas em `2191f6c` e nunca foram alteradas; falta confirmar que o
+PostgreSQL local do notebook não tem banco `arktall_rh` antes de editar V3 e V4.
+
+### DEC-RH-23 — Limpeza de resíduos · `DECIDIDO` (2026-11-21)
+Corrigida a menção a outra empresa na decisão do `platform_admin`; resíduos de `company_module` marcados como
+superados. Não há dado de `company_module` a migrar (a tabela nunca existiu). Regra para o futuro: se houver empresas
+no momento do deploy da Etapa 2, uma migration de backfill cria as assinaturas delas, com autor e motivo explícitos.
+
+### Pendências registradas para a Etapa 4 (recrutamento) · `EM ABERTO`
+- Acesso depois do cancelamento: o fundador quer que a empresa consulte vagas e receba candidaturas. Recomendação
+  registrada: consulta do que existia antes do cancelamento liberada sem prazo; vagas já abertas recebem
+  candidaturas por uma carência (ex.: 30 dias, calculada pela data de fim, sem job) e depois somem para o
+  candidato; criar vaga e mover funil bloqueados. A decidir: prazo da carência e se o conteúdo das candidaturas
+  novas fica visível ou só a contagem.
+- Destino de candidaturas em andamento e conversas contextuais quando a empresa perde o direito.
+- Listagem de vagas do candidato × RLS (ver `DEC-RH-17`).
