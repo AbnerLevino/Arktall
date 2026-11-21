@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -31,7 +32,8 @@ public class CompanyController {
     @PostMapping
     public ResponseEntity<CompanyResponse> create(PlatformAdminContext admin,
                                                     @Valid @RequestBody CreateCompanyRequest request) {
-        Company company = companyService.create(request.legalName(), request.tradeName(), request.taxId());
+        Company company = companyService.create(request.legalName(), request.tradeName(), request.taxId(),
+                admin.platformAdminId());
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(company));
     }
 
@@ -39,8 +41,20 @@ public class CompanyController {
     public ResponseEntity<CompanyResponse> changeStatus(PlatformAdminContext admin,
                                                           @PathVariable UUID companyId,
                                                           @Valid @RequestBody ChangeCompanyStatusRequest request) {
-        Company company = companyService.changeStatus(companyId, request.status());
+        Company company = companyService.changeStatus(companyId, request.status(), request.reason(),
+                admin.platformAdminId());
         return ResponseEntity.ok(toResponse(company));
+    }
+
+    @GetMapping("/{companyId}/status-history")
+    public ResponseEntity<List<StatusChangeResponse>> statusHistory(PlatformAdminContext admin,
+                                                                    @PathVariable UUID companyId) {
+        List<StatusChangeResponse> history = companyService.statusHistory(companyId).stream()
+                .map(change -> new StatusChangeResponse(change.getId(), change.getFromStatus(),
+                        change.getToStatus(), change.getReason(), change.getChangedByPlatformAdminId(),
+                        change.getChangedAt()))
+                .toList();
+        return ResponseEntity.ok(history);
     }
 
     @GetMapping("/{companyId}")
@@ -56,7 +70,11 @@ public class CompanyController {
     public record CreateCompanyRequest(@NotBlank String legalName, String tradeName, @NotBlank String taxId) {
     }
 
-    public record ChangeCompanyStatusRequest(@NotNull CompanyStatus status) {
+    public record ChangeCompanyStatusRequest(@NotNull CompanyStatus status, @NotBlank String reason) {
+    }
+
+    public record StatusChangeResponse(UUID id, CompanyStatus fromStatus, CompanyStatus toStatus, String reason,
+                                       UUID changedByPlatformAdminId, Instant changedAt) {
     }
 
     public record CompanyResponse(UUID id, String legalName, String tradeName, String taxId, CompanyStatus status,

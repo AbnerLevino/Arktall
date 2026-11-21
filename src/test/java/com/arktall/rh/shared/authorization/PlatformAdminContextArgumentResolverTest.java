@@ -1,11 +1,14 @@
 package com.arktall.rh.shared.authorization;
 
 import com.arktall.rh.identity.session.AccessTokenService;
+import com.arktall.rh.platform.PlatformAdmin;
 import com.arktall.rh.platform.PlatformAdminService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.context.request.NativeWebRequest;
 
+import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,11 +29,12 @@ class PlatformAdminContextArgumentResolverTest {
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getHeader("Authorization")).thenReturn("Bearer valid-token");
         when(accessTokenService.parseSubject("valid-token")).thenReturn(personId);
-        when(platformAdminService.isActivePlatformAdmin(personId)).thenReturn(true);
+        PlatformAdmin grant = new PlatformAdmin(UUID.randomUUID(), personId, UUID.randomUUID(), Instant.now());
+        when(platformAdminService.findActive(personId)).thenReturn(Optional.of(grant));
 
         Object result = resolver.resolveArgument(null, null, nativeRequest(request), null);
 
-        assertThat(result).isEqualTo(new PlatformAdminContext(personId));
+        assertThat(result).isEqualTo(new PlatformAdminContext(personId, grant.getId()));
     }
 
     @Test
@@ -39,7 +43,7 @@ class PlatformAdminContextArgumentResolverTest {
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getHeader("Authorization")).thenReturn("Bearer valid-token");
         when(accessTokenService.parseSubject("valid-token")).thenReturn(personId);
-        when(platformAdminService.isActivePlatformAdmin(personId)).thenReturn(false);
+        when(platformAdminService.findActive(personId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> resolver.resolveArgument(null, null, nativeRequest(request), null))
                 .isInstanceOf(NotAuthorizedAsPlatformAdminException.class);

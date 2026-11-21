@@ -1,6 +1,8 @@
 package com.arktall.rh.company.company;
 
+import com.arktall.rh.shared.authorization.CompanyRlsContext;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.UUID;
 
@@ -15,22 +17,34 @@ import static org.mockito.Mockito.when;
 class CompanyServiceTest {
 
     private final CompanyRepository companyRepository = mock(CompanyRepository.class);
-    private final CompanyService companyService = new CompanyService(companyRepository);
+    private final CompanyStatusChangeRepository statusChangeRepository = mock(CompanyStatusChangeRepository.class);
+    private final CompanyRlsContext companyRlsContext = mock(CompanyRlsContext.class);
+    private final CompanyService companyService =
+            new CompanyService(companyRepository, statusChangeRepository, companyRlsContext);
+    private final UUID platformAdminId = UUID.randomUUID();
 
     @Test
-    void createsCompanyWithActiveStatus() {
-        when(companyRepository.existsByTaxId("11.222.333/0001-81")).thenReturn(false);
+    void createsActiveCompanyAndRecordsCreationInStatusHistory() {
+        when(companyRepository.existsByTaxIdAndStatusNot("11.222.333/0001-81", CompanyStatus.CLOSED)).thenReturn(false);
         when(companyRepository.save(any(Company.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Company company = companyService.create("Arktall Software LTDA", "Arktall", "11.222.333/0001-81");
+        Company company = companyService.create("Arktall Software LTDA", "Arktall", "11.222.333/0001-81",
+                platformAdminId);
 
         assertThat(company.getStatus()).isEqualTo(CompanyStatus.ACTIVE);
         assertThat(company.getTaxId()).isEqualTo("11.222.333/0001-81");
+        verify(companyRlsContext).apply(company.getId());
+        ArgumentCaptor<CompanyStatusChange> captor = ArgumentCaptor.forClass(CompanyStatusChange.class);
+        verify(statusChangeRepository).save(captor.capture());
+        assertThat(captor.getValue().getFromStatus()).isNull();
+        assertThat(captor.getValue().getToStatus()).isEqualTo(CompanyStatus.ACTIVE);
+        assertThat(captor.getValue().getReason()).isEqualTo(CompanyService.CREATION_REASON);
+        assertThat(captor.getValue().getChangedByPlatformAdminId()).isEqualTo(platformAdminId);
     }
 
     @Test
     void rejectsInvalidCnpj() {
-        assertThatThrownBy(() -> companyService.create("Empresa", null, "00.000.000/0000-00"))
+        assertThatThrownBy(() -> companyService.create("Empresa", null, "00.000.000/0000-00", platformAdminId))
                 .isInstanceOf(InvalidTaxIdException.class);
 
         verify(companyRepository, never()).save(any());
@@ -38,32 +52,73 @@ class CompanyServiceTest {
 
     @Test
     void rejectsDuplicateCnpj() {
-        when(companyRepository.existsByTaxId("11.222.333/0001-81")).thenReturn(true);
+        when(companyRepository.existsByTaxIdAndStatusNot("11.222.333/0001-81", CompanyStatus.CLOSED)).thenReturn(true);
 
-        assertThatThrownBy(() -> companyService.create("Empresa", null, "11.222.333/0001-81"))
+        assertThatThrownBy(() -> companyService.create("Empresa", null, "11.222.333/0001-81", platformAdminId))
                 .isInstanceOf(TaxIdAlreadyInUseException.class);
 
         verify(companyRepository, never()).save(any());
     }
 
     @Test
-    void changesStatusOfExistingCompany() {
+    void changesStatusAndRecordsHistoryWithReasonAndAuthor() {
         UUID companyId = UUID.randomUUID();
         Company company = new Company(companyId, "Empresa", null, "11.222.333/0001-81", java.time.Instant.now());
-        when(companyRepository.findById(companyId)).thenReturn(java.util.Optional.of(company));
+        when(companyRepository.findByIdForUpdate(companyId)).thenReturn(java.util.Optional.of(company));
         when(companyRepository.save(any(Company.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Company updated = companyService.changeStatus(companyId, CompanyStatus.SUSPENDED);
+        Company updated = companyService.changeStatus(companyId, CompanyStatus.SUSPENDED, "  Suspeita de fraude ",
+                platformAdminId);
 
         assertThat(updated.getStatus()).isEqualTo(CompanyStatus.SUSPENDED);
+        ArgumentCaptor<CompanyStatusChange> captor = ArgumentCaptor.forClass(CompanyStatusChange.class);
+        verify(statusChangeRepository).save(captor.capture());
+        CompanyStatusChange change = captor.getValue();
+        assertThat(change.getCompanyId()).isEqualTo(companyId);
+        assertThat(change.getFromStatus()).isEqualTo(CompanyStatus.ACTIVE);
+        assertThat(change.getToStatus()).isEqualTo(CompanyStatus.SUSPENDED);
+        assertThat(change.getReason()).isEqualTo("Suspeita de fraude");
+        assertThat(change.getChangedByPlatformAdminId()).isEqualTo(platformAdminId);
+        assertThat(change.getChangedAt()).isEqualTo(updated.getUpdatedAt());
+    }
+
+    @Test
+    void rejectsChangeToTheSameStatus() {
+        UUID companyId = UUID.randomUUID();
+        Company company = new Company(companyId, "Empresa", null, "11.222.333/0001-81", java.time.Instant.now());
+        when(companyRepository.findByIdForUpdate(companyId)).thenReturn(java.util.Optional.of(company));
+
+        assertThatThrownBy(() -> companyService.changeStatus(companyId, CompanyStatus.ACTIVE, "Motivo",
+                platformAdminId))
+                .isInstanceOf(CompanyStatusUnchangedException.class);
+
+        verify(statusChangeRepository, never()).save(any());
+        verify(companyRepository, never()).save(any());
+    }
+
+    @Test
+    void closedCompanyCannotChangeStatusAnymore() {
+        UUID companyId = UUID.randomUUID();
+        Company company = new Company(companyId, "Empresa", null, "11.222.333/0001-81", java.time.Instant.now());
+        company.changeStatus(CompanyStatus.CLOSED, java.time.Instant.now());
+        when(companyRepository.findByIdForUpdate(companyId)).thenReturn(java.util.Optional.of(company));
+
+        assertThatThrownBy(() -> companyService.changeStatus(companyId, CompanyStatus.ACTIVE, "Voltou a operar",
+                platformAdminId))
+                .isInstanceOf(CompanyClosedException.class);
+
+        verify(statusChangeRepository, never()).save(any());
     }
 
     @Test
     void rejectsStatusChangeForUnknownCompany() {
         UUID companyId = UUID.randomUUID();
-        when(companyRepository.findById(companyId)).thenReturn(java.util.Optional.empty());
+        when(companyRepository.findByIdForUpdate(companyId)).thenReturn(java.util.Optional.empty());
 
-        assertThatThrownBy(() -> companyService.changeStatus(companyId, CompanyStatus.SUSPENDED))
+        assertThatThrownBy(() -> companyService.changeStatus(companyId, CompanyStatus.SUSPENDED, "Motivo",
+                platformAdminId))
                 .isInstanceOf(CompanyNotFoundException.class);
+
+        verify(statusChangeRepository, never()).save(any());
     }
 }

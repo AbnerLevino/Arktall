@@ -34,7 +34,7 @@ public class PlatformAdminController {
 
     @DeleteMapping("/{personId}")
     public ResponseEntity<Void> revoke(PlatformAdminContext admin, @PathVariable UUID personId) {
-        platformAdminService.revoke(personId);
+        platformAdminService.revoke(personId, admin.personId());
         return ResponseEntity.noContent().build();
     }
 

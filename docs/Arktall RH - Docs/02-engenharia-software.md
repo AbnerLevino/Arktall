@@ -246,7 +246,7 @@ Plano técnico (diferente do roadmap de produto do outro documento — ver a not
 | --- | --- | --- |
 | 0 | Ambiente (Maven/Docker) + correção da `RI-05` | `RI-05` corrigida no código; ambiente de CI/deploy ainda pendente |
 | 1 | `company`, `platform_admin`, `department`, `membership`, `membership_assignment`, `department_manager`, `CompanyContext`, RLS | **Concluída e committada** (3 commits — ver seção 11) |
-| 2 | Entitlement por plano versionado (`module`, `feature`, `plan`, `plan_version`, `plan_version_feature`, `subscription`, `company_feature_grant`, `plan_change_request`, `company_status_change`) + ajustes de V3/V4 — revisado em 21/11/2026 (`DEC-RH-02`…`DEC-RH-23`) | Decisões fechadas; documentação atualizada; código não escrito (plano de 7 passos em `claudedoc.md`) |
+| 2 | Entitlement por plano versionado (`module`, `feature`, `plan`, `plan_version`, `plan_version_feature`, `subscription`, `company_feature_grant`, `plan_change_request`, `company_status_change`) + ajustes de V3/V4 — revisado em 21/11/2026 (`DEC-RH-02`…`DEC-RH-23`) | Em andamento: Passos 0 e 1 feitos (V3/V4 editadas, V9 `company_status_change`); próximo = Passo 2 (catálogo) — plano de 7 passos em `claudedoc.md` |
 | 3 | Mensageria (`conversation*`, `message*`) — entra antes do recrutamento, porque `application` cria conversa contextual na mesma transação | Não iniciado |
 | 4 | Recrutamento (`job_opening`, `application`) | Não iniciado |
 | 5 | Admissão como ponte (seção 8 do v2) — proposta, pendente de `DA-06`/`DA-07`/`DA-08` | Não iniciado |

@@ -15,7 +15,7 @@ public class PlatformAdmin {
     @Id
     private UUID id;
 
-    @Column(name = "person_id", nullable = false, unique = true)
+    @Column(name = "person_id", nullable = false)
     private UUID personId;
 
     @Column(name = "granted_by", nullable = false)
@@ -26,6 +26,9 @@ public class PlatformAdmin {
 
     @Column(name = "revoked_at")
     private Instant revokedAt;
+
+    @Column(name = "revoked_by")
+    private UUID revokedBy;
 
     protected PlatformAdmin() {
     }
@@ -57,17 +60,20 @@ public class PlatformAdmin {
         return revokedAt;
     }
 
+    public UUID getRevokedBy() {
+        return revokedBy;
+    }
+
     public boolean isActive() {
         return revokedAt == null;
     }
 
-    public void revoke(Instant now) {
+    /**
+     * Encerra esta concessão. Não existe reativação: reconceder cria uma concessão nova (DEC-RH-19), para que o
+     * histórico desta continue intacto.
+     */
+    public void revoke(UUID revokedBy, Instant now) {
         this.revokedAt = now;
-    }
-
-    public void reactivate(UUID grantedBy, Instant now) {
-        this.grantedBy = grantedBy;
-        this.grantedAt = now;
-        this.revokedAt = null;
+        this.revokedBy = revokedBy;
     }
 }

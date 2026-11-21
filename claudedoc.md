@@ -6,9 +6,8 @@
 > `docs/DECISOES-TECNICAS.md` (seção "Revisão de entitlement — 2026-11-21") → seção 4 de
 > `docs/modelo-de-dados-v2.md` (bloco "Entitlement por plano"). Depois disso você tem tudo o que foi discutido.
 >
-> **Ponto exato de retomada:** está na seção 9 ("Próximo passo"). Comece fazendo ao fundador as duas
-> confirmações pendentes da seção 7, e então siga o plano da seção 8 a partir do Passo 1 (o Passo 0 — documentação —
-> já foi feito nesta sessão, ver seção 10).
+> **Ponto exato de retomada:** está na seção 9 ("Próximo passo"). Passos 0 e 1 do plano da seção 8 já foram
+> feitos (seção 10); o próximo é o Passo 2.
 >
 > Converse em português. O fundador gosta que, ao citar o nome de uma função/tipo/componente, você diga numa frase
 > curta o que ele faz.
@@ -27,7 +26,7 @@
 4. O fundador respondeu as 10 (seção 6). Com isso foram consolidadas 22 decisões (D1–D22), registradas em
    `docs/DECISOES-TECNICAS.md` como `DEC-RH-02` a `DEC-RH-23`.
 5. Antes de dormir, o fundador pediu este arquivo + atualização de `CLAUDE.md` e dos demais docs (Passo 0 do
-   plano). Nenhum código, migration ou teste foi alterado. **Nada foi commitado** — o fundador decide se commita.
+   plano). Nenhum código, migration ou teste foi alterado. Commitado depois como `756c79f`.
 
 ## 2. Diagnóstico do sistema atual (o que o código tem de verdade)
 
@@ -86,7 +85,7 @@ descontinuada ganha `deprecated_at`.
 - **ADDON depois do fim da assinatura:** (a) ligado à assinatura e morre com ela × (b) independente. Escolhido (a)
   (D10).
 - **RLS nas consultas entre empresas:** (a) função `SECURITY DEFINER` que só devolve sim/não × (b) tirar RLS das
-  tabelas e documentar × (c) papel de banco de leitura pública. Recomendado (a) (D16, aguardando confirmação).
+  tabelas e documentar × (c) papel de banco de leitura pública. Escolhido (a) (D16, confirmado em 21/11).
 
 ## 5. Pontos de análise que continuam valendo (para Etapa 4 e além)
 
@@ -168,9 +167,9 @@ a única exceção documentada é a função `company_has_feature(company_id, fe
 
 ## 7. O que ainda está pendente
 
-**Confirmações rápidas (têm padrão; se o fundador não disser nada, segue o padrão):**
-1. **D16:** opção (a), função `SECURITY DEFINER`. Alternativa: só documentar e tirar RLS das duas tabelas.
-2. **V3/V4 editáveis:** padrão = editar, depois de `! pkexec -u postgres psql -l` não mostrar `arktall_rh`.
+**Confirmações rápidas:** todas respondidas em 21/11 — `DEC-RH-17` opção (a) aprovada; V3/V4 editáveis
+(`psql -l` sem `arktall_rh`); mudança para o mesmo status rejeitada; `CLOSED` definitivo (empresa que volta é
+cadastro novo, CNPJ liberado). Ver `docs/DECISOES-TECNICAS.md`.
 
 **Para a Etapa 4 (recrutamento):** carência pós-cancelamento (prazo; conteúdo das candidaturas novas visível ou
 só contagem); destino de candidaturas em andamento e conversas contextuais quando a empresa perde o direito;
@@ -184,8 +183,8 @@ exportação LGPD em empresa `CLOSED` (D20), meta de interesse do marketing, CI/
 
 | Passo | Conteúdo | Migrations |
 |---|---|---|
-| 0 | Documentação: registrar D1–D22, marcar superadas, atualizar v2, CLAUDE.md e doc de engenharia | — **(feito em 21/11, não commitado)** |
-| 1 | Ajustes da Etapa 1: V3 `CLOSED` no lugar de `CANCELED`; V4 uma linha por concessão + `revoked_by`; tabela `company_status_change`; `changeStatus` exige motivo; ajustar testes | edita V3, V4; cria V9 |
+| 0 | Documentação: registrar D1–D22, marcar superadas, atualizar v2, CLAUDE.md e doc de engenharia | — **(feito, `756c79f`)** |
+| 1 | Ajustes da Etapa 1: V3 `CLOSED` no lugar de `CANCELED`; V4 uma linha por concessão + `revoked_by`; tabela `company_status_change`; `changeStatus` exige motivo; ajustar testes | edita V3, V4; cria V9 **(feito em 21/11 — ver seção 10)** |
 | 2 | Catálogo: `module`, `feature` (`is_base`, `deprecated_at`) com semente das features de base da Etapa 1; `plan`, `plan_version`, `plan_version_feature` com uma versão inicial provisória semeada; endpoints admin (criar plano, versão rascunho, publicar, aposentar); versão publicada imutável | V10, V11 |
 | 3 | `subscription` com `btree_gist` + `EXCLUDE` sobre `tstzrange`; `SubscriptionService` (cria, troca, cancela) com `FOR UPDATE` na empresa e `Clock`; endpoints em `/api/companies/{companyId}/subscriptions` | V12 |
 | 4 | `company_feature_grant` com `EXCLUDE` por feature; troca de plano encerra ADDON da assinatura e o admin os carrega explicitamente | V13 |
@@ -201,9 +200,7 @@ Maven em `~/.local/opt/apache-maven-3.9.9/bin/mvn`, podman rootless como backend
 ## 9. Próximo passo
 
 1. Cumprimentar e resumir em 3–4 linhas onde paramos.
-2. Pedir as duas confirmações da seção 7 (D16 e o `psql -l`).
-3. Perguntar se o fundador quer commitar a documentação do Passo 0 antes de começar o Passo 1.
-4. Começar o Passo 1.
+2. Começar o Passo 2 (catálogo: `module`, `feature`, `plan`, `plan_version`, `plan_version_feature`, V10/V11).
 
 ## 10. O que foi alterado nesta sessão (Passo 0)
 
@@ -214,6 +211,20 @@ Maven em `~/.local/opt/apache-maven-3.9.9/bin/mvn`, podman rootless como backend
 - `docs/modelo-de-dados-v2.md` — bloco de entitlement reescrito; RI-21, RA-04, RA-19, RA-20 (revogada), RA-22
   nova; `company.status` com `CLOSED`.
 - `docs/Arktall RH - Docs/02-engenharia-software.md` — status de empresa e tabela de etapas.
+
+### Passo 1 (21/11, mesma sessão do fundador, depois do commit `756c79f`)
+- `V3` editada: `CLOSED` no lugar de `CANCELED`. `V4` editada: sem `UNIQUE (person_id)`, índice único parcial
+  `ux_platform_admin_active_person`, coluna `revoked_by` + `CHECK`s. `V9` nova: `company_status_change` com RLS.
+- `CompanyStatus.CLOSED`; `CompanyStatusChange` + repositório; `CompanyService.create` grava a linha de criação e
+  `changeStatus` exige motivo, trava a empresa (`findByIdForUpdate`) e grava o histórico;
+  `GET /api/companies/{companyId}/status-history`.
+- `CompanyRlsContext` extraído do `CompanyRlsFilter` (aplica `app.current_company_id` na transação).
+- `PlatformAdminContext` carrega `platformAdminId`; `PlatformAdminService.grant` sempre cria linha nova,
+  `revoke` grava quem revogou; `reactivate` removido.
+- Testes: unitários ajustados + 3 novos de integração (uma concessão ativa por pessoa com histórico; `CANCELED`
+  rejeitado e `CLOSED` aceito; histórico de criação/mudança com autor e isolado por RLS; CNPJ único só entre não
+  encerradas). `CLOSED` definitivo (`CompanyClosedException`). `mvn verify`: 62 testes, todos passando.
+- Detalhes registrados em `docs/DECISOES-TECNICAS.md` ("Implementação do Passo 1 da Etapa 2").
 
 Quando a Etapa 2 estiver implementada, este arquivo pode ser apagado ou arquivado — o que importa dele já está
 nos docs oficiais.

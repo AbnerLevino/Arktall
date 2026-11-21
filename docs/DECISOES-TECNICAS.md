@@ -335,12 +335,12 @@ de aplicação `RA-22`).
 Endpoints de assinatura, concessão e pedido de troca ficam em `/api/companies/{companyId}/...` (exigindo
 `PlatformAdminContext`), para o `CompanyRlsFilter` aplicar o RLS da única empresa tocada.
 
-### DEC-RH-17 — Exceção de RLS para consulta entre empresas · `EM ABERTO` (padrão definido, 2026-11-21)
+### DEC-RH-17 — Exceção de RLS para consulta entre empresas · `DECIDIDO` (2026-11-21)
 `subscription` e `company_feature_grant` mantêm RLS como as demais tabelas de negócio. A única exceção é uma
 função `company_has_feature(company_id, feature_key, instante)` em `SECURITY DEFINER`, que devolve só um booleano
 — para consultas que cruzam empresas (lado do candidato). **Benefício de documentar:** evita que alguém "corrija"
 depois e a listagem do candidato volte vazia sem erro, e evita supor que RLS protege algo que não protege.
-Aguardando confirmação do fundador; alternativa: tirar RLS das duas tabelas e documentar. A listagem de vagas do
+Confirmado pelo fundador em 2026-11-21 (opção (a)); alternativa descartada: tirar RLS das duas tabelas. A listagem de vagas do
 candidato (Etapa 4) tem o mesmo problema com `job_opening` e precisa ser decidida no início da Etapa 4.
 
 ### DEC-RH-18 — Planos por migration e por API de admin · `DECIDIDO` (2026-11-21)
@@ -350,7 +350,7 @@ Nomes e composições comerciais não são definitivos.
 
 ### DEC-RH-19 — `platform_admin`: uma linha por concessão · `DECIDIDO` (2026-11-21)
 Sai `UNIQUE (person_id)`; entra índice único parcial em `person_id` onde `revoked_at IS NULL`, e a coluna
-`revoked_by`. Reconceder cria uma linha nova. **Por quê:** reconceder zerava `revoked_at` e apagava o histórico.
+`revoked_by` (FK para `person`, mesmo padrão de `granted_by`). Reconceder cria uma linha nova. **Por quê:** reconceder zerava `revoked_at` e apagava o histórico.
 
 ### DEC-RH-20 — `plan_change_request` revisado · `DECIDIDO` (2026-11-21)
 Campos: `company_id`, `requested_plan_id` (a família, não a versão — a versão é escolhida na efetivação),
@@ -368,6 +368,9 @@ exportação e depois eliminação dos dados com o `company_id` dela; a pessoa c
 termos contratuais ficam para o futuro e para orientação jurídica. Pesquisa e fontes em `claudedoc.md`.
 
 ### DEC-RH-22 — Deploy zero e imutabilidade de migrations · `DECIDIDO` (2026-11-21)
+> **Confirmado em 2026-11-21:** `psql -l` no PostgreSQL local do notebook não mostrou banco `arktall_rh` — V3 e
+> V4 foram editadas no Passo 1 (ver "Implementação do Passo 1" abaixo).
+
 "Deploy zero" é o **primeiro dado real de cliente**, não o primeiro servidor — ambiente de demonstração (vídeos,
 marketing) pode ser recriado a partir de semente. Antes do deploy zero, migrations podem ser editadas (precedente
 da `RI-05`). Nos commits, V3–V8 nasceram juntas em `2191f6c` e nunca foram alteradas; falta confirmar que o
@@ -377,6 +380,29 @@ PostgreSQL local do notebook não tem banco `arktall_rh` antes de editar V3 e V4
 Corrigida a menção a outra empresa na decisão do `platform_admin`; resíduos de `company_module` marcados como
 superados. Não há dado de `company_module` a migrar (a tabela nunca existiu). Regra para o futuro: se houver empresas
 no momento do deploy da Etapa 2, uma migration de backfill cria as assinaturas delas, com autor e motivo explícitos.
+
+### Implementação do Passo 1 da Etapa 2 · `DECIDIDO` (2026-11-21)
+Detalhes fechados ao codar `DEC-RH-02` e `DEC-RH-19` (V3 e V4 editadas, V9 nova):
+- **`company_status_change`** segue o dicionário do v2: a criação da empresa grava a primeira linha
+  (`from_status` nulo, `to_status = ACTIVE`, motivo fixo "Empresa cadastrada", autor = admin que cadastrou).
+  Como `POST /api/companies` não tem `companyId` na URL, o `CompanyService` aplica o contexto de RLS da empresa
+  recém-criada pelo `CompanyRlsContext` (componente que faz o `set_config` de `app.current_company_id`, extraído do
+  `CompanyRlsFilter` para ser reutilizável). A tabela tem RLS como as demais.
+- **Autor** em `company_status_change` é `platform_admin.id` (a concessão ativa, não a pessoa). Por isso
+  `PlatformAdminContext` passou a carregar `platformAdminId` além de `personId`.
+- **`granted_by`/`revoked_by` de `platform_admin` continuam apontando para `person`**, não para `platform_admin`:
+  a primeira concessão é semeada à mão, sem um `platform_admin` anterior para referenciar. `CHECK` garante que
+  `revoked_at` e `revoked_by` são preenchidos juntos.
+- **`changeStatus`** exige motivo (não vazio), trava a empresa com `SELECT … FOR UPDATE` antes de ler o status
+  atual (`DEC-RH-15`) e grava o histórico na mesma transação. Novo endpoint de leitura:
+  `GET /api/companies/{companyId}/status-history` (só `platform_admin`).
+- **Mudar para o mesmo status é rejeitado** (409, `CHECK (from_status IS DISTINCT FROM to_status)` no banco) — uma
+  linha de histórico "ACTIVE → ACTIVE" não registraria nada. Confirmado pelo fundador.
+- **`CLOSED` é definitivo** (confirmado pelo fundador): é o encerramento do cadastro da empresa com o Arktall.
+  Nenhuma mudança de status sai de `CLOSED` (409). Se a empresa voltar, é cadastrada de novo como empresa nova —
+  por isso o CNPJ passa a ser único só entre empresas não encerradas (`ux_company_tax_id` parcial, `WHERE status
+  <> 'CLOSED'`), e o cadastro antigo fica intacto com o mesmo CNPJ. Parada temporária que pode ser retomada com o
+  mesmo cadastro usa `SUSPENDED`.
 
 ### Pendências registradas para a Etapa 4 (recrutamento) · `EM ABERTO`
 - Acesso depois do cancelamento: o fundador quer que a empresa consulte vagas e receba candidaturas. Recomendação

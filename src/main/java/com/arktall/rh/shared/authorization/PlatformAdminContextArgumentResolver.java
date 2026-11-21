@@ -38,9 +38,8 @@ public class PlatformAdminContextArgumentResolver implements HandlerMethodArgume
                                    NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
         HttpServletRequest request = webRequest.getNativeRequest(HttpServletRequest.class);
         UUID personId = BearerTokenExtractor.extractPersonId(request, accessTokenService);
-        if (!platformAdminService.isActivePlatformAdmin(personId)) {
-            throw new NotAuthorizedAsPlatformAdminException(personId);
-        }
-        return new PlatformAdminContext(personId);
+        return platformAdminService.findActive(personId)
+                .map(grant -> new PlatformAdminContext(personId, grant.getId()))
+                .orElseThrow(() -> new NotAuthorizedAsPlatformAdminException(personId));
     }
 }

@@ -1,6 +1,8 @@
 package com.arktall.rh.shared.web;
 
+import com.arktall.rh.company.company.CompanyClosedException;
 import com.arktall.rh.company.company.CompanyNotFoundException;
+import com.arktall.rh.company.company.CompanyStatusUnchangedException;
 import com.arktall.rh.company.company.InvalidTaxIdException;
 import com.arktall.rh.company.company.TaxIdAlreadyInUseException;
 import com.arktall.rh.company.department.DepartmentCycleException;
@@ -59,6 +61,17 @@ public class ApiExceptionHandler {
     @ExceptionHandler(CompanyNotFoundException.class)
     public ResponseEntity<ApiError> handleCompanyNotFound(CompanyNotFoundException ex) {
         return error(HttpStatus.NOT_FOUND, "Empresa não encontrada.");
+    }
+
+    @ExceptionHandler(CompanyClosedException.class)
+    public ResponseEntity<ApiError> handleCompanyClosed(CompanyClosedException ex) {
+        return error(HttpStatus.CONFLICT,
+                "Empresa encerrada não muda mais de status. Se ela voltar, cadastre-a como empresa nova.");
+    }
+
+    @ExceptionHandler(CompanyStatusUnchangedException.class)
+    public ResponseEntity<ApiError> handleCompanyStatusUnchanged(CompanyStatusUnchangedException ex) {
+        return error(HttpStatus.CONFLICT, "A empresa já está nesse status.");
     }
 
     @ExceptionHandler(PersonAlreadyPlatformAdminException.class)
@@ -130,7 +143,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(CompanyNotActiveException.class)
     public ResponseEntity<ApiError> handleCompanyNotActive(CompanyNotActiveException ex) {
-        return error(HttpStatus.FORBIDDEN, "Essa empresa está suspensa ou cancelada.");
+        return error(HttpStatus.FORBIDDEN, "Essa empresa está suspensa ou encerrada.");
     }
 
     @ExceptionHandler(NotAuthorizedAsPlatformAdminException.class)

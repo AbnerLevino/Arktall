@@ -1,6 +1,5 @@
 package com.arktall.rh.shared.authorization;
 
-import jakarta.persistence.EntityManager;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,12 +17,12 @@ import java.util.regex.Pattern;
  * Segunda camada de isolamento entre empresas (RLS do Postgres, atrás do filtro explícito por company_id que
  * cada repositório já faz): para qualquer rota {@code /api/companies/{companyId}/...}, abre uma transação
  * envolvendo a requisição inteira e aplica {@code set_config('app.current_company_id', ..., true)} (equivalente
- * a SET LOCAL) antes de deixar o controller/serviço rodar, para que as policies de RLS das migrations V5-V8
+ * a SET LOCAL) antes de deixar o controller/serviço rodar, para que as policies de RLS das migrations
  * consigam filtrar. Sem isso, a policy nunca casa e as tabelas aparecem vazias (RLS falha fechado).
  *
  * Isso reintroduz, só para essas rotas, uma transação que dura a requisição inteira — uma excessão deliberada ao
  * open-in-view desligado no projeto, necessária para o SET LOCAL valer para as mesmas queries que o controller
- * vai disparar depois. Ainda não testado contra um Postgres real (ver pendência de ambiente da Etapa 0).
+ * vai disparar depois.
  */
 @Component
 public class CompanyRlsFilter extends OncePerRequestFilter {
@@ -31,11 +30,11 @@ public class CompanyRlsFilter extends OncePerRequestFilter {
     private static final Pattern COMPANY_PATH = Pattern.compile("^/api/companies/([0-9a-fA-F-]{36})(?:/.*)?$");
 
     private final PlatformTransactionManager transactionManager;
-    private final EntityManager entityManager;
+    private final CompanyRlsContext companyRlsContext;
 
-    public CompanyRlsFilter(PlatformTransactionManager transactionManager, EntityManager entityManager) {
+    public CompanyRlsFilter(PlatformTransactionManager transactionManager, CompanyRlsContext companyRlsContext) {
         this.transactionManager = transactionManager;
-        this.entityManager = entityManager;
+        this.companyRlsContext = companyRlsContext;
     }
 
     @Override
@@ -51,9 +50,7 @@ public class CompanyRlsFilter extends OncePerRequestFilter {
         TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
         try {
             transactionTemplate.executeWithoutResult(status -> {
-                entityManager.createNativeQuery("select set_config('app.current_company_id', :companyId, true)")
-                        .setParameter("companyId", companyId)
-                        .getSingleResult();
+                companyRlsContext.apply(companyId);
                 try {
                     chain.doFilter(request, response);
                 } catch (IOException | ServletException ex) {

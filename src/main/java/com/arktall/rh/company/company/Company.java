@@ -23,7 +23,7 @@ public class Company {
     @Column(name = "trade_name", length = 200)
     private String tradeName;
 
-    @Column(name = "tax_id", nullable = false, length = 18, unique = true)
+    @Column(name = "tax_id", nullable = false, length = 18)
     private String taxId;
 
     @Enumerated(EnumType.STRING)

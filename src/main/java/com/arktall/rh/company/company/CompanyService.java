@@ -1,34 +1,79 @@
 package com.arktall.rh.company.company;
 
+import com.arktall.rh.shared.authorization.CompanyRlsContext;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
 public class CompanyService {
 
-    private final CompanyRepository companyRepository;
+    static final String CREATION_REASON = "Empresa cadastrada";
 
-    public CompanyService(CompanyRepository companyRepository) {
+    private final CompanyRepository companyRepository;
+    private final CompanyStatusChangeRepository statusChangeRepository;
+    private final CompanyRlsContext companyRlsContext;
+
+    public CompanyService(CompanyRepository companyRepository,
+                          CompanyStatusChangeRepository statusChangeRepository,
+                          CompanyRlsContext companyRlsContext) {
         this.companyRepository = companyRepository;
+        this.statusChangeRepository = statusChangeRepository;
+        this.companyRlsContext = companyRlsContext;
     }
 
-    public Company create(String legalName, String tradeName, String taxId) {
+    /**
+     * Cadastra a empresa (nasce {@code ACTIVE}) e grava a primeira linha do histórico de status, com
+     * {@code from_status} vazio e o admin que cadastrou como autor. Como {@code POST /api/companies} não tem
+     * {@code companyId} na URL, o contexto de RLS da empresa recém-criada é aplicado aqui mesmo.
+     */
+    @Transactional
+    public Company create(String legalName, String tradeName, String taxId, UUID platformAdminId) {
         if (!CnpjValidator.isValid(taxId)) {
             throw new InvalidTaxIdException(taxId);
         }
-        if (companyRepository.existsByTaxId(taxId)) {
+        if (companyRepository.existsByTaxIdAndStatusNot(taxId, CompanyStatus.CLOSED)) {
             throw new TaxIdAlreadyInUseException(taxId);
         }
-        Company company = new Company(UUID.randomUUID(), legalName, tradeName, taxId, Instant.now());
+        Instant now = Instant.now();
+        Company company = companyRepository.save(
+                new Company(UUID.randomUUID(), legalName, tradeName, taxId, now));
+        companyRlsContext.apply(company.getId());
+        statusChangeRepository.save(new CompanyStatusChange(UUID.randomUUID(), company.getId(), null,
+                company.getStatus(), CREATION_REASON, platformAdminId, now));
+        return company;
+    }
+
+    /**
+     * Muda {@code company.status} e grava, na mesma transação, a linha de histórico em
+     * {@code company_status_change} com motivo e autor (DEC-RH-02). Trava a empresa antes de ler o status atual,
+     * para que duas mudanças simultâneas não gravem um {@code from_status} errado. {@code CLOSED} é definitivo:
+     * nenhuma mudança sai dele — se a empresa voltar, é cadastrada de novo.
+     */
+    @Transactional
+    public Company changeStatus(UUID companyId, CompanyStatus newStatus, String reason, UUID platformAdminId) {
+        Company company = companyRepository.findByIdForUpdate(companyId)
+                .orElseThrow(() -> new CompanyNotFoundException(companyId));
+        CompanyStatus previous = company.getStatus();
+        if (previous == CompanyStatus.CLOSED) {
+            throw new CompanyClosedException(companyId);
+        }
+        if (previous == newStatus) {
+            throw new CompanyStatusUnchangedException(companyId, newStatus);
+        }
+        Instant now = Instant.now();
+        company.changeStatus(newStatus, now);
+        statusChangeRepository.save(new CompanyStatusChange(UUID.randomUUID(), companyId, previous, newStatus,
+                reason.strip(), platformAdminId, now));
         return companyRepository.save(company);
     }
 
-    public Company changeStatus(UUID companyId, CompanyStatus newStatus) {
-        Company company = findById(companyId);
-        company.changeStatus(newStatus, Instant.now());
-        return companyRepository.save(company);
+    public List<CompanyStatusChange> statusHistory(UUID companyId) {
+        findById(companyId);
+        return statusChangeRepository.findByCompanyIdOrderByChangedAtAsc(companyId);
     }
 
     public Company findById(UUID companyId) {

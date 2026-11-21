@@ -2,6 +2,10 @@ package com.arktall.rh.integration;
 
 import com.arktall.rh.company.company.Company;
 import com.arktall.rh.company.company.CompanyRepository;
+import com.arktall.rh.company.company.CompanyService;
+import com.arktall.rh.company.company.CompanyStatus;
+import com.arktall.rh.company.company.CompanyStatusChange;
+import com.arktall.rh.company.company.CompanyStatusChangeRepository;
 import com.arktall.rh.company.department.Department;
 import com.arktall.rh.company.department.DepartmentManager;
 import com.arktall.rh.company.department.DepartmentManagerRepository;
@@ -12,6 +16,8 @@ import com.arktall.rh.membership.membership.Membership;
 import com.arktall.rh.membership.membership.MembershipRepository;
 import com.arktall.rh.membership.membership.MembershipRole;
 import com.arktall.rh.membership.membership.MembershipType;
+import com.arktall.rh.platform.PlatformAdmin;
+import com.arktall.rh.platform.PlatformAdminRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
@@ -42,7 +48,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Testes de integração contra um Postgres 16 real (Testcontainers): tudo aqui é regra que só o banco garante
  * (índice único, FK composta, RLS) e que nenhum teste com mock consegue verificar. O {@code ddl-auto: validate}
  * do {@code application.yml} principal também garante, só de o contexto subir, que as entidades JPA (bloco 2)
- * batem exatamente com o schema das migrations V1-V8.
+ * batem exatamente com o schema das migrations.
  */
 @SpringBootTest
 @Testcontainers
@@ -92,6 +98,15 @@ class PostgresIntegrationTest {
     private PersonRepository personRepository;
 
     @Autowired
+    private PlatformAdminRepository platformAdminRepository;
+
+    @Autowired
+    private CompanyStatusChangeRepository companyStatusChangeRepository;
+
+    @Autowired
+    private CompanyService companyService;
+
+    @Autowired
     private PlatformTransactionManager transactionManager;
 
     @PersistenceContext
@@ -100,7 +115,7 @@ class PostgresIntegrationTest {
     @Test
     void contextLoadsAndMigrationsApplyCleanly() {
         // ddl-auto: validate já teria falhado o contexto inteiro se as entidades não batessem com o schema
-        // real criado pelas migrations V1-V8 — chegar aqui já é a verificação.
+        // real criado pelas migrations — chegar aqui já é a verificação.
         assertThat(companyRepository).isNotNull();
     }
 
@@ -196,6 +211,99 @@ class PostgresIntegrationTest {
             return departmentRepository.findAll();
         });
         assertThat(withContextA).extracting(Department::getId).containsExactly(departmentAId);
+    }
+
+    @Test
+    @Transactional
+    void platformAdminKeepsOneRowPerGrantButAllowsOnlyOneActive() {
+        Person person = personRepository.saveAndFlush(newPerson());
+        Person granter = personRepository.saveAndFlush(newPerson());
+
+        PlatformAdmin first = platformAdminRepository.saveAndFlush(
+                new PlatformAdmin(UUID.randomUUID(), person.getId(), granter.getId(), Instant.now()));
+        first.revoke(granter.getId(), Instant.now());
+        platformAdminRepository.saveAndFlush(first);
+        // DEC-RH-19: reconceder depois da revogação cria linha nova e mantém a antiga.
+        platformAdminRepository.saveAndFlush(
+                new PlatformAdmin(UUID.randomUUID(), person.getId(), granter.getId(), Instant.now()));
+
+        assertThat(platformAdminRepository.findAll())
+                .filteredOn(grant -> grant.getPersonId().equals(person.getId()))
+                .hasSize(2);
+        assertThatThrownBy(() -> platformAdminRepository.saveAndFlush(
+                new PlatformAdmin(UUID.randomUUID(), person.getId(), granter.getId(), Instant.now())))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ux_platform_admin_active_person");
+    }
+
+    @Test
+    @Transactional
+    void taxIdIsUniqueAmongCompaniesThatAreNotClosed() {
+        companyRepository.saveAndFlush(newCompany("00.000.009/0001-00"));
+
+        assertThatThrownBy(() -> companyRepository.saveAndFlush(newCompany("00.000.009/0001-00")))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ux_company_tax_id");
+    }
+
+    @Test
+    @Transactional
+    void companyStatusRejectsCanceledAndAcceptsClosed() {
+        Company company = companyRepository.saveAndFlush(newCompany("00.000.007/0001-00"));
+        entityManager.createNativeQuery("update company set status = 'CLOSED' where id = :id")
+                .setParameter("id", company.getId())
+                .executeUpdate();
+
+        assertThatThrownBy(() -> entityManager
+                .createNativeQuery("update company set status = 'CANCELED' where id = :id")
+                .setParameter("id", company.getId())
+                .executeUpdate())
+                .hasMessageContaining("company_status_check");
+    }
+
+    @Test
+    void creationAndStatusChangeAreRecordedWithAuthorAndIsolatedByRls() {
+        TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
+
+        UUID platformAdminId = transactionTemplate.execute(status -> {
+            Person admin = personRepository.save(newPerson());
+            return platformAdminRepository.save(
+                    new PlatformAdmin(UUID.randomUUID(), admin.getId(), admin.getId(), Instant.now())).getId();
+        });
+
+        // mesmo caminho do POST /api/companies: sem contexto de RLS vindo do filtro — o serviço aplica sozinho.
+        UUID companyId = transactionTemplate.execute(status ->
+                companyService.create("Empresa C", null, "11.222.333/0001-81", platformAdminId).getId());
+
+        transactionTemplate.executeWithoutResult(status -> {
+            setCompanyContext(companyId);
+            companyService.changeStatus(companyId, CompanyStatus.CLOSED, "Cliente encerrou as atividades",
+                    platformAdminId);
+        });
+
+        assertThat(companyRepository.findById(companyId)).get()
+                .extracting(Company::getStatus).isEqualTo(CompanyStatus.CLOSED);
+
+        List<CompanyStatusChange> withoutContext =
+                transactionTemplate.execute(status -> companyStatusChangeRepository.findAll());
+        assertThat(withoutContext).isEmpty();
+
+        List<CompanyStatusChange> withContext = transactionTemplate.execute(status -> {
+            setCompanyContext(companyId);
+            return companyStatusChangeRepository.findByCompanyIdOrderByChangedAtAsc(companyId);
+        });
+        assertThat(withContext).extracting(CompanyStatusChange::getFromStatus)
+                .containsExactly(null, CompanyStatus.ACTIVE);
+        assertThat(withContext).extracting(CompanyStatusChange::getToStatus)
+                .containsExactly(CompanyStatus.ACTIVE, CompanyStatus.CLOSED);
+        assertThat(withContext.get(1).getReason()).isEqualTo("Cliente encerrou as atividades");
+
+        // CLOSED é definitivo e libera o CNPJ: a mesma empresa voltando é um cadastro novo, com o mesmo CNPJ.
+        UUID returningCompanyId = transactionTemplate.execute(status ->
+                companyService.create("Empresa C", null, "11.222.333/0001-81", platformAdminId).getId());
+        assertThat(returningCompanyId).isNotEqualTo(companyId);
+        assertThat(withContext).extracting(CompanyStatusChange::getChangedByPlatformAdminId)
+                .containsOnly(platformAdminId);
     }
 
     private DepartmentManagerFixture departmentManagerFixture(String taxId) {

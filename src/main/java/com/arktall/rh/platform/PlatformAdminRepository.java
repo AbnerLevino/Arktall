@@ -7,5 +7,6 @@ import java.util.UUID;
 
 public interface PlatformAdminRepository extends JpaRepository<PlatformAdmin, UUID> {
 
-    Optional<PlatformAdmin> findByPersonId(UUID personId);
+    /** A concessão ativa da pessoa, se houver — no máximo uma (índice único parcial da V4). */
+    Optional<PlatformAdmin> findByPersonIdAndRevokedAtIsNull(UUID personId);
 }

@@ -60,8 +60,8 @@ São 19 tabelas em quatro grupos. Em todas, `id` é UUID e chave primária (exce
 | id | uuid | Sim | Chave primária |
 | legal\_name | varchar(200) | Sim | Razão social |
 | trade\_name | varchar(200) | Não | Nome fantasia |
-| tax\_id | varchar(18) | Sim | CNPJ; único na plataforma |
-| status | varchar(20) | Sim | `ACTIVE`, `SUSPENDED` ou `CLOSED`; padrão `ACTIVE`. Só estado operacional; cancelamento é da assinatura, não da empresa (`DEC-RH-02`, 2026-11-21). Histórico em `company_status_change` |
+| tax\_id | varchar(18) | Sim | CNPJ; único entre empresas não `CLOSED` (empresa encerrada que volta é cadastro novo, com o mesmo CNPJ) |
+| status | varchar(20) | Sim | `ACTIVE`, `SUSPENDED` ou `CLOSED`; padrão `ACTIVE`. Só estado operacional; cancelamento é da assinatura, não da empresa (`DEC-RH-02`, 2026-11-21). `CLOSED` é definitivo. Histórico em `company_status_change` |
 | created\_at, updated\_at | timestamptz | Sim | Auditoria |
 
 **department**: hierarquia de filiais e departamentos dentro de uma empresa.
