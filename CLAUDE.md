@@ -44,8 +44,9 @@ feita por `platform_admin`.
 
 - Java 21, Spring Boot 3.3.4, PostgreSQL 16, Flyway, Spring Security Crypto (BCrypt) para senha, JJWT para
   access token.
-- Interface: app desktop primeiro, web depois, consumindo a mesma API (`DEC-RH-26`; framework proposto: Tauri 2 +
-  React + TypeScript, aguardando confirmação).
+- Interface: **Tauri 2 + React + TypeScript** (shadcn/ui + Tailwind) — app desktop para a empresa, web para o
+  candidato (e para empresa com PC fraco), mesmas telas, mesma API (`DEC-RH-26`…`28`). Regras para funcionar em
+  Fedora e Windows e trocar por Electron sem retrabalho: `docs/MVP-1-DESENHO-TECNICO.md` (seções 2–4).
 - Monólito modular (`DM-01`), sem microsserviços.
 - Código, nomes de tabela e de coluna em inglês — convenção já em uso em todo o código existente, nunca
   formalizada como decisão separada; se quiser travar isso formalmente, registrar em
@@ -64,6 +65,11 @@ com.arktall.rh
   company/       company, department, department_manager (Etapa 1)
   membership/    membership, membership_assignment (Etapa 1)
   shared/        exceções, CompanyContext / autorização por recurso
+
+apps/            (MVP-1, ainda não criado)
+  ui/            todas as telas (React); nunca importa Tauri — usa a interface Platform
+  desktop/       moldura Tauri 2
+  web/           mesma ui/ publicada como site
 ```
 
 Regras: controller sem lógica de negócio nem acesso direto a repository; um módulo não acessa o interior de
@@ -97,7 +103,7 @@ os números antigos ficam entre parênteses porque decisões já registradas os 
 | --- | --- | --- |
 | 0 | Ambiente (Maven/Docker) + correção da RI-05 | RI-05 corrigida; testes rodam local (podman); CI/deploy pendente |
 | 1 | `company`, `platform_admin`, `department`, `membership`, `membership_assignment`, `department_manager`, `CompanyContext`, RLS | Concluída (`2191f6c`, `4502fc0`; ajustes do Passo 1 da Etapa 2 em `7afdf1e`) |
-| MVP-1 | App desktop (`DEC-RH-26`) + telas da base: entrar/cadastrar, criar empresa, departamentos, funcionários | **Próxima** — falta confirmar o framework |
+| MVP-1 | App desktop (Tauri) + Painel Arktall + ativação por código + convite de equipe + Primeiros passos + telas da base (`DEC-RH-27`…`35`) | **Próxima** — desenho técnico em `docs/MVP-1-DESENHO-TECNICO.md`; falta a rodada da seção 9 de lá |
 | MVP-2 | Mensageria simples (antiga Etapa 3) — antes do recrutamento, porque `application` cria conversa contextual na mesma transação | Não iniciada |
 | MVP-3 | Recrutamento (`job_opening`, `application`) (antiga Etapa 4) | Não iniciada |
 | MVP-4 | Admissão (seção 8 do v2) (antiga Etapa 5) — para demonstração; dado real só depois de `DA-07`/`DA-08` e orientação jurídica | Não iniciada |

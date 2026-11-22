@@ -422,18 +422,89 @@ funcionários). Cada parte passa pela rodada curta de decisão antes de ser coda
 Admissão no MVP é para **uso de demonstração**: antes de receber dado real de cliente, precisa das validações já
 previstas (`DA-07` retenção de documentos, `DA-08` armazenamento dos arquivos, orientação jurídica — seção 8 do v2).
 
-### DEC-RH-26 — Interface: app desktop primeiro, web depois · `DECIDIDO` o rumo; framework `EM ABERTO` (2026-11-21)
+### DEC-RH-26 — Interface: app desktop primeiro, web depois · `DECIDIDO` (2026-11-21; framework fechado em `DEC-RH-27`)
 A primeira interface é um **aplicativo desktop** (janela), e depois uma versão web. **Por quê:** o Arktall RH nasce
 da ambição de unificar os sistemas da empresa — a empresa usar só ele para os processos de RH — e o fundador quer
 essa presença de aplicativo instalado desde o início. Requisitos: framework moderno, interface limpa e bonita, e
 migração para a web sem reescrever as telas. O backend não muda: o app é cliente da mesma API REST.
-- **Proposta (aguardando confirmação do fundador):** Tauri 2 + React + TypeScript. As telas são web (React), o
+- **Escolhido (`DEC-RH-27`):** Tauri 2 + React + TypeScript. As telas são web (React), o
   Tauri as empacota numa janela nativa usando o navegador embutido do sistema — app leve, e a versão web depois é o
   mesmo código de telas publicado num servidor. Biblioteca de componentes a decidir junto (ex.: shadcn/ui +
   Tailwind).
 - Alternativas consideradas: **Electron** (mesma migração para web, mais maduro, mas app bem mais pesado);
   **Flutter** (desktop e web, mas Dart e a versão web não se comporta como site comum); **Avalonia/.NET** (C#, web
   ainda experimental); **JavaFX** (Java, mas não migra para web — descartado pelo requisito).
+
+### DEC-RH-27 — Tauri 2, preparado para Windows e para trocar por Electron · `DECIDIDO` (2026-11-21)
+Moldura do app desktop: **Tauri 2**, com telas em React + TypeScript (shadcn/ui + Tailwind). Condição do
+fundador: tem que funcionar em **Fedora e Windows**, com testes nos dois, e o terreno pronto para migrar para
+**Electron** sem retrabalho. Como (detalhe em `docs/MVP-1-DESENHO-TECNICO.md`, seções 2–4): todas as telas num
+pacote `apps/ui` que não sabe onde roda; tudo que é "do computador" passa por uma interface única `Platform`
+(com implementação web e Tauri; Electron = uma implementação nova); nenhuma regra de negócio em Rust; só plugins
+oficiais; app fala com o backend só por HTTP; build mirando o WebKit; fonte empacotada; Playwright em Chromium e
+WebKit; instalador de Windows gerado e testado no GitHub Actions; teste manual em Windows antes de cada entrega.
+**Por quê Tauri e não Electron:** app leve (PC fraco é comum em empresa pequena); o risco de diferença entre
+motores é tratado pelas medidas acima, e a troca continua barata.
+
+### DEC-RH-28 — Canais e conta global · `DECIDIDO` (2026-11-21)
+- **Empresa:** canal principal é o **app desktop** (foco, só o Arktall aberto, notificações e arquivos do
+  sistema); a **web** é alternativa para quem tem computador fraco ou não pode instalar.
+- **Candidato:** canal principal é a **web** (ninguém instala programa para se candidatar); também pode usar o
+  desktop, por gosto.
+- **Conta única e global** (`person`, já existente): quem se candidatou um dia usa a mesma conta como
+  funcionário, em qualquer empresa e em qualquer canal. O perfil não é exclusivo de nenhum canal.
+- As mesmas telas (`apps/ui`) servem os dois canais.
+
+### DEC-RH-29 — Ativação da empresa por código · `DECIDIDO` (2026-11-21)
+Sem e-mail. Fechado o contrato, a Arktall faz o **cadastro completo** da empresa no **Painel Arktall** e gera um
+**código de ativação** (ex.: `ARK-7K3Q-9XPM-2D4F`), entregue ao cliente como a Arktall quiser. O cliente instala o
+app (ou abre a web), entra com a conta dele ou cria uma, digita o código e **vira `ADMIN` da empresa**; depois cai
+em **Primeiros passos**, que pode seguir sozinho ou com ajuda. O código **ativa a empresa e o primeiro admin, não
+o computador** — em outro computador basta entrar com a conta. Código de uso único, com validade, guardado só como
+hash, revogável e regerável no Painel, com registro de quem ativou e quando. Desenho técnico:
+`company_activation_code` em `docs/MVP-1-DESENHO-TECNICO.md` (5.1–5.3). Detalhes em aberto na seção 9 de lá.
+
+### DEC-RH-30 — Entrada na equipe por convite com código · `DECIDIDO` (2026-11-21)
+Todos têm conta antes de entrar numa empresa, inclusive o primeiro admin. Para entrar na equipe, a pessoa **cria a
+conta (ou entra) e aceita o código de convite da empresa**. Fluxo pensado pelo fundador: o `ADMIN` convida o
+**RH**, e o RH configura a estrutura da empresa (departamentos, equipe). O convite é **um código por pessoa**, com
+o papel (e opcionalmente departamento e cargo) definidos por quem convidou, uso único e validade — não um código
+único reaproveitável da empresa, que daria entrada a qualquer um se vazasse. Aceitar cria o vínculo `EMPLOYEE` (ou
+converte o vínculo `CANDIDATE` já aberto, pela RI-04). Desenho técnico: `company_invite`.
+
+### DEC-RH-31 — Transparência para o candidato · `DECIDIDO` (2026-11-21; implementa no MVP-3)
+O candidato **nunca fica no escuro**: vê a linha do tempo da candidatura (em que fase está), é avisado quando a
+fase muda, e o encerramento é sempre comunicado — inclusive a reprovação. Na reprovação, o RH **não é obrigado** a
+escrever: escolhe entre uma **mensagem padrão** ou **escrever a própria**. Exige histórico de mudança de fase da
+candidatura (a `RA-05` já garante que fase final não volta).
+
+### DEC-RH-32 — Perfil global básico no MVP; candidatos em geral · `DECIDIDO` (2026-11-21)
+O perfil global entra no MVP só com o básico: dados pessoais, experiência profissional (a vitrine da `DA-05`) e
+links externos (ex.: GitHub, portfólio). Público: **candidatos em geral, para todas as vagas e empresas** (comércio,
+indústria, administrativo, tecnologia) — o perfil não é desenhado para um segmento só.
+
+### DEC-RH-33 — Rede profissional: futuro · `REGISTRADO PARA O FUTURO` (2026-11-21)
+Visão do fundador para o perfil global, **fora do MVP**: virar uma rede profissional própria (sem copiar o
+LinkedIn) — posts que engajem, mostrar projetos de forma prática (estrutura de pastas e código dentro do Arktall,
+com link para o GitHub se o recrutador quiser), e o processo seletivo transparente como diferencial (o candidato
+sabe se passou de fase, se está perto da entrevista). Ponto de atenção registrado: rede social exige moderação,
+combate a spam, armazenamento e massa de usuários; e a vitrine de código atende vagas de tecnologia, enquanto o
+público é geral (`DEC-RH-32`). Decidir escopo e público quando entrar.
+
+### DEC-RH-34 — Definição de pronto do MVP · `DECIDIDO` (2026-11-21)
+O MVP está pronto quando **a história do vídeo funciona de ponta a ponta**: a Arktall cria a empresa e o código →
+o admin ativa e segue os Primeiros passos → convida o RH → o RH abre uma vaga e compartilha o link → o candidato se
+cadastra pela web e se candidata → o RH move o candidato no funil e conversa com ele → reprova (com aviso) ou
+contrata → o contratado preenche a ficha e envia documentos → o RH valida → a pessoa vira funcionária. O que não
+aparece nessa história vai para a lista de futuro.
+
+### DEC-RH-35 — Painel Arktall e princípios de tela · `DECIDIDO` (2026-11-21)
+- **Painel Arktall** no mesmo app, visível só para `platform_admin`: empresas (lista, status), cadastro completo,
+  códigos de ativação.
+- **Princípios de tela:** (1) a tela fala de tarefas, não de tabelas — nunca "vínculo"/"membership"; (2) a tela
+  inicial mostra o que precisa da atenção da pessoa; (3) tela vazia ensina; (4) cada pessoa vê só o que pode fazer;
+  (5) processo longo vira passo a passo; (6) troca de empresa só aparece para quem tem mais de uma. Objetivo: a
+  pessoa seguir sozinha, rápido, sem precisar aprender o sistema.
 
 ### Pendências registradas para o recrutamento (antiga Etapa 4, agora MVP-3) · `EM ABERTO`
 - Acesso depois do cancelamento: o fundador quer que a empresa consulte vagas e receba candidaturas. Recomendação

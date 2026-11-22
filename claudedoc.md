@@ -1,7 +1,8 @@
 # claudedoc.md — Passagem de contexto (2026-11-21, noite): mudança de foco para o MVP
 
 > **Para o assistente que abrir uma sessão nova:** leia `CLAUDE.md` → **este arquivo inteiro** →
-> `docs/DECISOES-TECNICAS.md` (seção "Mudança de foco para o MVP — 2026-11-21", `DEC-RH-24`…`26`).
+> `docs/DECISOES-TECNICAS.md` (seção "Mudança de foco para o MVP — 2026-11-21", `DEC-RH-24`…`35`) →
+> `docs/MVP-1-DESENHO-TECNICO.md` (o como fazer do MVP-1).
 > A Etapa 2 (planos e assinaturas) está **adiada**; o dossiê completo dela está em
 > `docs/ETAPA-2-PLANOS-E-ASSINATURAS.md`. Só leia esse dossiê se o assunto for planos/assinaturas.
 >
@@ -30,6 +31,20 @@
    empresa — ela usar só o Arktall para os processos de RH. Proposta do assistente, **ainda não confirmada**:
    Tauri 2 + React + TypeScript (alternativas e porquês em `DEC-RH-26`).
 
+6. Segunda conversa (planejamento com o fundador), registrada em `DEC-RH-27`…`35`:
+   - **Tauri 2 confirmado**, com a condição de funcionar em Fedora e Windows e ficar fácil trocar por Electron
+     (medidas em `docs/MVP-1-DESENHO-TECNICO.md`, seções 2–4).
+   - **Canais:** empresa no desktop (web como alternativa); candidato na web (desktop também); conta global única.
+   - **Sem e-mail:** a Arktall cadastra a empresa completa no **Painel Arktall** e gera um **código de ativação**;
+     o cliente cria a conta, digita o código, vira `ADMIN` e cai em Primeiros passos. A equipe entra por **código de
+     convite por pessoa** (o admin convida o RH, o RH monta a estrutura).
+   - **Transparência ao candidato** (linha do tempo, aviso de fase, reprovação comunicada com mensagem padrão ou
+     escrita) — implementa no MVP-3.
+   - **Perfil global básico** no MVP, para candidatos em geral; **rede profissional** registrada como futuro.
+   - **MVP pronto = a história do vídeo funciona de ponta a ponta** (`DEC-RH-34`).
+   - O fundador perguntou se está no caminho certo; resposta sincera do assistente: sim no conceito (processo
+     contínuo num sistema só é diferencial real), com cuidado de escopo (uma pessoa só) e de público.
+
 ## 2. Nova ordem das etapas (detalhe na seção 6 do `CLAUDE.md`)
 
 | Etapa | Entrega | Observação |
@@ -43,13 +58,8 @@
 
 ## 3. Perguntas para as rodadas de decisão (uma rodada curta antes de cada etapa)
 
-**MVP-1 (app desktop):**
-- Confirmar Tauri 2 + React + TypeScript (ou outra opção de `DEC-RH-26`) e a biblioteca de componentes
-  (proposta: shadcn/ui + Tailwind).
-- Onde o app guarda a sessão (access/refresh token) no computador do usuário.
-- Primeiro `platform_admin`: hoje só existe semeando à mão no banco — para o MVP, um script/seed de
-  desenvolvimento cria o primeiro admin e uma empresa de demonstração (vídeos, `DEC-RH-22`).
-- Uma janela só para todos os perfis (admin da plataforma, RH, funcionário, candidato) ou telas por perfil.
+**MVP-1:** as perguntas estão na seção 9 de `docs/MVP-1-DESENHO-TECNICO.md` (campos do cadastro da empresa,
+validade dos códigos, quem convida, sessão na web, quem edita os dados da empresa).
 
 **MVP-2 (mensageria simples):**
 - "Simples" = só a conversa contextual da candidatura (RH ↔ candidato)? Conversas `DIRECT`/`GROUP` entre
@@ -73,13 +83,14 @@
 
 - Já tem: Node.js 22 e npm; JDK 21 e Maven em `~/.local/opt` (ver `docs/Arktall RH - Docs/02-engenharia-software.md`
   seção 11); podman para os testes.
-- Falta, se Tauri for confirmado: Rust (`rustup`, instala sem sudo) e as bibliotecas de sistema do Tauri no
+- Falta (Tauri confirmado): Rust (`rustup`, instala sem sudo) e as bibliotecas de sistema do Tauri no
   Fedora — `webkit2gtk4.1-devel`, `libappindicator-gtk3-devel`, `librsvg2-devel` (via `dnf`, **precisa de sudo** —
   o fundador roda com `! sudo dnf install ...`).
 
 ## 5. Próximo passo
 
 1. Cumprimentar e resumir em 3–4 linhas onde paramos.
-2. Fazer a rodada de decisão do **MVP-1** (seção 3), começando pela confirmação do framework.
-3. Registrar as respostas em `docs/DECISOES-TECNICAS.md` antes de codar.
-4. Preparar o ambiente (seção 4) e começar o MVP-1.
+2. Fazer a rodada do MVP-1: as 5 perguntas da seção 9 de `docs/MVP-1-DESENHO-TECNICO.md`; registrar as respostas
+   em `docs/DECISOES-TECNICAS.md`.
+3. Implementar na ordem da seção 8 daquele arquivo (passos 1–3 são backend e não precisam do ambiente Tauri).
+4. Antes do passo 5, o fundador instala as dependências do Tauri (seção 4 acima).

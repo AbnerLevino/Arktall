@@ -246,7 +246,7 @@ Plano técnico (diferente do roadmap de produto do outro documento — ver a not
 | --- | --- | --- |
 | 0 | Ambiente (Maven/Docker) + correção da `RI-05` | `RI-05` corrigida no código; ambiente de CI/deploy ainda pendente |
 | 1 | `company`, `platform_admin`, `department`, `membership`, `membership_assignment`, `department_manager`, `CompanyContext`, RLS | **Concluída e committada** (3 commits — ver seção 11) |
-| MVP-1 | App desktop (`DEC-RH-26`) + telas da base | Próxima — falta confirmar o framework |
+| MVP-1 | App desktop (Tauri) + Painel Arktall + ativação/convite por código + telas da base | Próxima — desenho em `docs/MVP-1-DESENHO-TECNICO.md` |
 | MVP-2 | Mensageria simples (antiga Etapa 3) | Não iniciada |
 | MVP-3 | Recrutamento (`job_opening`, `application`) (antiga Etapa 4) | Não iniciada |
 | MVP-4 | Admissão como ponte (seção 8 do v2), para demonstração (antiga Etapa 5) | Não iniciada |
