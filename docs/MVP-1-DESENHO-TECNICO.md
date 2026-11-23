@@ -3,6 +3,7 @@
 > Escrito em 2026-11-21, a partir da discussão com o fundador registrada em `docs/DECISOES-TECNICAS.md`
 > (`DEC-RH-27`…`DEC-RH-35`). É o **como fazer** do MVP-1; o **porquê** está nas decisões. Itens marcados
 > **[rodada]** ainda precisam de resposta do fundador antes de virar código (seção 9).
+> **Atualizado em 2026-11-22** com a rodada do MVP-1 (`DEC-RH-36`…`42`): todos os itens [rodada] estão respondidos.
 
 ## 1. O que o MVP-1 entrega
 
@@ -93,7 +94,7 @@ oficiais do Tauri). Electron no futuro = escrever `electron.ts` com a mesma inte
 | company_id | uuid | Sim | FK `company`; RLS |
 | code_hash | varchar(64) | Sim | SHA-256 do código (mesmo esquema do refresh token); `UNIQUE` |
 | created_by_platform_admin_id | uuid | Sim | FK `platform_admin` |
-| created_at, expires_at | timestamptz | Sim | Validade padrão 7 dias **[rodada]** |
+| created_at, expires_at | timestamptz | Sim | Validade 7 dias (`DEC-RH-37`) |
 | used_at | timestamptz | Não | Preenchido ao ativar |
 | used_by_person_id | uuid | Não | Quem ativou (vira `ADMIN`) |
 | revoked_at, revoked_by_platform_admin_id | | Não | Cancelado pelo Painel |
@@ -111,9 +112,11 @@ daí entra o convite de equipe.
 | code_hash | varchar(64) | Sim | `UNIQUE` |
 | role | varchar(20) | Sim | Papel que a pessoa recebe (`MEMBER`/`MANAGER`/`HR`/`ADMIN`) |
 | department_id, job_title | | Não | Lotação inicial (FK composta para `department`) |
-| invitee_label | varchar(150) | Não | "Para quem é" (ex.: "Maria – RH"), só para o admin reconhecer na lista |
-| created_by_membership_id | uuid | Sim | FK composta `membership`; só `ADMIN` e `HR` criam **[rodada: HR pode convidar ADMIN?]** |
-| created_at, expires_at | timestamptz | Sim | Validade padrão 7 dias **[rodada]** |
+| invitee_email | varchar(254) | Sim | E-mail de quem é convidado; o aceite só vale para a conta com esse e-mail, sem diferenciar maiúsculas (`DEC-RH-37`). Nenhum e-mail é enviado |
+| invitee_label | varchar(150) | Não | "Para quem é" (ex.: "Maria – RH"), só para reconhecer na lista |
+| created_by_membership_id | uuid | Não | FK composta `membership`; `ADMIN` e `HR` criam, só `ADMIN` convida `ADMIN` (`DEC-RH-38`) |
+| created_by_platform_admin_id | uuid | Não | Quando a Arktall convida durante um acesso de suporte (`DEC-RH-40`). `CHECK`: exatamente um dos dois autores |
+| created_at, expires_at | timestamptz | Sim | Validade 7 dias (`DEC-RH-37`) |
 | used_at, used_by_membership_id | | Não | Vínculo criado ao aceitar |
 | revoked_at, revoked_by_membership_id | | Não | Cancelado pela empresa |
 
@@ -121,17 +124,53 @@ Ao aceitar: cria `membership` `EMPLOYEE` com o papel do convite e `start_date` =
 de contratação) — **ou**, se a pessoa já tem vínculo `CANDIDATE` aberto nessa empresa (RI-04: um vínculo aberto por
 empresa), converte esse vínculo pelo `hireCandidate` existente em vez de criar outro.
 
-**`company` ganha o "cadastro inteiro"** (`DEC-RH-29`) — colunas novas na V3 (ainda antes do deploy zero,
-`DEC-RH-22`) **[rodada: lista final de campos]**. Proposta mínima: endereço (CEP, logradouro, número,
-complemento, bairro, cidade, UF), telefone, e-mail de contato, nome do responsável pelo contrato.
+Regra extra: no máximo um convite válido por (empresa, e-mail) — gerar outro para o mesmo e-mail revoga o anterior.
+
+**`support_access_grant`** — permissão do cliente para a Arktall agir sobre a equipe (`DEC-RH-40`).
+
+| Coluna | Tipo | Obrig. | Observação |
+|---|---|---|---|
+| id | uuid | Sim | PK; `UNIQUE (id, company_id)` |
+| company_id | uuid | Sim | FK `company`; RLS |
+| granted_by_membership_id | uuid | Sim | FK composta `membership`; só `ADMIN` concede |
+| reason | varchar(500) | Não | Por que pediu suporte |
+| granted_at, expires_at | timestamptz | Sim | Prazo escolhido pelo `ADMIN` (24 h, 7 dias ou 30 dias; padrão 7 dias) |
+| revoked_at, revoked_by_membership_id | | Não | O `ADMIN` encerra quando quiser |
+
+No máximo um acesso válido por empresa (índice único parcial). Toda ação da Arktall durante o acesso guarda
+`platform_admin` e motivo na própria linha que ela cria ou muda (convite, `membership_assignment`, desligamento) —
+o histórico já é só de acréscimo. Sem acesso válido, o Painel só vê a equipe em contagem.
+
+**`company` ganha o cadastro inteiro** (`DEC-RH-29`, `DEC-RH-41`) — colunas novas na V3 (ainda antes do deploy
+zero, `DEC-RH-22`):
+
+| Grupo | Colunas | Obrig. |
+|---|---|---|
+| Identificação | `legal_name`, `trade_name` (já existem); `tax_id` passa a **14 caracteres sem máscara** (aceita letras nas 12 primeiras posições — CNPJ alfanumérico), com `tax_id_root` = 8 primeiros (coluna gerada, para filiais no futuro); `opening_date`, `legal_nature_code` (natureza jurídica), `size` (`MEI`/`ME`/`EPP`/`OTHER`) | Razão social, CNPJ, porte |
+| Fiscal/trabalhista | `tax_regime` (`SIMPLES`/`PRESUMED`/`REAL`/`MEI`), `main_cnae`, `esocial_tax_classification` (classificação tributária), `fpas_code`, `state_registration`, `municipal_registration` | Regime e CNAE; o resto pode ficar vazio até a admissão (MVP-4) |
+| Endereço | `postal_code`, `street`, `number`, `complement`, `district`, `city`, `state` (UF) | Todos menos complemento |
+| Contatos | `phone`, `contact_email`, `website` | Telefone e e-mail |
+| Responsável legal | `legal_rep_name`, `legal_rep_cpf`, `legal_rep_role` | Nome e CPF |
+| Escritório contábil | `accounting_firm_name`, `accounting_firm_tax_id` (CNPJ ou CRC), `accounting_contact_name`, `accounting_phone`, `accounting_email` | Nenhum (nem toda empresa informa no começo) |
+| Visual | `logo` (arquivo, onde guardar = mesma decisão da `DA-08`; no MVP-1, no banco com limite de tamanho), `brand_color` | Nenhum |
+
+Validações no backend: dígitos verificadores do CNPJ (alfanumérico) e do CPF, CEP com 8 dígitos, UF válida,
+CNAE no formato de 7 dígitos. Filiais ficam fora do MVP (uma empresa = um CNPJ). O escritório contábil fica como
+dados no cadastro por enquanto; vira ator próprio no Portal do contador (`DEC-RH-42`).
 
 ### 5.2 Formato do código
 
-`ARK-XXXX-XXXX-XXXX` (ativação) e `CNV-XXXX-XXXX` (convite), com alfabeto sem caracteres confundíveis
-(`23456789ABCDEFGHJKLMNPQRSTUVWXYZ` — sem `0/O`, `1/I/L`). Gerado com `SecureRandom`; mostrado **uma única vez** ao
-criar (o banco só guarda o hash). Comparação ignora maiúsculas, espaços e hífens. Ativação tem ~60 bits de
-aleatoriedade — com validade curta e uso único, suficiente; o endpoint de resgate tem limite de tentativas por
-pessoa **[rodada: limite]**.
+**5 caracteres** (ex.: `7K3Q9`), com alfabeto sem caracteres confundíveis (`23456789ABCDEFGHJKLMNPQRSTUVWXYZ` —
+sem `0/O`, `1/I/L`). Gerado com `SecureRandom`; mostrado **uma única vez** ao criar (o banco só guarda o hash).
+Comparação ignora maiúsculas e espaços. São ~25 bits, por isso o código **nunca vale sozinho** (`DEC-RH-37`):
+
+- **Ativação:** a pessoa digita a **raiz do CNPJ** (8 primeiros caracteres) + o código. O hash cobre os dois
+  (`sha256(raiz + código)`), então chutar exige acertar a empresa e o código.
+- **Convite:** a pessoa digita o código; só vale se o e-mail da conta logada for o `invitee_email` do convite.
+  O hash é do código; o e-mail é conferido depois de achar o convite.
+- Limite: 5 tentativas erradas por conta a cada 15 min, e um limite geral do endpoint. Erro sempre com a mesma
+  mensagem ("código, CNPJ ou e-mail não conferem"), para não revelar qual parte errou.
+- Colisão: ao gerar, se o hash já existir entre os válidos, sorteia de novo.
 
 ### 5.3 Endpoints novos
 
@@ -146,6 +185,7 @@ pessoa **[rodada: limite]**.
 | `GET/POST /api/companies/{id}/invites`, `DELETE …/{inviteId}` | `ADMIN`/`HR` | Convites de equipe |
 | `POST /api/invites/accept` | logado | Resgata o convite: entra na equipe |
 | `GET /api/companies/{id}/memberships` | `ADMIN`/`HR` | Lista de pessoas da empresa (hoje não existe listagem) |
+| `POST/DELETE /api/companies/{id}/support-access` | `ADMIN` | Concede / encerra o acesso de suporte da Arktall |
 | `GET /api/companies/{id}/onboarding` | `ADMIN`/`HR` | Progresso dos Primeiros passos — **derivado** (tem departamento? tem RH? …), sem tabela |
 
 Observações: `POST /api/activations` e `POST /api/invites/accept` não têm `companyId` na URL — o serviço descobre a
@@ -155,10 +195,11 @@ O primeiro `platform_admin` continua semeado à mão; para desenvolvimento e ví
 
 ### 5.4 Sessão no app
 
-O backend já devolve access token (15 min) + refresh token (30 dias). Desktop: refresh token no armazenamento
-seguro da `Platform` (Tauri `stronghold`/`store` criptografado); web: **[rodada]** — proposta: só em memória +
-`sessionStorage` (fecha a aba, sai), sem "lembrar de mim" na web no MVP. Renovação automática quando o access
-token vence.
+O backend já devolve access token (15 min) + refresh token. **"Lembrar de mim" entra no MVP** (`DEC-RH-39`):
+o login recebe `rememberMe`; a sessão guarda essa escolha e o refresh token vale **30 dias** se marcado, **12 h**
+se não. Marcado: refresh token no armazenamento seguro da `Platform` (desktop: Tauri `stronghold`/`store`
+criptografado; web: armazenamento persistente). Desmarcado: só em memória (fechar o app ou o navegador encerra a
+sessão). Renovação automática quando o access token vence.
 
 ## 6. Mapa de telas do MVP-1
 
@@ -206,6 +247,7 @@ uma. Vocabulário: nunca "vínculo"/"membership" na tela — "pessoa", "funcion�
 | 1 | Backend: `GET /api/me`, listagem de empresas e de pessoas, CORS (3 origens), seed `demo` |
 | 2 | Backend: cadastro completo da empresa (V3) + `company_activation_code` + resgate |
 | 3 | Backend: `company_invite` + aceite (inclui conversão de candidato) + progresso dos Primeiros passos |
+| 3b | Backend: `support_access_grant` + ações da Arktall na equipe durante o acesso; "lembrar de mim" na sessão |
 | 4 | Monorepo `apps/` + `ui` com tema, componentes base, porta `Platform` (web), login/cadastro, `GET /api/me` |
 | 5 | `desktop` (Tauri 2) com a implementação Tauri da `Platform`; roda no Fedora |
 | 6 | Telas: Painel Arktall, código, ativação, Primeiros passos, Pessoas, Departamentos |
@@ -214,10 +256,10 @@ uma. Vocabulário: nunca "vínculo"/"membership" na tela — "pessoa", "funcion�
 Pré-requisitos de ambiente para o passo 5: Rust (`rustup`, sem sudo) e, no Fedora,
 `sudo dnf install webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel` (o fundador roda).
 
-## 9. Perguntas da rodada de decisão do MVP-1 (antes do passo 2)
+## 9. Rodada de decisão do MVP-1 — respondida em 2026-11-22
 
-1. Campos do cadastro completo da empresa (proposta na seção 5.1).
-2. Validade dos códigos (proposta: 7 dias) e limite de tentativas de resgate.
-3. Quem gera convite: só `ADMIN`, ou `ADMIN` e `HR`? `HR` pode convidar outro `ADMIN`?
-4. Sessão na web: sem "lembrar de mim" no MVP (proposta) ou com?
-5. O cliente edita os próprios dados cadastrais, ou só a Arktall pelo Painel (proposta: só o Painel no MVP)?
+1. Campos do cadastro da empresa → `DEC-RH-41` (seção 5.1). Filiais fora do MVP, CNPJ preparado.
+2. Códigos de 5 caracteres, 7 dias, amarrados à raiz do CNPJ ou ao e-mail → `DEC-RH-37` (seção 5.2).
+3. `ADMIN` e `HR` convidam; só `ADMIN` convida `ADMIN` → `DEC-RH-38`.
+4. "Lembrar de mim" no MVP → `DEC-RH-39` (seção 5.4).
+5. Cadastro só pela Arktall; ação da Arktall na equipe só com acesso de suporte concedido → `DEC-RH-40`.

@@ -87,10 +87,21 @@ validade dos códigos, quem convida, sessão na web, quem edita os dados da empr
   Fedora — `webkit2gtk4.1-devel`, `libappindicator-gtk3-devel`, `librsvg2-devel` (via `dnf`, **precisa de sudo** —
   o fundador roda com `! sudo dnf install ...`).
 
-## 5. Próximo passo
+## 5. Próximo passo (atualizado em 2026-11-22, noite)
 
-1. Cumprimentar e resumir em 3–4 linhas onde paramos.
-2. Fazer a rodada do MVP-1: as 5 perguntas da seção 9 de `docs/MVP-1-DESENHO-TECNICO.md`; registrar as respostas
-   em `docs/DECISOES-TECNICAS.md`.
-3. Implementar na ordem da seção 8 daquele arquivo (passos 1–3 são backend e não precisam do ambiente Tauri).
-4. Antes do passo 5, o fundador instala as dependências do Tauri (seção 4 acima).
+**O plano de ação completo e o "onde paramos" ficam na seção 7 do `CLAUDE.md`** — leia lá primeiro.
+
+Resumo: rodada do MVP-1 fechada (`DEC-RH-36`…`45`). Passo 1 feito e commitado (busca do Painel, lista de pessoas,
+CORS, seed `demo`), menos o `GET /api/me`, que espera a decisão **P-1** (RLS × vínculos da própria pessoa,
+`CLAUDE.md` 7.1). Testes: `systemctl --user start podman.socket` e `mvn verify` (71 verdes).
+
+**Achados para o passo 2 (validados pelo fundador, `DEC-RH-45`):**
+- **Bug latente:** `tax_id` é comparado como texto cru, então `11.222.333/0001-81` e `11222333000181` passam como
+  CNPJs diferentes (a unicidade não pega). O passo 2 já guarda só os 14 caracteres sem máscara (`DEC-RH-41`) —
+  normalizar na entrada e migrar a V3.
+- O Painel precisa mostrar "ativada ou não": `company.activated_at` (a tabela `company` não tem RLS;
+  ler `membership`/`company_activation_code` de todas as empresas esbarraria no RLS).
+
+Depois: passo 2 (cadastro completo + CNPJ alfanumérico + `company_activation_code` + resgate com raiz do CNPJ),
+passo 3 (convite com e-mail), 3b (acesso de suporte + "lembrar de mim"). Antes do passo 5, o fundador instala as
+dependências do Tauri (seção 4 acima).

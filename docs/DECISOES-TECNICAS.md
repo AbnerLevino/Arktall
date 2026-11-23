@@ -506,6 +506,79 @@ aparece nessa história vai para a lista de futuro.
   (5) processo longo vira passo a passo; (6) troca de empresa só aparece para quem tem mais de uma. Objetivo: a
   pessoa seguir sozinha, rápido, sem precisar aprender o sistema.
 
+### Rodada do MVP-1 — 2026-11-22
+
+### DEC-RH-36 — MVP com escopo enxuto, mas completo e caprichado · `DECIDIDO` (2026-11-22)
+Escopo pequeno **não** quer dizer entregar algo simples. O que entra no MVP entra completo, sem atalho
+(cadastro que funciona de verdade, regras e validações inteiras) e com um visual bem-feito. Motivo do fundador:
+metade do sistema já está pensada e documentada, então o MVP não precisa ser um rascunho. Na prática, as
+perguntas da rodada se respondem pelo que o sistema precisa para funcionar, e não pelo mínimo possível.
+
+### DEC-RH-37 — Códigos curtos amarrados a mais um dado · `DECIDIDO` (2026-11-22)
+- Código de ativação e de convite: **5 caracteres** sorteados (alfabeto sem confundíveis, seção 5.2 do desenho
+  técnico), uso único, **validade de 7 dias**.
+- Como 5 caracteres dão só ~33 milhões de combinações (~25 bits), o código **nunca vale sozinho**:
+  - **ativação = raiz do CNPJ (os 8 primeiros caracteres, "metade" do CNPJ) + código**;
+  - **convite = código + e-mail da conta igual ao e-mail que o RH digitou ao convidar** (nenhum e-mail é enviado;
+    só se compara).
+- Limite de tentativas erradas por conta (5 a cada 15 min) e um limite geral do endpoint.
+
+### DEC-RH-38 — Quem convida para a equipe · `DECIDIDO` (2026-11-22)
+`ADMIN` e `HR` geram convites; **só o `ADMIN` convida outro `ADMIN`**.
+
+### DEC-RH-39 — "Lembrar de mim" já no MVP · `DECIDIDO` (2026-11-22)
+Entra no MVP, nos dois canais (desktop construído primeiro). Marcado = refresh token guardado (desktop: cofre do
+sistema pela porta `Platform`; web: armazenamento persistente), validade de 30 dias (`refresh-token-ttl-days`).
+Desmarcado = token só na memória (fechar o app/navegador encerra) e validade curta (12 h). A sessão guarda se foi
+"lembrar de mim" para o backend aplicar a validade certa.
+
+### DEC-RH-40 — O que a Arktall faz no sistema do cliente · `DECIDIDO` (2026-11-22)
+- **Cadastro da empresa:** só a Arktall (`platform_admin`, pelo Painel) cria, edita e mantém. O cliente só vê.
+- **Equipe do cliente:** quem monta é o cliente (`ADMIN`/`HR`, `DEC-RH-38`). A Arktall **também** pode agir sobre a
+  equipe (convidar, trocar papel, desligar, revogar convite) **somente enquanto o cliente permitir**: o `ADMIN`
+  concede um **acesso de suporte** com prazo, pode revogar a qualquer momento, e toda ação da Arktall durante o
+  acesso fica registrada com autor (`platform_admin`) e motivo. Sem acesso concedido, o Painel mostra a equipe só
+  em contagem (quantas pessoas, se tem `ADMIN`), não age. Desenho: `support_access_grant` no desenho técnico.
+
+### DEC-RH-41 — Campos do cadastro da empresa · `DECIDIDO` (2026-11-22)
+Lista por grupos (detalhe em `docs/MVP-1-DESENHO-TECNICO.md` 5.1): identificação, fiscal/trabalhista (o que o
+eSocial exige na admissão), endereço, contatos, responsável legal, escritório contábil, visual (logotipo e cor).
+- **Filiais fora do MVP:** no MVP, uma empresa = um CNPJ. Mas o CNPJ é guardado **sem máscara, 14 caracteres**, com
+  a **raiz** (8 primeiros) separável, para filiais entrarem depois sem migração de dado.
+- O CNPJ aceita **letras** nas 12 primeiras posições (CNPJ alfanumérico da Receita, emitido a partir de julho de
+  2026); dígitos verificadores continuam numéricos.
+
+### DEC-RH-42 — Contabilidade como evolução; Portal do contador depois do MVP · `REGISTRADO PARA O FUTURO` (2026-11-22)
+Ideia do fundador: depois do RH, o Arktall entrar no campo contábil, porque o contador é um dos principais
+usuários. Pesquisa e recomendação em `docs/PESQUISA-FUTURO-CONTABIL.md`: não construir um sistema contábil/fiscal
+completo, e sim crescer pela **ponte entre empresa e escritório contábil** e usar o contador como canal de venda.
+**Decidido pelo fundador:** o **Portal do contador** vira uma etapa própria **logo depois do MVP pronto e
+funcionando** (extensão do MVP), **antes da Etapa 2** (`DEC-RH-44`). No
+MVP, o único efeito é o cadastro da empresa já ter o grupo "escritório contábil".
+
+### DEC-RH-43 — Painel Arktall: busca, não lista · `DECIDIDO` (2026-11-22)
+Ideia do fundador: o Painel **não mostra uma lista com todas as empresas** (bagunçada e feia quando crescer). A
+Arktall **busca pelo CNPJ ou pelo nome** e vê só as correspondentes. Regras:
+- Busca por razão social ou nome fantasia (qualquer parte, sem diferenciar maiúsculas) **ou** pelo começo do CNPJ,
+  com ou sem pontuação. Mínimo de 3 caracteres; no máximo 20 resultados, em ordem alfabética. CNPJ completo leva
+  direto à empresa.
+- Implementado em `GET /api/companies?q=` (MVP-1 passo 1).
+- **Proposta do assistente, a confirmar na tela (passo 6):** abaixo da busca, um bloco curto "precisa de atenção"
+  (`DEC-RH-35`, princípio 2): empresas cadastradas e ainda não ativadas, e acessos de suporte em andamento — nunca
+  a lista geral. Usa `company.activated_at` (`DEC-RH-45`).
+
+### DEC-RH-44 — Portal do contador antes da Etapa 2 · `DECIDIDO` (2026-11-22)
+A ordem fica **MVP-1…4 → Portal do contador → Etapa 2 (planos e assinaturas) → Web**. Motivo do fundador: planos
+e assinaturas pedem o sistema quase completo, em fase de deploy e investimento; o Portal do contador é uma
+aquisição de valor para antes disso.
+
+### DEC-RH-45 — Achados do passo 1 validados · `DECIDIDO` (2026-11-22; implementa no passo 2)
+- **CNPJ normalizado:** hoje `tax_id` é comparado como texto cru, e `11.222.333/0001-81` × `11222333000181` passam
+  como CNPJs diferentes (a regra de CNPJ único falha). No passo 2 o CNPJ é normalizado na entrada e guardado sem
+  máscara (14 caracteres, `DEC-RH-41`), com `CHECK` no banco.
+- **`company.activated_at`:** a data em que o código de ativação foi resgatado fica na própria `company` (tabela sem
+  RLS), para o Painel saber "ativada ou não" sem ler tabelas com RLS de todas as empresas.
+
 ### Pendências registradas para o recrutamento (antiga Etapa 4, agora MVP-3) · `EM ABERTO`
 - Acesso depois do cancelamento: o fundador quer que a empresa consulte vagas e receba candidaturas. Recomendação
   registrada: consulta do que existia antes do cancelamento liberada sem prazo; vagas já abertas recebem
