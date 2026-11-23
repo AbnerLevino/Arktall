@@ -11,7 +11,12 @@ import com.arktall.rh.company.department.DepartmentManager;
 import com.arktall.rh.company.department.DepartmentManagerRepository;
 import com.arktall.rh.company.department.DepartmentRepository;
 import com.arktall.rh.identity.person.Person;
+import com.arktall.rh.identity.person.PersonDirectory;
 import com.arktall.rh.identity.person.PersonRepository;
+import com.arktall.rh.identity.person.RegistrationService;
+import com.arktall.rh.demo.DemoDataSeeder;
+import com.arktall.rh.platform.PlatformAdminService;
+import com.arktall.rh.identity.session.AccessTokenService;
 import com.arktall.rh.membership.membership.Membership;
 import com.arktall.rh.membership.membership.MembershipRepository;
 import com.arktall.rh.membership.membership.MembershipRole;
@@ -22,10 +27,12 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -43,6 +50,13 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Testes de integração contra um Postgres 16 real (Testcontainers): tudo aqui é regra que só o banco garante
@@ -51,6 +65,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * batem exatamente com o schema das migrations.
  */
 @SpringBootTest
+@AutoConfigureMockMvc
 @Testcontainers
 class PostgresIntegrationTest {
 
@@ -111,6 +126,114 @@ class PostgresIntegrationTest {
 
     @PersistenceContext
     private EntityManager entityManager;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private AccessTokenService accessTokenService;
+
+    @Autowired
+    private RegistrationService registrationService;
+
+    @Autowired
+    private PersonDirectory personDirectory;
+
+    @Autowired
+    private PlatformAdminService platformAdminService;
+
+    @Test
+    void demoSeederCreatesPlatformAdminAndCompanyOnlyOnce() {
+        // O perfil demo não está ativo nos testes; o seeder é montado à mão com os beans reais.
+        String email = "painel-" + UUID.randomUUID() + "@arktall.demo";
+        DemoDataSeeder seeder = new DemoDataSeeder(registrationService, personDirectory, platformAdminService,
+                companyService, email, "senha-de-teste-123");
+        TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
+        long companiesBefore = companyRepository.count();
+
+        transactionTemplate.executeWithoutResult(status -> seeder.run(null));
+        transactionTemplate.executeWithoutResult(status -> seeder.run(null));
+
+        UUID personId = personDirectory.findIdByEmail(email).orElseThrow();
+        assertThat(platformAdminService.findActive(personId)).isPresent();
+        assertThat(companyRepository.count()).isEqualTo(companiesBefore + 1);
+    }
+
+    @Test
+    void corsAllowsTheAppOriginsAndRejectsOthers() throws Exception {
+        // As duas origens do Tauri 2 (Linux/macOS e Windows) e a da web — seção 4 do desenho técnico do MVP-1.
+        for (String origin : List.of("tauri://localhost", "http://tauri.localhost", "http://localhost:5173")) {
+            mockMvc.perform(options("/api/sessions")
+                            .header("Origin", origin)
+                            .header("Access-Control-Request-Method", "POST")
+                            .header("Access-Control-Request-Headers", "content-type"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", origin));
+        }
+        mockMvc.perform(options("/api/sessions")
+                        .header("Origin", "https://site-malicioso.example")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void listsOnlyThisCompanysPeopleWithEmailOverHttp() throws Exception {
+        TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
+        Person admin = personRepository.save(newPerson());
+        Person colleague = personRepository.save(newPerson());
+        Person outsider = personRepository.save(newPerson());
+        UUID companyAId = UUID.randomUUID();
+        UUID companyBId = UUID.randomUUID();
+        transactionTemplate.executeWithoutResult(status -> {
+            companyRepository.save(new Company(companyAId, "Empresa A", null, "00.000.010/0001-00", Instant.now()));
+            companyRepository.save(new Company(companyBId, "Empresa B", null, "00.000.011/0001-00", Instant.now()));
+            setCompanyContext(companyAId);
+            membershipRepository.save(new Membership(UUID.randomUUID(), admin.getId(), companyAId,
+                    MembershipType.EMPLOYEE, MembershipRole.ADMIN, null, null, LocalDate.now(), Instant.now()));
+            membershipRepository.save(openMembership(colleague.getId(), companyAId));
+        });
+        transactionTemplate.executeWithoutResult(status -> {
+            setCompanyContext(companyBId);
+            membershipRepository.save(openMembership(outsider.getId(), companyBId));
+        });
+
+        mockMvc.perform(get("/api/companies/{companyId}/memberships", companyAId)
+                        .header("Authorization", "Bearer " + accessTokenService.issue(admin.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[*].email").value(containsInAnyOrder(admin.getEmail(), colleague.getEmail())));
+
+        // quem é só MEMBER não vê a lista de pessoas
+        mockMvc.perform(get("/api/companies/{companyId}/memberships", companyAId)
+                        .header("Authorization", "Bearer " + accessTokenService.issue(colleague.getId())))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void platformAdminSearchesCompaniesByNameOrTaxIdAndOthersCannot() throws Exception {
+        Person admin = personRepository.save(newPerson());
+        platformAdminRepository.save(new PlatformAdmin(UUID.randomUUID(), admin.getId(), admin.getId(), Instant.now()));
+        Person someone = personRepository.save(newPerson());
+        Company company = companyRepository.save(new Company(UUID.randomUUID(), "Padaria Pão Quente Ltda",
+                "Pão Quente", "45.723.174/0001-10", Instant.now()));
+        String adminToken = "Bearer " + accessTokenService.issue(admin.getId());
+
+        // pelo nome fantasia, sem diferenciar maiúsculas
+        mockMvc.perform(get("/api/companies").param("q", "pão QUENTE").header("Authorization", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(hasItem(company.getId().toString())));
+        // pelo começo do CNPJ, digitado sem pontuação contra um CNPJ guardado com máscara
+        mockMvc.perform(get("/api/companies").param("q", "45723174").header("Authorization", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(company.getId().toString()));
+        // busca curta demais é recusada: o Painel nunca devolve a lista inteira
+        mockMvc.perform(get("/api/companies").param("q", "pa").header("Authorization", adminToken))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/companies").param("q", "Padaria")
+                        .header("Authorization", "Bearer " + accessTokenService.issue(someone.getId())))
+                .andExpect(status().isForbidden());
+    }
 
     @Test
     void contextLoadsAndMigrationsApplyCleanly() {

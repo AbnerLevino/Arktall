@@ -1,0 +1,6 @@
+# Perfil de demonstração (desenvolvimento e vídeos). Ativar com SPRING_PROFILES_ACTIVE=demo.
+# Nunca usar em produção: a senha abaixo é pública, de propósito, para quem grava os vídeos.
+arktall:
+  demo:
+    admin-email: ${DEMO_ADMIN_EMAIL:painel@arktall.demo}
+    admin-password: ${DEMO_ADMIN_PASSWORD:demo-arktall-123}

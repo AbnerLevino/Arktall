@@ -15,3 +15,5 @@ arktall:
     access-token-ttl-minutes: 15
   session:
     refresh-token-ttl-days: 30
+  cors:
+    allowed-origins: tauri://localhost,http://tauri.localhost,http://localhost:5173

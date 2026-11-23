@@ -6,15 +6,18 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -22,9 +25,24 @@ import java.util.UUID;
 public class MembershipController {
 
     private final MembershipService membershipService;
+    private final MembershipQueryService membershipQueryService;
 
-    public MembershipController(MembershipService membershipService) {
+    public MembershipController(MembershipService membershipService,
+                                 MembershipQueryService membershipQueryService) {
         this.membershipService = membershipService;
+        this.membershipQueryService = membershipQueryService;
+    }
+
+    /** Pessoas da empresa (tela Pessoas): vínculos em aberto, ou também os encerrados com {@code includeEnded}. */
+    @GetMapping
+    public ResponseEntity<List<MemberResponse>> list(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @RequestParam(defaultValue = "false") boolean includeEnded) {
+        List<MemberResponse> members = membershipQueryService.listMembers(context.companyId(), includeEnded)
+                .stream()
+                .map(summary -> new MemberResponse(toResponse(summary.membership()), summary.email()))
+                .toList();
+        return ResponseEntity.ok(members);
     }
 
     @PostMapping("/candidates")
@@ -125,6 +143,9 @@ public class MembershipController {
     }
 
     public record TerminateRequest(@NotNull LocalDate endDate, @NotNull EndReason endReason) {
+    }
+
+    public record MemberResponse(MembershipResponse membership, String email) {
     }
 
     public record MembershipResponse(UUID id, UUID personId, UUID companyId, MembershipType type,

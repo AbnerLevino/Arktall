@@ -76,6 +76,28 @@ public class CompanyService {
         return statusChangeRepository.findByCompanyIdOrderByChangedAtAsc(companyId);
     }
 
+    static final int SEARCH_MIN_LENGTH = 3;
+    static final int SEARCH_MAX_RESULTS = 20;
+
+    /**
+     * Busca do Painel Arktall (DEC-RH-43): em vez de listar todas as empresas, procura por nome (razão social ou
+     * fantasia) ou pelo começo do CNPJ, com ou sem pontuação. Exige {@value #SEARCH_MIN_LENGTH} caracteres e
+     * devolve no máximo {@value #SEARCH_MAX_RESULTS} resultados, em ordem alfabética.
+     */
+    public List<Company> search(String query) {
+        String trimmed = query == null ? "" : query.strip();
+        if (trimmed.length() < SEARCH_MIN_LENGTH) {
+            throw new CompanySearchTooShortException(SEARCH_MIN_LENGTH);
+        }
+        String namePattern = "%" + trimmed.toLowerCase()
+                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        // Só busca por CNPJ quando o texto tem algum dígito: um nome como "Padaria" não vira prefixo de CNPJ.
+        String taxIdPrefix = trimmed.chars().anyMatch(Character::isDigit)
+                ? trimmed.replaceAll("[^0-9A-Za-z]", "").toUpperCase()
+                : "";
+        return companyRepository.search(namePattern, taxIdPrefix, SEARCH_MAX_RESULTS);
+    }
+
     public Company findById(UUID companyId) {
         return companyRepository.findById(companyId)
                 .orElseThrow(() -> new CompanyNotFoundException(companyId));

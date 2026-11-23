@@ -24,6 +24,29 @@ class CompanyServiceTest {
     private final UUID platformAdminId = UUID.randomUUID();
 
     @Test
+    void searchRejectsTooShortQueries() {
+        assertThatThrownBy(() -> companyService.search("  ab "))
+                .isInstanceOf(CompanySearchTooShortException.class);
+        verify(companyRepository, never()).search(any(), any(), org.mockito.ArgumentMatchers.anyInt());
+    }
+
+    @Test
+    void searchByNameEscapesWildcardsAndSkipsTaxIdWhenThereAreNoDigits() {
+        companyService.search("Pada_ria 50%");
+        // tem dígito ("50"), então também busca por CNPJ; o nome vem com _ e % escapados
+        verify(companyRepository).search("%pada\\_ria 50\\%%", "PADARIA50", CompanyService.SEARCH_MAX_RESULTS);
+
+        companyService.search("Padaria");
+        verify(companyRepository).search("%padaria%", "", CompanyService.SEARCH_MAX_RESULTS);
+    }
+
+    @Test
+    void searchByMaskedTaxIdComparesWithoutPunctuation() {
+        companyService.search("11.222.333/0001");
+        verify(companyRepository).search("%11.222.333/0001%", "112223330001", CompanyService.SEARCH_MAX_RESULTS);
+    }
+
+    @Test
     void createsActiveCompanyAndRecordsCreationInStatusHistory() {
         when(companyRepository.existsByTaxIdAndStatusNot("11.222.333/0001-81", CompanyStatus.CLOSED)).thenReturn(false);
         when(companyRepository.save(any(Company.class))).thenAnswer(invocation -> invocation.getArgument(0));

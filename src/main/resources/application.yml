@@ -20,3 +20,7 @@ arktall:
     access-token-ttl-minutes: 15
   session:
     refresh-token-ttl-days: 30
+  cors:
+    # Origens dos canais do app (DEC-RH-27/28): Tauri no Linux/macOS, Tauri no Windows, servidor de
+    # desenvolvimento do Tauri/Vite e a web. Em produção, definir CORS_ALLOWED_ORIGINS com a URL real da web.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:tauri://localhost,http://tauri.localhost,http://localhost:1420,http://localhost:5173}

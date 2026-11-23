@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
@@ -35,6 +36,12 @@ public class CompanyController {
         Company company = companyService.create(request.legalName(), request.tradeName(), request.taxId(),
                 admin.platformAdminId());
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(company));
+    }
+
+    /** Busca do Painel Arktall por nome ou CNPJ ({@code ?q=}), sem lista geral (DEC-RH-43). Só {@code platform_admin}. */
+    @GetMapping
+    public ResponseEntity<List<CompanyResponse>> search(PlatformAdminContext admin, @RequestParam String q) {
+        return ResponseEntity.ok(companyService.search(q).stream().map(this::toResponse).toList());
     }
 
     @PatchMapping("/{companyId}/status")

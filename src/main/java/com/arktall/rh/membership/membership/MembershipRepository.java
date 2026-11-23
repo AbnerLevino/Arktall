@@ -11,4 +11,6 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
     Optional<Membership> findByPersonIdAndCompanyIdAndEndDateIsNull(UUID personId, UUID companyId);
 
     List<Membership> findByCompanyId(UUID companyId);
+
+    List<Membership> findByCompanyIdAndEndDateIsNull(UUID companyId);
 }

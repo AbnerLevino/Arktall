@@ -2,6 +2,7 @@ package com.arktall.rh.shared.web;
 
 import com.arktall.rh.company.company.CompanyClosedException;
 import com.arktall.rh.company.company.CompanyNotFoundException;
+import com.arktall.rh.company.company.CompanySearchTooShortException;
 import com.arktall.rh.company.company.CompanyStatusUnchangedException;
 import com.arktall.rh.company.company.InvalidTaxIdException;
 import com.arktall.rh.company.company.TaxIdAlreadyInUseException;
@@ -97,6 +98,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MembershipNotFoundException.class)
     public ResponseEntity<ApiError> handleMembershipNotFound(MembershipNotFoundException ex) {
         return error(HttpStatus.NOT_FOUND, "Vínculo não encontrado.");
+    }
+
+    @ExceptionHandler(CompanySearchTooShortException.class)
+    public ResponseEntity<ApiError> handleCompanySearchTooShort(CompanySearchTooShortException ex) {
+        return error(HttpStatus.BAD_REQUEST, "Digite pelo menos 3 caracteres do nome ou do CNPJ.");
     }
 
     @ExceptionHandler(MembershipAlreadyOpenException.class)
