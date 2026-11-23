@@ -105,3 +105,24 @@ CORS, seed `demo`), menos o `GET /api/me`, que espera a decisão **P-1** (RLS ×
 Depois: passo 2 (cadastro completo + CNPJ alfanumérico + `company_activation_code` + resgate com raiz do CNPJ),
 passo 3 (convite com e-mail), 3b (acesso de suporte + "lembrar de mim"). Antes do passo 5, o fundador instala as
 dependências do Tauri (seção 4 acima).
+
+## 6. Última conversa (2026-11-22, noite) — o que repetir quando o fundador disser "arktall"
+
+Ao retomar, cumprimente e **reapresente este resumo** (é o que o assistente escreveu por último), depois peça a
+resposta da P-1:
+
+1. **O que estamos implementando:** não é só o Painel. O MVP-1 é a base do sistema — lado da Arktall (Painel:
+   cadastrar empresa e gerar código) + lado do cliente (ativar com o código, Primeiros passos, convidar o RH,
+   montar departamentos e equipe) — dentro do app desktop (primeiro) e da web. Estamos no **backend**.
+2. **Respostas do fundador já registradas:** Painel por busca, não lista (`DEC-RH-43`, implementado; proposta do
+   bloco "precisa de atenção" a confirmar na tela do passo 6); Portal do contador antes da Etapa 2
+   (`DEC-RH-44`); achados validados — CNPJ sem pontuação e `company.activated_at` (`DEC-RH-45`, passo 2).
+3. **Commits enviados ao GitHub:** `785416f` (decisões, plano, pesquisa) e `00f8d17` (passo 1, 71 testes).
+4. **Plano:** `CLAUDE.md` seção 7 (tabela do MVP-1 passos 1–7, depois MVP-2…4, Contador, Etapa 2, Web).
+5. **Pergunta pendente P-1** (o fundador respondeu à pergunta 1 com a ideia da busca, que era outra coisa —
+   a P-1 continua aberta; explique em palavras simples): depois do login, o app precisa saber em quais empresas a
+   pessoa trabalha, mas o RLS só deixa ver uma empresa por vez. Recomendação: uma regra de RLS "cada pessoa vê os
+   próprios vínculos". Alternativa: função `SECURITY DEFINER` só para isso. **Posso seguir assim?**
+6. **Depois da P-1:** passo 1b (`GET /api/me`) → passo 2 (cadastro completo + ativação), explicando antes ao
+   fundador o que será implementado, como e por quê. Commits com descrição de cada arquivo.
+
