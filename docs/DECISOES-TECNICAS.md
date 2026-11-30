@@ -701,7 +701,7 @@ Pacote `com.arktall.rh` → `com.arktall`, classe principal `ArktallRhApplicatio
 escolhidos servem tanto para "Arktall One" quanto para só "Arktall", então **não dependem da P-3**. Renomear o repositório
 no GitHub e a pasta local fica para depois da P-3. Os códigos `DEC-RH-xx` mantêm o prefixo para não quebrar referências.
 
-### DEC-RH-56 — Eventos de domínio pela tabela de outbox desde o início · `PROPOSTA` (2026-11-29)
+### DEC-RH-56 — Eventos de domínio pela tabela de outbox desde o início · `DECIDIDO` (proposta de 2026-11-29, confirmada no `DEC-RH-68`)
 As operações de `MembershipService` (`hireEmployee`, `hireCandidate`, `transfer`, `changeRole`, `terminate`) publicam
 eventos de domínio. **Achado:** o plano original começava com `@TransactionalEventListener(AFTER_COMMIT)`, mas o
 `CompanyRlsFilter` abre uma transação para a requisição inteira e aplica `app.current_company_id` com escopo local.
@@ -828,7 +828,98 @@ gera aqueles dados existir; todos reaproveitam o registro de formatos do `DEC-RH
 ### Pendências registradas em 2026-11-30 · `EM ABERTO`
 - **P-9** (prioridade média) — Rodada do modelo de dados de plataforma: núcleo completo, peças compartilhadas, mapa por
   módulo e regras de integração (FK só para o núcleo, módulos falam por evento, toda tabela com um módulo dono, BI fora do
-  banco transacional). Detalhe no `CLAUDE.md`, seção 7. Antes dos passos 0.5 e 0.8.
+  banco transacional). Detalhe no `CLAUDE.md`, seção 7. **Adiada pelo `DEC-RH-65`** (depois da Admissão).
 - **Spring Boot 3.3.4** — a linha 3.3 saiu do suporte gratuito; atualizar para a versão suportada antes do deploy zero
   (mexe no `pom.xml`, pedir ok do fundador).
 - **Contraste dos botões** (`DEC-RH-61`).
+
+### Rodada da Admissão — 2026-11-30
+
+Base: `docs/ADMISSAO-TECNICO.md` (especificação trazida pelo fundador). Os números do documento (`DEC-RH-59+`) já
+estavam em uso; as decisões da rodada são `DEC-RH-65` a `DEC-RH-71`.
+
+### DEC-RH-65 — Fase Admissão agora, antes do Acessos v1; P-9 adiada · `DECIDIDO` (2026-11-30)
+- A admissão vira **fase própria** no plano (`CLAUDE.md`), executada agora, antes do Acessos v1 (Fase 2). Motivo do
+  fundador: a admissão já cria o primeiro dado real do sistema (o colaborador), mesmo sem Acessos. O consumidor do
+  `PersonHired` (tarefas de acesso) nasce no Acessos; o evento já sai com `accessDueDate` = início − 1 dia.
+- **Pré-requisitos feitos dentro da fase:** 0.6, 0.5 (P-1 + `GET /api/me`, que adianta o passo 1b), 0.8 (contrato),
+  convite por link (`DEC-RH-67`) e a outbox do passo 2.1 (`DEC-RH-68`).
+- **P-9 adiada:** a admissão já desenha as peças compartilhadas da camada 2 (arquivo, documento, modelo, auditoria,
+  outbox). A P-9 passa a **registrar o que existe** e desenhar o resto em volta; migrations seguem editáveis até o deploy
+  zero (`DEC-RH-22`). **As regras de integração da P-9 já valem:** módulo referencia só o núcleo por FK, fala com outro
+  módulo por evento, toda tabela tem módulo dono, toda tabela de negócio com `company_id`, FK composta e RLS.
+- **Mural (pedido do fundador):** fica para depois; os eventos gravados na outbox já são a base dele.
+
+### DEC-RH-66 — Rodada do passo 0.8 (contrato) · `DECIDIDO` (2026-11-30)
+- Nomes de `employment_type`: `CLT`, `CLT_TRIAL`, `CLT_FIXED_TERM`, `APPRENTICE`, `INTERN`, `TEMPORARY`, `CONTRACTOR`
+  (validar com contadores na P-6).
+- **`membership.end_reason` sai**; o motivo mora no contrato que se fecha. Novo motivo `CONTRACT_CHANGE` fecha a vigência
+  sem desligar (troca de contrato, RA-14: a anterior fecha na véspera da nova).
+- **Duas datas:** `planned_end_date` (prazo combinado, obrigatório por `CHECK` nos tipos com prazo legal — experiência,
+  prazo determinado, aprendiz, estágio, temporário) e `valid_to` (quando a vigência fechou de fato). PJ: prazo opcional
+  (política da empresa, depois).
+- PJ tem `contract_value`, nunca salário; os outros tipos nunca têm `contract_value` (`CHECK`), contra a pejotização.
+- `membership.job_title` continua como **espelho** do cargo do contrato em vigor (fonte da verdade: contrato, DA-01);
+  `transfer` com cargo novo abre nova vigência. O espelho sai na P-9.
+- **Limites da lei** (estágio 2 anos, experiência 90 dias…) e configuração da empresa (lei × política) ficam para o
+  passo 2.6 / telas, como dado. Matriz motivo × tipo em `CHECK`, provisória.
+
+### DEC-RH-67 — O admitido entra por link de convite · `DECIDIDO` (2026-11-30; provisório na forma)
+- O RH inicia a admissão e recebe um **link** (`/convite/<token>`) para mandar por onde quiser. Quem abre vê a tela de
+  boas-vindas com a empresa, cria a conta (ou entra) e cai na própria admissão. Sem código para digitar.
+- Token = empresa (16 bytes) + 32 bytes aleatórios em base64url; o banco guarda só o sha256. A empresa embutida permite
+  aplicar o RLS dela antes de procurar o convite — nenhuma porta lateral. Token só no corpo de `POST` (nunca na URL da
+  API, para não ir a log). Aceite só pela conta com o e-mail convidado; validade 14 dias; reemitir revoga o anterior.
+- Tabela `company_invite` com finalidade (`ADMISSION` agora; `TEAM` = Fase 1 passo 3, depois). O módulo reage ao aceite
+  por um ponto de encaixe (`InviteAcceptedHandler`), sem o núcleo conhecer o módulo.
+- **O fundador quer uma entrada melhor que essa no futuro** (envio por e-mail entra quando a admissão estiver pronta, e a
+  forma de entrada pode ser revista); o link é o mesmo que o e-mail vai mandar.
+
+### DEC-RH-68 — Outbox confirmada e rotinas empresa por empresa · `DECIDIDO` (2026-11-30)
+- **Confirma o `DEC-RH-56`** (era `PROPOSTA`): eventos na tabela `domain_event_outbox`, na transação da operação; payload
+  só com ids, datas e códigos; worker com nova tentativa em espera crescente. Evento sem handler é marcado como
+  processado e fica como histórico. `DEC-RH-57` continua `PROPOSTA` (entra com o Acessos).
+- **Rotinas fora de requisição** (worker, retenção) rodam **empresa por empresa** pelo `CompanyScopedRunner`: transação
+  nova por empresa com o RLS dela. A tabela `company` não tem RLS, então listar empresas não abre porta lateral.
+  Descartados: papel com `BYPASSRLS` (já recusado no `DEC-RH-54`) e chave liga/desliga por tabela (porta lateral por
+  tabela).
+
+### DEC-RH-69 — Decisões da §12 do documento de Admissão · `DECIDIDO` (2026-11-30)
+1. Admitido entra como `CANDIDATE` ao aceitar o convite; `hireCandidate` na conclusão. `CANDIDATE` não tem papel: o
+   admitido é autorizado pela **posse da admissão** (`admission.membership_id`), por um contexto próprio de "vínculo
+   aberto", nunca por exceção no `@RequireRole`. A admissão guarda o **papel** que a pessoa recebe ao concluir
+   (padrão `MEMBER`).
+2. Termos propostos ficam na admissão; o `employment_contract` nasce na conclusão (revisa RA-06 do v2). Cancelar
+   encerra o vínculo `CANDIDATE` (data de fim; motivo na admissão), sem apagar.
+3. Ficha em tabelas separadas (`employee_record`, `employee_sensitive_data`, `employee_bank_account`,
+   `employee_dependent`); `JSONB` só para campos personalizados. Perfil global da pessoa: depois.
+4. Checklist como dado (`admission_requirement` + ligação por tipo de contrato), padrão da plataforma. O modelo aceita
+   itens da empresa, mas **sem endpoint nem tela para criá-los na v1**.
+5. `DA-08`: `FileStorage` com disco local na v1 (pasta configurável, fora do git), chave opaca por empresa, download só
+   por endpoint autorizado e auditado. PDF, JPEG e PNG até 10 MB, tipo conferido pelos bytes; **HEIC recusado** com
+   mensagem clara (conversão depois).
+6. `DA-07`: retenção como dado (`retention_policy`, tabela da §8 como `PROPOSTA`); o sistema calcula e sinaliza, sem
+   descarte automático; `legal_hold` só pelo `ADMIN`, com motivo auditado.
+7. Aceite eletrônico simples para termos internos (data, IP, navegador, documento); contrato assinado fora e enviado
+   como `UPLOADED`, ligado ao gerado. Validar com jurídico.
+8. **Dados sensíveis (raça/cor, deficiência) coletados na v1** — o S-2200 do eSocial exige —, na tabela isolada, acesso
+   só `ADMIN`/`HR`, leitura auditada. Padrão do sistema para dado sensível: tabela isolada.
+9. Criptografia depois, com o portão "nenhum dado real antes" (`[E]`).
+10. Modelos em HTML com **Thymeleaf** (Apache 2.0, motor isolado, sem as views do Spring MVC) → PDF com
+    **openhtmltopdf** (LGPL 2.1, usa PDFBox 3; LGPL sem obrigação em SaaS, a biblioteca roda no servidor).
+11. Exame admissional: só envio do documento e da data na v1.
+12. Auditoria e imutabilidade de documento por **gatilho** (`BEFORE UPDATE OR DELETE`), revisando RI-19/RI-20 do v2.
+- Fora: springdoc-openapi (adiado); E2E com o backend real (o A13 roda sobre os mocks MSW com estado, até o login existir).
+
+### DEC-RH-70 — Exceções de domínio com status e mensagem (`ApiException`) · `DECIDIDO` (2026-11-30)
+Exceções novas estendem `shared/web/ApiException` (status HTTP + mensagem em português, sem dado pessoal) e são
+tratadas por um único handler, em vez de um método por exceção no `ApiExceptionHandler`. As antigas continuam como estão.
+
+### DEC-RH-71 — Ajustes de rota em relação à §10 do documento · `DECIDIDO` (2026-11-30)
+- Exportar ao contador é `POST /admissions/{id}/export` (muda o estado para `WITH_ACCOUNTANT`; `GET` não deve mudar
+  estado). Novo `POST /admissions/{id}/reopen` (contador apontou problema → `IN_REVIEW`) e
+  `POST /admissions/{id}/invite` (gera um link novo).
+- Formulários do admitido por item: `PUT /my-admission/items/{itemId}/form` (cada item de formulário sabe qual ficha
+  edita), no lugar de `PUT /my-admission/sections/{section}`.
+- O admitido descobre a própria admissão por `GET /api/me` (vínculo `CANDIDATE`) e usa as rotas sob
+  `/api/companies/{companyId}/my-admission`.

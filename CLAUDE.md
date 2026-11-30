@@ -59,6 +59,9 @@ com.arktall               (renomeado de com.arktall.rh em 2026-11-29 — DEC-RH-
   company/       company, department, department_manager
   membership/    membership, membership_assignment
   shared/        exceções, CompanyContext, autorização por recurso, RLS, CORS
+  core/          peças compartilhadas do núcleo: arquivo (file/), auditoria (audit/), documento e retenção (document/)
+  admission/     módulo de Admissão (DEC-RH-65…71)
+  shared/events  outbox de eventos (DEC-RH-68); shared/tenancy: rotinas empresa por empresa
   demo/          dados de demonstração (só com o perfil Spring `demo`; nunca em produção)
 
 apps/            (npm workspaces; criado em 2026-11-30 — DEC-RH-59)
@@ -90,6 +93,7 @@ Telas: `npm install` e `npm run dev` na raiz (http://localhost:5173, dados simul
 | `docs/modelo-de-dados-v2.md` | Modelo de dados: entidades, `DM`/`RI`/`RA`/`DA`; o `employment_contract` do passo 0.8 está na §8 |
 | `docs/CONTRATOS-E-PROCESSOS-DP.md` | Tipos de contrato, processos por tipo, matriz provisória; base do passo 0.8 |
 | `docs/MVP-1-DESENHO-TECNICO.md` | Como fazer a Fase 1 (backend, telas, Tauri, `Platform`) |
+| `docs/ADMISSAO-TECNICO.md` | Especificação da fase Admissão (fluxo, estados, telas, modelo, retenção, API, passos A0–A13); decisões em `DEC-RH-65`…`71` |
 
 **Referência (abrir quando o assunto chegar):**
 
@@ -287,9 +291,9 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
   (pessoas, suporte ou desenvolvimento). O resultado pode reordenar as fases a partir da Fase 2.
 - **P-6** — Validar com contadores a matriz de contratos e os nomes finais de `employment_type`
   (`docs/CONTRATOS-E-PROCESSOS-DP.md`, `DEC-RH-53`).
-- **P-7** — Confirmar as propostas `DEC-RH-56` (outbox desde o início) e `DEC-RH-57` (API externa fora da transação).
+- **P-7** — Confirmar a proposta `DEC-RH-57` (API externa fora da transação). A `DEC-RH-56` foi confirmada no `DEC-RH-68`.
 - **P-8** — Rodada da Fase 2: `DEC-RH-58` (administrador do módulo, catálogo de funções com nível).
-- **P-9** · prioridade **média** — Rodada do **modelo de dados de plataforma** (pedido do fundador em 2026-11-30): um banco só,
+- **P-9** · prioridade **média** · **adiada pelo `DEC-RH-65`** (depois da Admissão; as regras de integração já valem) — Rodada do **modelo de dados de plataforma** (pedido do fundador em 2026-11-30): um banco só,
   muitas tabelas penduradas num núcleo comum, deixando prontos os **pontos de encaixe** dos módulos futuros (Desk, TI, BI…) sem
   construí-los agora. Proposta a discutir, em três camadas: (1) núcleo completo, tabela por tabela (empresa, pessoa interna e
   externa, vínculo, contrato, departamento, função, alocação em projeto, permissões); (2) peças compartilhadas no conceito
@@ -316,10 +320,10 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
 | 0.2 | Atualizar passagem de contexto para a nova direção | `claudedoc.md` | Concluído (2026-11-29) |
 | 0.3 | Nota de topo nos docs antigos apontando a nova direção (sem reescrever) | `docs/Arktall RH - Docs/01-visao-produto-arquitetura.md`, `docs/Arktall RH - Docs/02-engenharia-software.md` | Concluído (2026-11-29) |
 | 0.4 | Rename (P-4, `DEC-RH-55`) num commit só. Repositório e pasta local esperam a P-3 | `pom.xml` (artifactId/nome), `src/main/java/com/arktall/rh/**` → `src/main/java/com/arktall/**`, `ArktallRhApplication.java` → `ArktallApplication.java`, `src/test/java/com/arktall/rh/**`, `application.yml` (nome e banco) | Concluído (2026-11-29) |
-| 0.5 | Implementar P-1 (`DEC-RH-54`): policy `person_id = app.current_person_id` + função do banco que liga, lê e desliga a configuração | `V6__create_membership_table.sql` (policy + função, editável pela `DEC-RH-22`), `MembershipRepository` (consulta nativa à função), teste de integração contra Postgres real (pessoa A não vê vínculos da pessoa B; fora da função a policy não libera nada), teste de salvaguarda (nenhum `.java` cita `app.current_person_id`) | A fazer |
-| 0.6 | `@Transactional` explícito em `changeRole` (duas gravações: vínculo + encerramento de gerências) | `membership/membership/MembershipService.java`, `MembershipServiceTest.java` | A fazer |
+| 0.5 | Implementar P-1 (`DEC-RH-54`): policy `person_id = app.current_person_id` + função do banco que liga, lê e desliga a configuração | `V6__create_membership_table.sql` (policy + função, editável pela `DEC-RH-22`), `MembershipRepository` (consulta nativa à função), teste de integração contra Postgres real (pessoa A não vê vínculos da pessoa B; fora da função a policy não libera nada), teste de salvaguarda (nenhum `.java` cita `app.current_person_id`) | Concluído (2026-11-30, `6289870`) |
+| 0.6 | `@Transactional` explícito em `changeRole` (duas gravações: vínculo + encerramento de gerências) | `membership/membership/MembershipService.java`, `MembershipServiceTest.java` | Concluído (2026-11-30, `3800cb1`) |
 | 0.7 | Planejamento de contratos e processos de DP (substitui "colunas no vínculo") | `docs/CONTRATOS-E-PROCESSOS-DP.md` | Concluído (2026-11-29) — matriz provisória (P-6) |
-| 0.8 | `employment_contract` com vigência (v2 §8) + `employment_type`, data de fim e motivo de término com `CHECK` da matriz | nova migration (`employment_contract`, `btree_gist` para RI-16), novo subpacote `membership/contract/` (entidade, enum `EmploymentType`, repositório), `MembershipService` (`hireEmployee`/`hireCandidate` abrem o contrato; `terminate` fecha com motivo), `MembershipController` (DTOs), `DemoDataSeeder`, testes. **Rodada antes:** nomes finais dos tipos, se `membership.end_reason` sai, configuração da empresa (lei × política) agora ou depois | A fazer |
+| 0.8 | `employment_contract` com vigência (v2 §8) + `employment_type`, data de fim e motivo de término com `CHECK` da matriz | nova migration (`employment_contract`, `btree_gist` para RI-16), novo subpacote `membership/contract/` (entidade, enum `EmploymentType`, repositório), `MembershipService` (`hireEmployee`/`hireCandidate` abrem o contrato; `terminate` fecha com motivo), `MembershipController` (DTOs), `DemoDataSeeder`, testes. **Rodada antes:** nomes finais dos tipos, se `membership.end_reason` sai, configuração da empresa (lei × política) agora ou depois | Concluído (2026-11-30, `be2bbb4`; rodada no `DEC-RH-66`) |
 
 **Pronto quando:** decisões escritas, código renomeado, P-1 implementada, `changeRole` transacional, contrato com vigência no
 lugar, `mvn verify` verde.
@@ -333,7 +337,7 @@ Detalhe completo em `docs/MVP-1-DESENHO-TECNICO.md`.
 | Passo | O quê | Arquivos/áreas impactados | Status |
 |---|---|---|---|
 | 1 | Leituras + CORS + seed demo | feito (`00f8d17`) | Concluído |
-| 1b | `GET /api/me` (usa a função do banco do passo 0.5) | `identity/` (novo controller/serviço), `membership/membership/MembershipQueryService.java`, testes | A fazer |
+| 1b | `GET /api/me` (usa a função do banco do passo 0.5) | `identity/me/` | Concluído (2026-11-30, junto do 0.5) |
 | 2 | Cadastro completo da empresa + CNPJ normalizado alfanumérico com raiz + `activated_at` + código de ativação | `V3__create_company_table.sql`, `company/company/*` (`Company`, `CnpjValidator`, `CompanyService`, `CompanyController`), nova migration `company_activation_code`, novo pacote de ativação, testes | A fazer |
 | 3 | Convite de equipe + Primeiros passos (progresso derivado) | nova migration `company_invite`, novo pacote de convite, `MembershipService` (aceite cria vínculo ou converte candidato via `hireCandidate`), testes | A fazer |
 | 3b | Acesso de suporte + "lembrar de mim" | nova migration `support_access_grant`, `V2__create_session_table.sql` (`remember_me`), `identity/session/*`, `platform/*`, testes | A fazer |
@@ -344,6 +348,31 @@ Detalhe completo em `docs/MVP-1-DESENHO-TECNICO.md`.
 
 **Em paralelo:** P-5 (conversas de validação com software houses).
 
+## Fase Admissão · `Em andamento` (2026-11-30 — `DEC-RH-65`; especificação em `docs/ADMISSAO-TECNICO.md`)
+
+**Objetivo:** a pessoa escolhida vira colaborador ativo e regularizado: o RH inicia, o admitido entra por link e preenche
+por seções, o RH revisa item a item, gera os documentos, exporta o pacote ao contador e conclui (vínculo `EMPLOYEE` +
+`employment_contract` + eventos). **Portão:** nenhum dado real antes da criptografia, da retenção validada e da
+orientação jurídica (dados de demonstração até lá).
+**Pré-requisitos (feitos nesta fase):** 0.6, 0.5 + 1b, 0.8, convite por link (`3800cb1`…`92820f0`), outbox 2.1 (`df3e277`).
+
+| Passo | O quê | Status |
+|---|---|---|
+| A0 | Rodada de decisões (`DEC-RH-65`…`71`), documento no mapa, esta fase | Concluído (2026-11-30) |
+| A1 | `stored_file` + `FileStorage` (disco local) + download autorizado; `audit_log` com gatilho + `AuditService` | A fazer |
+| A2 | `retention_policy` (seed `PROPOSTA`), `document_template`, `document` com gatilho de imutabilidade | A fazer |
+| A3 | `admission_requirement` + ligação por tipo de contrato + seed por seções | A fazer |
+| A4 | `admission`, `admission_item`, `AdmissionService`, máquina de estados pura, convite | A fazer |
+| A5 | Ficha (`employee_record`, `employee_sensitive_data`, `employee_bank_account`, `employee_dependent`) | A fazer |
+| A6 | Upload por item + aceites | A fazer |
+| A7 | Modelos + geração de PDF | A fazer |
+| A8 | Exportação ZIP + conclusão + cancelamento | A fazer |
+| A9 | Rotina de retenção + `legal_hold` + descarte aprovado | A fazer |
+| A10 | Endpoints dos cards do Início | A fazer |
+| A11 | Frontend RH (lista, assistente, detalhe por seções) | A fazer |
+| A12 | Frontend do admitido (mobile first) | A fazer |
+| A13 | Playwright: história completa sobre os mocks MSW | A fazer |
+
 ## Fase 2 — Acessos v1, manual e custo zero · `A fazer` (vem logo depois da Fase 1 — `DEC-RH-47`)
 
 **Rodada antes:** `DEC-RH-58` (administrador do módulo, catálogo de funções com nível), confirmação da `DEC-RH-56`.
@@ -353,7 +382,7 @@ Demonstrável para software house **sem nenhum conector**.
 
 | Passo | O quê | Arquivos/áreas impactados |
 |---|---|---|
-| 2.1 | Eventos de domínio do vínculo e do contrato, gravados em **tabela de outbox** na mesma transação (`DEC-RH-56`) | `membership/membership/MembershipService.java` (publicar em `hireEmployee`, `hireCandidate`, `transfer`, `changeRole`, `terminate` e na troca de contrato), migration `domain_event_outbox`, worker, testes |
+| 2.1 | Eventos de domínio do vínculo e do contrato, gravados em **tabela de outbox** na mesma transação (`DEC-RH-56`) | **Concluído (2026-11-30, `df3e277`, adiantado pela Admissão — `DEC-RH-68`)** |
 | 2.2 | Catálogo de sistemas da empresa (responsável, modo `MANUAL`/`AUTOMATIC`) + concessão **administrador do módulo** (`DEC-RH-58`) | novo pacote `access/`, novas migrations (`access_resource`, concessão de administrador de módulo), RLS e FKs compostas no padrão |
 | 2.3 | Catálogo de funções com nível + pacotes de acesso por **função + nível + projeto** (`DEC-RH-58`) | núcleo (catálogo de funções), `access/`, migrations (`access_package`, `access_package_item`) |
 | 2.4 | Concessões com histórico só de acréscimo + tarefas de conceder/revogar com responsável, prazo e evidência | `access/`, migrations (`access_grant`, `provisioning_task`), listeners dos eventos da 2.1 |
