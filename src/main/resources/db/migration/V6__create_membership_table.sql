@@ -9,10 +9,9 @@ create table membership (
     department_id uuid,
     job_title varchar(150),
     start_date date,
+    -- O motivo do término mora no employment_contract (DEC-RH-53, passo 0.8), junto do tipo de contrato, para o
+    -- CHECK da matriz motivo x tipo enxergar os dois na mesma linha.
     end_date date,
-    end_reason varchar(30)
-        check (end_reason in ('RESIGNATION', 'DISMISSAL_WITH_CAUSE', 'DISMISSAL_WITHOUT_CAUSE',
-                               'RETIREMENT', 'CONTRACT_END', 'MUTUAL_AGREEMENT')),
     created_at timestamptz not null,
     updated_at timestamptz not null,
     primary key (id),
@@ -24,8 +23,6 @@ create table membership (
         (type = 'CANDIDATE' and role is null)
         or (type = 'EMPLOYEE' and role is not null and start_date is not null)
     ),
-    -- RI-02: motivo de desligamento só existe com data de desligamento.
-    check (end_reason is null or end_date is not null),
     -- RI-03: o desligamento não é anterior à contratação.
     check (end_date is null or start_date is null or end_date >= start_date)
 );

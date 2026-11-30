@@ -6,6 +6,8 @@ import com.arktall.company.department.DepartmentManagerRepository;
 import com.arktall.company.department.DepartmentService;
 import com.arktall.membership.assignment.MembershipAssignment;
 import com.arktall.membership.assignment.MembershipAssignmentRepository;
+import com.arktall.membership.contract.ContractService;
+import com.arktall.membership.contract.ContractTerms;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -29,8 +31,10 @@ class MembershipServiceTest {
             mock(MembershipAssignmentRepository.class);
     private final DepartmentManagerRepository departmentManagerRepository = mock(DepartmentManagerRepository.class);
     private final DepartmentService departmentService = mock(DepartmentService.class);
+    private final ContractService contractService = mock(ContractService.class);
     private final MembershipService membershipService = new MembershipService(
-            membershipRepository, membershipAssignmentRepository, departmentManagerRepository, departmentService);
+            membershipRepository, membershipAssignmentRepository, departmentManagerRepository, departmentService,
+            contractService);
 
     @Test
     void hiresEmployeeAndOpensInitialAssignment() {
@@ -44,11 +48,13 @@ class MembershipServiceTest {
         when(membershipRepository.save(any(Membership.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Membership membership = membershipService.hireEmployee(personId, companyId, MembershipRole.ADMIN,
-                departmentId, "CEO", LocalDate.now());
+                departmentId, LocalDate.now(), ContractTerms.clt("CEO", null, null), null);
 
         assertThat(membership.getType()).isEqualTo(MembershipType.EMPLOYEE);
         assertThat(membership.isActive()).isTrue();
+        assertThat(membership.getJobTitle()).isEqualTo("CEO");
         verify(membershipAssignmentRepository).save(any(MembershipAssignment.class));
+        verify(contractService).open(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -61,7 +67,7 @@ class MembershipServiceTest {
                 .thenReturn(Optional.of(existing));
 
         assertThatThrownBy(() -> membershipService.hireEmployee(personId, companyId, MembershipRole.MEMBER, null,
-                null, LocalDate.now()))
+                LocalDate.now(), ContractTerms.clt(null, null, null), null))
                 .isInstanceOf(MembershipAlreadyOpenException.class);
 
         verify(membershipRepository, never()).save(any());
@@ -78,11 +84,12 @@ class MembershipServiceTest {
         when(membershipRepository.save(any(Membership.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Membership hired = membershipService.hireCandidate(companyId, membershipId, MembershipRole.MEMBER, null,
-                "Dev", LocalDate.now());
+                LocalDate.now(), ContractTerms.clt("Dev", null, null), null);
 
         assertThat(hired.getType()).isEqualTo(MembershipType.EMPLOYEE);
         assertThat(hired.getId()).isEqualTo(membershipId);
         verify(membershipAssignmentRepository).save(any(MembershipAssignment.class));
+        verify(contractService).open(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -138,6 +145,8 @@ class MembershipServiceTest {
         assertThat(transferred.getDepartmentId()).isEqualTo(newDepartmentId);
         assertThat(transferred.getJobTitle()).isEqualTo("Tech Lead");
         verify(membershipAssignmentRepository, times(2)).save(any(MembershipAssignment.class));
+        // cargo mudou → nova vigência de contrato (DA-01)
+        verify(contractService).findCurrent(membershipId);
     }
 
     @Test
@@ -162,6 +171,7 @@ class MembershipServiceTest {
                 EndReason.RESIGNATION);
 
         assertThat(terminated.isActive()).isFalse();
+        verify(contractService).close(membershipId, LocalDate.now(), EndReason.RESIGNATION);
         assertThat(assignment.isActive()).isFalse();
         assertThat(departmentManager.isActive()).isFalse();
     }
@@ -205,7 +215,7 @@ class MembershipServiceTest {
     @Test
     void everyWritingOperationIsTransactional() {
         java.util.Set<String> writing = java.util.Set.of("registerCandidate", "hireEmployee", "hireCandidate",
-                "changeRole", "transfer", "terminate", "assignManager", "unassignManager");
+                "changeRole", "transfer", "terminate", "assignManager", "unassignManager", "changeContract");
         java.util.List<String> missing = java.util.Arrays.stream(MembershipService.class.getDeclaredMethods())
                 .filter(method -> writing.contains(method.getName()))
                 .filter(method -> !method.isAnnotationPresent(

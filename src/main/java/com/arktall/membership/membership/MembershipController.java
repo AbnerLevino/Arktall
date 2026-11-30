@@ -1,9 +1,16 @@
 package com.arktall.membership.membership;
 
+import com.arktall.membership.contract.ContractService;
+import com.arktall.membership.contract.ContractTerms;
+import com.arktall.membership.contract.EmploymentContract;
+import com.arktall.membership.contract.EmploymentType;
 import com.arktall.shared.authorization.CompanyContext;
 import com.arktall.shared.authorization.RequireRole;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -26,11 +34,14 @@ public class MembershipController {
 
     private final MembershipService membershipService;
     private final MembershipQueryService membershipQueryService;
+    private final ContractService contractService;
 
     public MembershipController(MembershipService membershipService,
-                                 MembershipQueryService membershipQueryService) {
+                                 MembershipQueryService membershipQueryService,
+                                 ContractService contractService) {
         this.membershipService = membershipService;
         this.membershipQueryService = membershipQueryService;
+        this.contractService = contractService;
     }
 
     /** Pessoas da empresa (tela Pessoas): vínculos em aberto, ou também os encerrados com {@code includeEnded}. */
@@ -58,7 +69,8 @@ public class MembershipController {
             @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
             @Valid @RequestBody HireEmployeeRequest request) {
         Membership membership = membershipService.hireEmployee(request.personId(), context.companyId(),
-                request.role(), request.departmentId(), request.jobTitle(), request.startDate());
+                request.role(), request.departmentId(), request.startDate(), request.contract().toTerms(),
+                context.membership().getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(membership));
     }
 
@@ -68,8 +80,29 @@ public class MembershipController {
             @PathVariable UUID membershipId,
             @Valid @RequestBody HireCandidateRequest request) {
         Membership membership = membershipService.hireCandidate(context.companyId(), membershipId, request.role(),
-                request.departmentId(), request.jobTitle(), request.startDate());
+                request.departmentId(), request.startDate(), request.contract().toTerms(),
+                context.membership().getId());
         return ResponseEntity.ok(toResponse(membership));
+    }
+
+    /** Troca de contrato no mesmo vínculo (DEC-RH-53): fecha a vigência atual na véspera e abre a nova. */
+    @PostMapping("/{membershipId}/contracts")
+    public ResponseEntity<ContractResponse> changeContract(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID membershipId,
+            @Valid @RequestBody ChangeContractRequest request) {
+        EmploymentContract contract = membershipService.changeContract(context.companyId(), membershipId,
+                request.contract().toTerms(), request.effectiveDate(), context.membership().getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(ContractResponse.of(contract));
+    }
+
+    /** Histórico de contratos do vínculo (todas as vigências, da mais antiga à atual). */
+    @GetMapping("/{membershipId}/contracts")
+    public ResponseEntity<List<ContractResponse>> contracts(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID membershipId) {
+        membershipService.findInCompany(context.companyId(), membershipId);
+        return ResponseEntity.ok(contractService.history(membershipId).stream().map(ContractResponse::of).toList());
     }
 
     @PatchMapping("/{membershipId}/role")
@@ -122,18 +155,42 @@ public class MembershipController {
     private MembershipResponse toResponse(Membership membership) {
         return new MembershipResponse(membership.getId(), membership.getPersonId(), membership.getCompanyId(),
                 membership.getType(), membership.getRole(), membership.getDepartmentId(), membership.getJobTitle(),
-                membership.getStartDate(), membership.getEndDate(), membership.getEndReason());
+                membership.getStartDate(), membership.getEndDate());
     }
 
     public record RegisterCandidateRequest(@NotNull UUID personId) {
     }
 
     public record HireEmployeeRequest(@NotNull UUID personId, @NotNull MembershipRole role, UUID departmentId,
-                                       String jobTitle, @NotNull LocalDate startDate) {
+                                       @NotNull LocalDate startDate, @NotNull @Valid ContractTermsRequest contract) {
     }
 
-    public record HireCandidateRequest(@NotNull MembershipRole role, UUID departmentId, String jobTitle,
-                                        @NotNull LocalDate startDate) {
+    public record HireCandidateRequest(@NotNull MembershipRole role, UUID departmentId,
+                                        @NotNull LocalDate startDate, @NotNull @Valid ContractTermsRequest contract) {
+    }
+
+    public record ChangeContractRequest(@NotNull LocalDate effectiveDate,
+                                         @NotNull @Valid ContractTermsRequest contract) {
+    }
+
+    public record ContractTermsRequest(@NotNull EmploymentType employmentType, @Size(max = 150) String jobTitle,
+                                        @PositiveOrZero BigDecimal salaryAmount, @Positive BigDecimal weeklyHours,
+                                        @PositiveOrZero BigDecimal contractValue, LocalDate plannedEndDate) {
+        public ContractTerms toTerms() {
+            return new ContractTerms(employmentType, jobTitle, salaryAmount, weeklyHours, contractValue,
+                    plannedEndDate);
+        }
+    }
+
+    public record ContractResponse(UUID id, UUID membershipId, EmploymentType employmentType, String jobTitle,
+                                    BigDecimal salaryAmount, BigDecimal weeklyHours, BigDecimal contractValue,
+                                    LocalDate plannedEndDate, LocalDate validFrom, LocalDate validTo,
+                                    EndReason endReason) {
+        static ContractResponse of(EmploymentContract c) {
+            return new ContractResponse(c.getId(), c.getMembershipId(), c.getEmploymentType(), c.getJobTitle(),
+                    c.getSalaryAmount(), c.getWeeklyHours(), c.getContractValue(), c.getPlannedEndDate(),
+                    c.getValidFrom(), c.getValidTo(), c.getEndReason());
+        }
     }
 
     public record ChangeRoleRequest(@NotNull MembershipRole role) {
@@ -150,6 +207,6 @@ public class MembershipController {
 
     public record MembershipResponse(UUID id, UUID personId, UUID companyId, MembershipType type,
                                       MembershipRole role, UUID departmentId, String jobTitle, LocalDate startDate,
-                                      LocalDate endDate, EndReason endReason) {
+                                      LocalDate endDate) {
     }
 }

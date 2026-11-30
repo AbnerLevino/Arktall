@@ -157,6 +157,12 @@ public class ApiExceptionHandler {
         return error(HttpStatus.FORBIDDEN, "Essa ação exige acesso de administrador da plataforma.");
     }
 
+    /** Todas as exceções de domínio novas (ver {@link ApiException}). */
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ApiError> handleApiException(ApiException ex) {
+        return error(ex.getStatus(), ex.getMessage());
+    }
+
     private ResponseEntity<ApiError> error(HttpStatus status, String message) {
         return ResponseEntity.status(status).body(new ApiError(status.value(), message, Instant.now()));
     }

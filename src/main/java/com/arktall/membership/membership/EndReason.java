@@ -6,5 +6,7 @@ public enum EndReason {
     DISMISSAL_WITHOUT_CAUSE,
     RETIREMENT,
     CONTRACT_END,
-    MUTUAL_AGREEMENT
+    MUTUAL_AGREEMENT,
+    /** Fecha a vigência sem desligar a pessoa: experiência → indeterminado, estágio → CLT etc. (DEC-RH-53). */
+    CONTRACT_CHANGE
 }

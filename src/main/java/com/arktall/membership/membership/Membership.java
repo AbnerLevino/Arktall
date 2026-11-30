@@ -44,10 +44,6 @@ public class Membership {
     @Column(name = "end_date")
     private LocalDate endDate;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "end_reason", length = 30)
-    private EndReason endReason;
-
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -107,10 +103,6 @@ public class Membership {
         return endDate;
     }
 
-    public EndReason getEndReason() {
-        return endReason;
-    }
-
     public Instant getCreatedAt() {
         return createdAt;
     }
@@ -141,15 +133,21 @@ public class Membership {
         this.updatedAt = now;
     }
 
+    /** Espelho do cargo do contrato em vigor (a fonte da verdade é o {@code employment_contract}, DA-01). */
+    public void mirrorJobTitle(String jobTitle, Instant now) {
+        this.jobTitle = jobTitle;
+        this.updatedAt = now;
+    }
+
     public void assignTo(UUID newDepartmentId, String newJobTitle, Instant now) {
         this.departmentId = newDepartmentId;
         this.jobTitle = newJobTitle;
         this.updatedAt = now;
     }
 
-    public void terminate(LocalDate endDate, EndReason endReason, Instant now) {
+    /** Encerra o vínculo. O motivo fica no contrato que se fecha junto ({@code employment_contract}). */
+    public void terminate(LocalDate endDate, Instant now) {
         this.endDate = endDate;
-        this.endReason = endReason;
         this.updatedAt = now;
     }
 }

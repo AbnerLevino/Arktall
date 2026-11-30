@@ -4,12 +4,16 @@ import com.arktall.company.department.DepartmentManager;
 import com.arktall.company.department.DepartmentManagerRepository;
 import com.arktall.company.department.DepartmentService;
 import com.arktall.membership.assignment.MembershipAssignment;
+import com.arktall.membership.contract.ContractService;
+import com.arktall.membership.contract.ContractTerms;
+import com.arktall.membership.contract.EmploymentContract;
 import com.arktall.membership.assignment.MembershipAssignmentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -19,15 +23,18 @@ public class MembershipService {
     private final MembershipAssignmentRepository membershipAssignmentRepository;
     private final DepartmentManagerRepository departmentManagerRepository;
     private final DepartmentService departmentService;
+    private final ContractService contractService;
 
     public MembershipService(MembershipRepository membershipRepository,
                               MembershipAssignmentRepository membershipAssignmentRepository,
                               DepartmentManagerRepository departmentManagerRepository,
-                              DepartmentService departmentService) {
+                              DepartmentService departmentService,
+                              ContractService contractService) {
         this.membershipRepository = membershipRepository;
         this.membershipAssignmentRepository = membershipAssignmentRepository;
         this.departmentManagerRepository = departmentManagerRepository;
         this.departmentService = departmentService;
+        this.contractService = contractService;
     }
 
     @Transactional
@@ -39,32 +46,56 @@ public class MembershipService {
         return membershipRepository.save(membership);
     }
 
+    /** Contrata direto (sem candidatura): abre o vínculo, a lotação e a primeira vigência do contrato. */
     @Transactional
     public Membership hireEmployee(UUID personId, UUID companyId, MembershipRole role, UUID departmentId,
-                                    String jobTitle, LocalDate startDate) {
+                                    LocalDate startDate, ContractTerms terms, UUID actorMembershipId) {
         requireNoOpenMembership(personId, companyId);
         requireDepartmentInCompany(companyId, departmentId);
         Instant now = Instant.now();
         Membership membership = new Membership(UUID.randomUUID(), personId, companyId, MembershipType.EMPLOYEE,
-                role, departmentId, jobTitle, startDate, now);
+                role, departmentId, terms.jobTitle(), startDate, now);
         membership = membershipRepository.save(membership);
-        openAssignment(membership, departmentId, jobTitle, now);
+        openAssignment(membership, departmentId, terms.jobTitle(), now);
+        contractService.open(companyId, membership.getId(), terms, startDate, actorMembershipId);
         return membership;
     }
 
+    /** Converte o vínculo de candidato em colaborador (fim da admissão) e abre a primeira vigência do contrato. */
     @Transactional
     public Membership hireCandidate(UUID companyId, UUID membershipId, MembershipRole role, UUID departmentId,
-                                     String jobTitle, LocalDate startDate) {
+                                     LocalDate startDate, ContractTerms terms, UUID actorMembershipId) {
         Membership membership = activeMembershipFor(companyId, membershipId);
         if (membership.isEmployee()) {
             throw new MembershipTypeException(membershipId, "membership is already an employee membership");
         }
         requireDepartmentInCompany(companyId, departmentId);
         Instant now = Instant.now();
-        membership.hire(role, departmentId, jobTitle, startDate, now);
+        membership.hire(role, departmentId, terms.jobTitle(), startDate, now);
         membership = membershipRepository.save(membership);
-        openAssignment(membership, departmentId, jobTitle, now);
+        openAssignment(membership, departmentId, terms.jobTitle(), now);
+        contractService.open(companyId, membership.getId(), terms, startDate, actorMembershipId);
         return membership;
+    }
+
+    /**
+     * Troca de contrato no mesmo vínculo (DEC-RH-53, RA-14): experiência → indeterminado, estágio → CLT, promoção.
+     * Se o cargo muda, o espelho no vínculo e a lotação acompanham.
+     */
+    @Transactional
+    public EmploymentContract changeContract(UUID companyId, UUID membershipId, ContractTerms terms,
+                                             LocalDate effectiveDate, UUID actorMembershipId) {
+        Membership membership = activeEmployeeFor(companyId, membershipId);
+        EmploymentContract contract = contractService.change(companyId, membershipId, terms, effectiveDate,
+                actorMembershipId);
+        if (!Objects.equals(membership.getJobTitle(), terms.jobTitle())) {
+            Instant now = Instant.now();
+            closeActiveAssignment(membershipId, now);
+            membership.mirrorJobTitle(terms.jobTitle(), now);
+            membershipRepository.save(membership);
+            openAssignment(membership, membership.getDepartmentId(), terms.jobTitle(), now);
+        }
+        return contract;
     }
 
     @Transactional
@@ -80,15 +111,24 @@ public class MembershipService {
         return membership;
     }
 
+    /**
+     * Realocação de departamento. Cargo é condição do contrato (DA-01): se {@code newJobTitle} for diferente do
+     * cargo atual, abre uma nova vigência de contrato a partir de hoje com os mesmos termos e o cargo novo.
+     */
     @Transactional
     public Membership transfer(UUID companyId, UUID membershipId, UUID newDepartmentId, String newJobTitle) {
         Membership membership = activeEmployeeFor(companyId, membershipId);
         requireDepartmentInCompany(companyId, newDepartmentId);
         Instant now = Instant.now();
+        String jobTitle = newJobTitle == null ? membership.getJobTitle() : newJobTitle;
+        if (!Objects.equals(jobTitle, membership.getJobTitle())) {
+            contractService.findCurrent(membershipId).ifPresent(current -> contractService.change(companyId,
+                    membershipId, current.terms().withJobTitle(jobTitle), LocalDate.now(), null));
+        }
         closeActiveAssignment(membershipId, now);
-        membership.assignTo(newDepartmentId, newJobTitle, now);
+        membership.assignTo(newDepartmentId, jobTitle, now);
         membership = membershipRepository.save(membership);
-        openAssignment(membership, newDepartmentId, newJobTitle, now);
+        openAssignment(membership, newDepartmentId, jobTitle, now);
         return membership;
     }
 
@@ -96,7 +136,8 @@ public class MembershipService {
     public Membership terminate(UUID companyId, UUID membershipId, LocalDate endDate, EndReason endReason) {
         Membership membership = activeEmployeeFor(companyId, membershipId);
         Instant now = Instant.now();
-        membership.terminate(endDate, endReason, now);
+        contractService.close(membershipId, endDate, endReason);
+        membership.terminate(endDate, now);
         membership = membershipRepository.save(membership);
         closeActiveAssignment(membershipId, now);
         closeActiveManagerAssignments(membershipId, now);
