@@ -923,3 +923,12 @@ tratadas por um único handler, em vez de um método por exceção no `ApiExcept
   edita), no lugar de `PUT /my-admission/sections/{section}`.
 - O admitido descobre a própria admissão por `GET /api/me` (vínculo `CANDIDATE`) e usa as rotas sob
   `/api/companies/{companyId}/my-admission`.
+
+### DEC-RH-72 — Nome do produto: Arktall (P-3) · `DECIDIDO` (2026-11-30)
+O produto se chama **Arktall**, o mesmo nome da empresa. "Arktall One" foi o nome de trabalho desde o `DEC-RH-46`
+(2026-11-29) e sai das telas e dos documentos de status; as decisões antigas que citam "Arktall One" ficam como
+histórico. "One" fica livre (a alternativa registrada era usá-lo como nome de plano; não decidido).
+Consequências: repositório renomeado no GitHub para `AbnerLevino/Arktall` (remote local atualizado); a pasta local do
+Windows já é `Arktall` (`DEC-RH-62`); falta renomear a pasta do Fedora (`~/Arktall-RH` → `~/Arktall`). Pacote, artefato e
+banco já eram `arktall` (`DEC-RH-55`). Antes de divulgar continua valendo a recomendação de garantir domínios, perfis e
+registro no INPI (decisão 3 do `CLAUDE.md`).

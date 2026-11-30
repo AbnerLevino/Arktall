@@ -2,7 +2,7 @@
 /* Instrument Sans (OFL-1.1), empacotada no app: o layout não depende de fonte instalada (MVP-1 §4). Peso 400 a 700. */
 @import '@fontsource-variable/instrument-sans';
 
-/* Paleta do Arktall One (tema escuro). As telas usam só os nomes (bg-surface, text-muted...), nunca o hexadecimal. */
+/* Paleta do Arktall (tema escuro). As telas usam só os nomes (bg-surface, text-muted...), nunca o hexadecimal. */
 :root {
   /* Superfícies */
   --bg: #0d1020; /* fundo da área de trabalho e da barra de apps */

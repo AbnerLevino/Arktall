@@ -1,7 +1,7 @@
-# CLAUDE.md — Arktall One
+# CLAUDE.md — Arktall
 
 > Arquivo de entrada para qualquer assistente de IA (ou pessoa) trabalhando neste repositório. Leia inteiro antes de agir.
-> Arktall One é o produto da **Arktall**, empresa do próprio fundador. Não tem relação com nenhum empregador do fundador nem
+> Arktall é o produto da **Arktall**, empresa do próprio fundador. Não tem relação com nenhum empregador do fundador nem
 > com outros projetos pessoais dele — **não cite esse contexto aqui nem em nenhum arquivo do repositório**.
 > Legenda de status das decisões: **[F]** decidido pelo fundador · **[R]** recomendação do assistente, aguardando confirmação
 > do fundador (não vira código sem confirmação registrada) · **[E]** decisão existente no repositório, mantida.
@@ -15,9 +15,9 @@
 
 ## Objetivo central
 
-Arktall One é **um sistema único para a empresa inteira**: as pessoas no centro, e todos os módulos (RH, acessos, TI, chamados
+Arktall é **um sistema único para a empresa inteira**: as pessoas no centro, e todos os módulos (RH, acessos, TI, chamados
 internos, Desk, projetos, BI) compartilhando os mesmos dados, a mesma identidade, as mesmas permissões e a mesma área de
-trabalho. A tese que o fundador quer pregar: **tudo compõe um só sistema; a empresa usa só o Arktall One**. Não é integração
+trabalho. A tese que o fundador quer pregar: **tudo compõe um só sistema; a empresa usa só o Arktall**. Não é integração
 "colada" entre ferramentas separadas — é um núcleo comum com módulos por cima.
 
 - **Público inicial:** software houses e empresas que desenvolvem software (faixa de referência: 15 a 100 pessoas), servindo
@@ -32,7 +32,7 @@ trabalho. A tese que o fundador quer pregar: **tudo compõe um só sistema; a em
 
 | Antes (repo até 2026-11-22) | Agora |
 |---|---|
-| Produto "Arktall RH", plataforma SaaS de RH | Produto **Arktall One**, sistema único com módulos; RH é o primeiro módulo |
+| Produto "Arktall RH", plataforma SaaS de RH | Produto **Arktall** (nome final, `DEC-RH-72`), sistema único com módulos; RH é o primeiro módulo |
 | Empresa "Arktall Software" | Empresa **Arktall** |
 | Público: pequenas e médias empresas em geral | Público inicial: **software houses e empresas de desenvolvimento**, com todos os seus setores |
 | Vínculo só `CANDIDATE`/`EMPLOYEE`, desligamento com motivos de CLT | **CLT, PJ, estágio, temporário e aprendiz**: tipo, vigência, fim e motivo de término no `employment_contract` (`DEC-RH-53`); termo geral **colaborador** (`DEC-RH-52`) |
@@ -117,12 +117,10 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
 
 ## 1. Produto, nome e posicionamento
 
-1. **[F]** Um sistema só. RH, Acessos, TI, Chamados internos, Desk e demais são **módulos (apps) dentro do Arktall One**, sem
+1. **[F]** Um sistema só. RH, Acessos, TI, Chamados internos, Desk e demais são **módulos (apps) dentro do Arktall**, sem
    sub-marcas próprias ("Arktall Pessoas", "Arktall Desk" etc. não são produtos).
-2. **[F]** Nome do produto: **Arktall One**. Nome da empresa: **Arktall** (o "Software" de "Arktall Software" era provisório e
-   sai). **[R]** Registrado como alternativa: produto chamado só "Arktall" (empresa = produto), com "One" como nome do plano
-   completo — "One" é pouco distintivo (outros produtos usam). Pendente de confirmação final do fundador (P-3); até lá, usar
-   **Arktall One**.
+2. **[F]** Nome do produto: **Arktall** — empresa e produto com o mesmo nome (P-3 resolvida em 2026-11-30, `DEC-RH-72`).
+   "Arktall" foi o nome de trabalho de 2026-11-29 a 2026-11-30; o "Software" de "Arktall Software" também saiu.
 3. **[R]** Antes de divulgar: garantir domínios (`.com.br`, `.com`), perfis em redes sociais (incluindo variações de grafia
    como "Arctall"/"Arktal") e registro no INPI nas classes de software e serviços de tecnologia. Definir uma pronúncia única.
 4. **[F]** Posicionamento: o sistema operacional da empresa — painel e área de trabalho onde as pessoas trabalham todo dia,
@@ -152,7 +150,7 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
     (usuário, empresa cliente, versão, tela, logs com permissão, print/gravação). Chamada de voz/vídeo e compartilhamento de
     tela via WebRTC (exige TURN; gravação exige aviso e consentimento — LGPD). Acesso remoto com controle da máquina: muito
     depois.
-12. **[F]** **Área de trabalho (painel)**: lugar onde a pessoa abre os apps do Arktall One (RH, TI, Desk…). Conecta
+12. **[F]** **Área de trabalho (painel)**: lugar onde a pessoa abre os apps do Arktall (RH, TI, Desk…). Conecta
     **informações e ações** da empresa — não é lista de links nem conteúdo estático (crítica ao modelo SharePoint: construtor de
     sites que alguém precisa manter, conteúdo digitado à mão, portal de saída, igual para todos, só leitura).
     **[R]** Detalhes propostos: abre na tela "Hoje" (caixa de ações unificada: o que precisa de mim); cards com ação dentro;
@@ -176,10 +174,10 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
 
 ## 3. Acessos — conceito
 
-16. **[F]** **Os acessos são da Arktall**: o Arktall One é a fonte da verdade sobre quem tem acesso a quê, desde quando, por quê
+16. **[F]** **Os acessos são da Arktall**: o Arktall é a fonte da verdade sobre quem tem acesso a quê, desde quando, por quê
     e quem aprovou. A qualidade está em cobrir **os acessos gerais dos sistemas da empresa**, não só os internos.
 17. **[F/R]** Duas camadas:
-    - **Camada 1 — acessos dentro do Arktall One:** permissões por papel (hoje `MembershipRole` + `@RequireRole`), evoluindo
+    - **Camada 1 — acessos dentro do Arktall:** permissões por papel (hoje `MembershipRole` + `@RequireRole`), evoluindo
       para departamento e projeto. 100% próprio, custo zero.
     - **Camada 2 — acessos aos sistemas externos da empresa:** catálogo, pacotes, concessões e histórico guardados no Arktall;
       execução em três modos: **(a) manual guiado** (tarefa com responsável, prazo e evidência — vale para qualquer sistema,
@@ -248,7 +246,8 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
 32. **[R]** Diferenças entre segmentos tratadas por **configuração** (regras como dado, campos e fluxos personalizáveis, pacotes
     por segmento), nunca por `if` de segmento no código.
 33. **[F]** Rename (`DEC-RH-55`): pacote `com.arktall.rh` → `com.arktall`, classe principal, artefato Maven, banco
-    `arktall_rh` → `arktall`. Não depende da P-3. Repositório no GitHub e pasta local: renomear depois da P-3.
+    `arktall_rh` → `arktall`. Não depende da P-3. Repositório no GitHub renomeado para `AbnerLevino/Arktall` (P-3 resolvida,
+    `DEC-RH-72`); falta só a pasta local do Fedora (`~/Arktall-RH` → `~/Arktall`).
 33b. **[F]** **P-1 resolvida (`DEC-RH-54`):** os vínculos da própria pessoa saem por **uma função do banco** que liga
     `app.current_person_id`, lê e desliga, com uma policy nova em `membership`. Nenhum filtro Java mexe nessa configuração (teste
     de salvaguarda). `SECURITY DEFINER` simples não funciona aqui: o app é dono das tabelas, sem `BYPASSRLS`, e o `FORCE` aplica
@@ -284,9 +283,9 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
 
 ## 7. Pendências abertas
 
-> Resolvidas em 2026-11-29: **P-1** (`DEC-RH-54`), **P-2** (`DEC-RH-47`), **P-4** (`DEC-RH-55`).
+> Resolvidas em 2026-11-29: **P-1** (`DEC-RH-54`), **P-2** (`DEC-RH-47`), **P-4** (`DEC-RH-55`). Em 2026-11-30: **P-3**
+> (nome do produto: **Arktall**, `DEC-RH-72`).
 
-- **P-3** — Nome final do produto: "Arktall One" (atual) ou só "Arktall". Depois dela: renomear o repositório no GitHub e a pasta no Fedora (a pasta do Windows já é `Arktall` — `DEC-RH-62`).
 - **P-5** — Validação: conversar com 3–4 software houses sobre como fazem hoje entrada e saída de pessoas e o que mais dói
   (pessoas, suporte ou desenvolvimento). O resultado pode reordenar as fases a partir da Fase 2.
 - **P-6** — Validar com contadores a matriz de contratos e os nomes finais de `employment_type`

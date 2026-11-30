@@ -1,6 +1,6 @@
 # Arktall RH — Engenharia de Software
 
-> **Nota de 2026-11-29 — direção atualizada.** O produto passou a ser o **Arktall One** (sistema único com módulos; RH é o
+> **Nota de 2026-11-29 — direção atualizada.** O produto passou a ser o **Arktall** (nome final desde 2026-11-30, `DEC-RH-72`; antes, "Arktall One") (sistema único com módulos; RH é o
 > primeiro). A engenharia descrita aqui continua válida e é a base do núcleo da plataforma. As regras técnicas novas (eventos
 > de domínio, nunca chamar API externa dentro da transação, tipo de contrato no vínculo, mensageria genérica) e o plano em
 > fases estão no `CLAUDE.md`, que prevalece em caso de conflito.

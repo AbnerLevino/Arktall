@@ -1,4 +1,4 @@
-// Barra de apps: o seletor único com todos os apps do Arktall One.
+// Barra de apps: o seletor único com todos os apps do Arktall.
 // De cima para baixo: núcleo (sempre ligado), módulos, e no rodapé o Painel Arktall e a conta.
 // Em repouso mostra só ícones; com o mouse (ou o foco do teclado) cresce por cima da navegação e mostra os nomes.
 
@@ -33,7 +33,7 @@ export function AppRail({ activeAppId }: { activeAppId: string | null }) {
       >
         <Link to="/" className="mb-3 flex items-center gap-3 rounded-menu">
           <img src="/arktall.svg" alt="" className="size-11 shrink-0 p-1" />
-          <span className={cn(railLabel, 'text-sm font-semibold text-white')}>Arktall One</span>
+          <span className={cn(railLabel, 'text-sm font-semibold text-white')}>Arktall</span>
         </Link>
 
         {core.map(item)}

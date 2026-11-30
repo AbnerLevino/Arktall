@@ -1,4 +1,4 @@
-# claudedoc.md — Passagem de contexto do Arktall One (atualizado em 2026-11-30, à tarde)
+# claudedoc.md — Passagem de contexto do Arktall (atualizado em 2026-11-30, à tarde)
 
 > **Único documento de status do projeto, com dois usos:**
 > 1. **Próxima sessão de trabalho:** leia `CLAUDE.md` inteiro e depois este arquivo. **Ponto exato de retomada: seção 6.**
@@ -9,9 +9,9 @@
 
 ---
 
-Você vai trabalhar no **Arktall One**, produto da **Arktall**, empresa do fundador, que desenvolve sozinho. O repositório
+Você vai trabalhar no **Arktall**, produto da **Arktall**, empresa do fundador, que desenvolve sozinho. O repositório
 é `AbnerLevino/Arktall-RH` (privado), na pasta local `~/Arktall-RH` no Fedora (máquina principal) e
-`C:\Users\abner.levino\dev\Arktall` no Windows (`DEC-RH-62`). O nome do repositório fica até a P-3.
+`C:\Users\abner.levino\dev\Arktall` no Windows (`DEC-RH-62`). Repositório no GitHub: `AbnerLevino/Arktall` (P-3 resolvida, `DEC-RH-72`); a pasta do Fedora ainda é `~/Arktall-RH`.
 
 ## 1. Como trabalhar
 
@@ -33,9 +33,9 @@ Você vai trabalhar no **Arktall One**, produto da **Arktall**, empresa do funda
 
 ## 2. O que é o sistema
 
-O Arktall One é **um sistema único para a empresa inteira**. Um **núcleo** comum (organização, pessoas, identidade,
+O Arktall é **um sistema único para a empresa inteira**. Um **núcleo** comum (organização, pessoas, identidade,
 permissões, eventos, conversas) e **módulos** por cima: RH (primeiro), Acessos, TI, Chamados internos, Desk e, no futuro,
-Projetos, Lousa, área de trabalho completa e BI. A tese: **a empresa usa só o Arktall One**, com tudo integrado de verdade.
+Projetos, Lousa, área de trabalho completa e BI. A tese: **a empresa usa só o Arktall**, com tudo integrado de verdade.
 
 - **Público inicial:** software houses de 15 a 100 pessoas, atendendo **todos os setores** delas, não só os devs.
 - **Diferencial:** **a pessoa é o gatilho.** Admitir, realocar e desligar alguém dispara o que cada módulo precisa fazer
@@ -131,7 +131,6 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
   de acessos = função + nível + projeto; administrador do módulo como concessão separada).
 
 **Pendências do fundador:**
-- **P-3:** nome final, "Arktall One" ou "Arktall"; depois, renomear o repositório e a pasta.
 - **P-5:** conversar com 3–4 software houses.
 - **P-6:** validar a matriz de contratos com contador.
 - **P-7:** confirmar `DEC-RH-57` (a `56` foi confirmada no `DEC-RH-68`).
