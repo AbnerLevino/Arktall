@@ -101,6 +101,11 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
     Início; mocks MSW com estado no formato exato da API; Playwright com a história completa (Chromium desktop e celular).
   - **Corrigido no caminho:** o `CompanyRlsFilter` transformava qualquer erro de serviço transacional em 500
     (`UnexpectedRollbackException`); agora desfaz limpo e devolve o status certo.
+  - **Ajustes depois do uso pelo fundador (mesma noite):** convite no modo simulado travava com 403 "outro e-mail"
+    (a página do convite não tem o menu de pessoas): agora oferece "entrar como a pessoa convidada" (`590d9f5`);
+    tela do admitido no computador com painel de progresso fixo à direita, na linha da primeira seção, campos em duas
+    colunas, obrigatórios com "*", máscaras (CPF, CEP, celular, PIS), UF e banco em listas e erro por campo com as
+    mesmas regras do backend (`c2fa70b`). **5 E2E verdes.**
 
 **Achados da análise do código que mudaram o plano** (vale lembrar antes de mexer):
 - **`AFTER_COMMIT` × RLS:** o `CompanyRlsFilter` aplica `app.current_company_id` só dentro da transação da requisição. Um
@@ -154,10 +159,10 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
 **Fase Admissão concluída em 2026-11-30 (A0–A13).** Ao retomar, cumprimente, resuma em poucas linhas o que a fase
 entregou (seção 4) e **pergunte ao fundador** por onde seguir, explicando o quê e o porquê de cada opção:
 
-1. **Revisar a fase Admissão** passo a passo, commit por commit (`git log --oneline f58b9cc^..6707963`), como o fundador
+1. **Revisar a fase Admissão** passo a passo, commit por commit (`git log --oneline f58b9cc^..c2fa70b`), como o fundador
    pediu na §11 do documento ("backend revisado pelo fundador passo a passo"). Rodar `npm run dev` e clicar a história
-   (personas: Marina = RH/ADMIN, Beatriz = convidada, Carla = admitida em revisão, Pedro = gestor).
-2. **Push** dos commits da fase para o GitHub (ainda não enviados; pedir o ok).
+   (personas: Marina = RH/ADMIN, Beatriz = convidada, Carla = admitida em revisão, Pedro = gestor; convite para outro
+   e-mail: "Modo simulado: entrar como…" na página do convite). Tudo já está no GitHub (push de 2026-11-30).
 3. **Login nas telas (`features/auth`)** e ligar o front no backend real — destrava o E2E contra o backend e o uso de
    verdade; junto, a forma definitiva de o admitido entrar (pedido do fundador, `DEC-RH-67`).
 4. **Portão do dado real:** criptografia dos sensíveis (pequena) e as perguntas ao contador/jurídico (P-6, §14 do

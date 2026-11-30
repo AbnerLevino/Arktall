@@ -506,12 +506,12 @@ segmentos via pacotes de configuração.
 
 ## Onde paramos
 
-- **Fase Admissão concluída em 2026-11-30 (A0–A13, commits `f58b9cc`…`6707963`, ainda não enviados ao GitHub).** Junto
+- **Fase Admissão concluída em 2026-11-30 (A0–A13 + ajustes de uso, commits `f58b9cc`…`c2fa70b`, enviados ao GitHub).** Junto
   saíram os passos 0.5, 0.6 e 0.8 da Fase 0, o 1b da Fase 1 e o 2.1 da Fase 2 (pré-requisitos). Resumo e pendências no
   `claudedoc.md` (§4, §5); decisões `DEC-RH-65`…`71`.
-- **Próximo passo:** perguntar ao fundador (opções no `claudedoc.md` §6): revisar a fase commit a commit, push, login
+- **Próximo passo:** perguntar ao fundador (opções no `claudedoc.md` §6): revisar a fase commit a commit, login
   nas telas para ligar no backend real, portão do dado real (criptografia + contador/jurídico), Acessos v1 ou mural.
   Fase 0 ainda tem pendente só a P-9 (adiada) — 0.5, 0.6 e 0.8 estão feitos.
 - **Testes:** backend com o **JDK 21** (`~/.local/opt/jdk-21.0.13.1+2`; o `java` 25 do Fedora quebra o Mockito):
   `systemctl --user start podman.socket` e `mvn verify` (**123 verdes** em 2026-11-30). Telas: `npm test` (19),
-  `npm run lint`, `npm run build`; E2E `cd apps/ui && npm run e2e` (3 verdes, Chromium; WebKit só fora do Fedora).
+  `npm run lint`, `npm run build`; E2E `cd apps/ui && npm run e2e` (5 verdes, Chromium; WebKit só fora do Fedora).
