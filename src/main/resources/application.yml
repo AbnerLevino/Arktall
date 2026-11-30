@@ -1,8 +1,8 @@
 spring:
   application:
-    name: arktall-rh
+    name: arktall
   datasource:
-    url: jdbc:postgresql://localhost:5432/arktall_rh
+    url: jdbc:postgresql://localhost:5432/arktall
     username: ${DB_USERNAME:arktall}
     password: ${DB_PASSWORD:arktall}
   jpa:

@@ -266,7 +266,7 @@ apps/            (MVP-1, ainda não criado)
 | 0.1 | Registrar decisões novas (`DEC-RH-46`…`58`). Itens **[R]** entram como `PROPOSTA` | `docs/DECISOES-TECNICAS.md` | Concluído (2026-11-29) |
 | 0.2 | Atualizar passagem de contexto para a nova direção | `claudedoc.md` | Concluído (2026-11-29) |
 | 0.3 | Nota de topo nos docs antigos apontando a nova direção (sem reescrever) | `docs/Arktall RH - Docs/01-visao-produto-arquitetura.md`, `docs/Arktall RH - Docs/02-engenharia-software.md` | Concluído (2026-11-29) |
-| 0.4 | Rename (P-4, `DEC-RH-55`) num commit só. Repositório e pasta local esperam a P-3 | `pom.xml` (artifactId/nome), `src/main/java/com/arktall/rh/**` → `src/main/java/com/arktall/**`, `ArktallRhApplication.java` → `ArktallApplication.java`, `src/test/java/com/arktall/rh/**`, `application.yml` (nome e banco) | A fazer (próximo commit) |
+| 0.4 | Rename (P-4, `DEC-RH-55`) num commit só. Repositório e pasta local esperam a P-3 | `pom.xml` (artifactId/nome), `src/main/java/com/arktall/rh/**` → `src/main/java/com/arktall/**`, `ArktallRhApplication.java` → `ArktallApplication.java`, `src/test/java/com/arktall/rh/**`, `application.yml` (nome e banco) | Concluído (2026-11-29) |
 | 0.5 | Implementar P-1 (`DEC-RH-54`): policy `person_id = app.current_person_id` + função do banco que liga, lê e desliga a configuração | `V6__create_membership_table.sql` (policy + função, editável pela `DEC-RH-22`), `MembershipRepository` (consulta nativa à função), teste de integração contra Postgres real (pessoa A não vê vínculos da pessoa B; fora da função a policy não libera nada), teste de salvaguarda (nenhum `.java` cita `app.current_person_id`) | A fazer |
 | 0.6 | `@Transactional` explícito em `changeRole` (duas gravações: vínculo + encerramento de gerências) | `membership/membership/MembershipService.java`, `MembershipServiceTest.java` | A fazer |
 | 0.7 | Planejamento de contratos e processos de DP (substitui "colunas no vínculo") | `docs/CONTRATOS-E-PROCESSOS-DP.md` | Concluído (2026-11-29) — matriz provisória (P-6) |
@@ -423,7 +423,7 @@ segmentos via pacotes de configuração.
 
 ## Onde paramos
 
-- **Fase atual:** Fase 0 em andamento — 0.1, 0.2, 0.3 e 0.7 concluídos em 2026-11-29; rename (0.4) no commit seguinte.
+- **Fase atual:** Fase 0 em andamento — 0.1, 0.2, 0.3, 0.4 (rename) e 0.7 concluídos em 2026-11-29. Faltam 0.5, 0.6 e 0.8.
 - **Próximo passo:** 0.6 (`@Transactional` no `changeRole`, o menor) → 0.5 (P-1 por função do banco) → rodada curta do 0.8 →
   0.8 (`employment_contract`). Depois, Fase 1 no passo 1b.
-- **Testes:** `systemctl --user start podman.socket` e `mvn verify` (71 verdes em 2026-11-22).
+- **Testes:** `systemctl --user start podman.socket` e `mvn verify` (71 verdes em 2026-11-29, depois do rename).
