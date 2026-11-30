@@ -8,6 +8,7 @@ import com.arktall.membership.membership.Membership;
 import com.arktall.membership.membership.MembershipRepository;
 import com.arktall.membership.membership.MembershipService;
 import com.arktall.shared.authorization.CompanyRlsContext;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -34,13 +35,13 @@ public class InviteService {
     private final MembershipRepository membershipRepository;
     private final MembershipService membershipService;
     private final CompanyRlsContext companyRlsContext;
-    private final List<InviteAcceptedHandler> handlers;
+    private final ObjectProvider<InviteAcceptedHandler> handlers;
     private final String appBaseUrl;
 
     public InviteService(CompanyInviteRepository repository, CompanyService companyService,
                          PersonDirectory personDirectory, MembershipRepository membershipRepository,
                          MembershipService membershipService, CompanyRlsContext companyRlsContext,
-                         List<InviteAcceptedHandler> handlers,
+                         ObjectProvider<InviteAcceptedHandler> handlers,
                          @Value("${arktall.app.base-url}") String appBaseUrl) {
         this.repository = repository;
         this.companyService = companyService;
@@ -129,7 +130,7 @@ public class InviteService {
                 .orElseGet(() -> membershipService.registerCandidate(personId, invite.getCompanyId()));
         invite.markUsed(membership.getId(), Instant.now());
         repository.save(invite);
-        handlers.stream()
+        handlers.orderedStream()
                 .filter(handler -> handler.purpose() == invite.getPurpose())
                 .forEach(handler -> handler.onAccepted(invite, membership));
         return new AcceptedInvite(invite.getCompanyId(), membership.getId(), invite.getPurpose(),

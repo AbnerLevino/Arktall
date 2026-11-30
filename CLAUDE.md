@@ -362,7 +362,7 @@ orientação jurídica (dados de demonstração até lá).
 | A1 | `stored_file` + `FileStorage` (disco local) + download autorizado; `audit_log` com gatilho + `AuditService` | Concluído (2026-11-30) |
 | A2 | `retention_policy` (seed `PROPOSTA`), `document_template`, `document` com gatilho de imutabilidade | Concluído (2026-11-30) |
 | A3 | `admission_requirement` + ligação por tipo de contrato + seed por seções | Concluído (2026-11-30) |
-| A4 | `admission`, `admission_item`, `AdmissionService`, máquina de estados pura, convite | A fazer |
+| A4 | `admission`, `admission_item`, `AdmissionService`, máquina de estados pura, convite | Concluído (2026-11-30) |
 | A5 | Ficha (`employee_record`, `employee_sensitive_data`, `employee_bank_account`, `employee_dependent`) | A fazer |
 | A6 | Upload por item + aceites | A fazer |
 | A7 | Modelos + geração de PDF | A fazer |

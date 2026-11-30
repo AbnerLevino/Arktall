@@ -9,7 +9,6 @@ import com.arktall.membership.contract.ContractTerms;
 import com.arktall.membership.membership.Membership;
 import com.arktall.membership.membership.MembershipRole;
 import com.arktall.membership.membership.MembershipService;
-import com.arktall.membership.membership.MembershipType;
 import com.arktall.support.PostgresTestBase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,7 +42,7 @@ class InviteIntegrationTest extends PostgresTestBase {
     private MockMvc mockMvc;
 
     @Test
-    void inviteeAcceptsOverHttpAndBecomesCandidate() throws Exception {
+    void previewOverHttpAndAcceptIsAllOrNothing() throws Exception {
         Setup s = setup();
         Person invitee = person(s.email);
         InviteService.IssuedInvite issued = issue(s);
@@ -56,21 +55,18 @@ class InviteIntegrationTest extends PostgresTestBase {
                 .andExpect(jsonPath("$.inviteeName").value("Beatriz"))
                 .andExpect(jsonPath("$.maskedEmail").value(s.email.charAt(0) + "***@example.com"));
 
+        // o subject deste teste não é uma admissão real: o módulo de admissão recusa no aceite, e a transação
+        // inteira é desfeita — nenhum vínculo CANDIDATE órfão fica para trás e o convite continua válido.
+        // (O caminho feliz do aceite é coberto pelos testes de admissão.)
         mockMvc.perform(post("/api/invites/accept").contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", "Bearer " + accessTokenService.issue(invitee.getId()))
                         .content("{\"token\":\"" + issued.token() + "\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.companyId").value(s.companyId.toString()))
-                .andExpect(jsonPath("$.subjectId").value(s.subjectId.toString()));
-
-        Membership candidate = inCompany(s.companyId, () -> entityManager
-                .createQuery("select m from Membership m where m.personId = :p", Membership.class)
+                .andExpect(status().isNotFound());
+        Long memberships = inCompany(s.companyId, () -> (Long) entityManager
+                .createQuery("select count(m) from Membership m where m.personId = :p")
                 .setParameter("p", invitee.getId()).getSingleResult());
-        assertThat(candidate.getType()).isEqualTo(MembershipType.CANDIDATE);
-
-        // usado uma vez, não vale de novo
-        assertThatThrownBy(() -> inviteService.accept(issued.token(), invitee.getId()))
-                .isInstanceOf(InviteNotValidException.class);
+        assertThat(memberships).isZero();
+        assertThat(inviteService.preview(issued.token()).inviteeName()).isEqualTo("Beatriz");
     }
 
     @Test

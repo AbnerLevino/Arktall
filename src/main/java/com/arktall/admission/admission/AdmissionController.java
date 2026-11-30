@@ -1,0 +1,140 @@
+package com.arktall.admission.admission;
+
+import com.arktall.membership.contract.ContractTerms;
+import com.arktall.membership.contract.EmploymentType;
+import com.arktall.membership.membership.MembershipRole;
+import com.arktall.shared.authorization.CompanyContext;
+import com.arktall.shared.authorization.RequireRole;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/** Admissões do lado da empresa: RH (ADMIN/HR) e gestor (MANAGER, só leitura do próprio departamento). */
+@RestController
+@RequestMapping("/api/companies/{companyId}/admissions")
+public class AdmissionController {
+
+    private final AdmissionService admissionService;
+    private final AdmissionAccess access;
+    private final AdmissionViews views;
+
+    public AdmissionController(AdmissionService admissionService, AdmissionAccess access, AdmissionViews views) {
+        this.admissionService = admissionService;
+        this.access = access;
+        this.views = views;
+    }
+
+    @PostMapping
+    public ResponseEntity<StartedResponse> start(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @Valid @RequestBody StartRequest request) {
+        AdmissionService.Started started = admissionService.start(context, request.toCommand());
+        return ResponseEntity.status(HttpStatus.CREATED).body(new StartedResponse(
+                views.detail(started.admission(), AdmissionViews.Audience.HR), started.inviteLink(),
+                started.inviteExpiresAt()));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<AdmissionViews.SummaryResponse>> list(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN, MembershipRole.MANAGER}) CompanyContext context,
+            @RequestParam(required = false) AdmissionStatus status) {
+        AdmissionViews.Audience audience = audience(context);
+        return ResponseEntity.ok(admissionService.list(context, status).stream()
+                .map(overview -> views.summary(overview, audience)).toList());
+    }
+
+    @GetMapping("/{admissionId}")
+    public ResponseEntity<AdmissionViews.DetailResponse> detail(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN, MembershipRole.MANAGER}) CompanyContext context,
+            @PathVariable UUID admissionId) {
+        return ResponseEntity.ok(views.detail(access.forViewer(context, admissionId), audience(context)));
+    }
+
+    /** Gera um link de convite novo (o anterior deixa de valer). */
+    @PostMapping("/{admissionId}/invite")
+    public ResponseEntity<StartedResponse> reissueInvite(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId) {
+        AdmissionService.Started started = admissionService.reissueInvite(context, admissionId);
+        return ResponseEntity.ok(new StartedResponse(views.detail(started.admission(), AdmissionViews.Audience.HR),
+                started.inviteLink(), started.inviteExpiresAt()));
+    }
+
+    @PostMapping("/{admissionId}/items/{itemId}/approve")
+    public ResponseEntity<AdmissionViews.DetailResponse> approve(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId, @PathVariable UUID itemId) {
+        admissionService.approveItem(context, admissionId, itemId);
+        return hrDetail(context, admissionId);
+    }
+
+    @PostMapping("/{admissionId}/items/{itemId}/return")
+    public ResponseEntity<AdmissionViews.DetailResponse> returnItem(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId, @PathVariable UUID itemId, @Valid @RequestBody CommentRequest request) {
+        admissionService.returnItem(context, admissionId, itemId, request.text());
+        return hrDetail(context, admissionId);
+    }
+
+    @PostMapping("/{admissionId}/items/{itemId}/waive")
+    public ResponseEntity<AdmissionViews.DetailResponse> waive(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId, @PathVariable UUID itemId, @Valid @RequestBody CommentRequest request) {
+        admissionService.waiveItem(context, admissionId, itemId, request.text());
+        return hrDetail(context, admissionId);
+    }
+
+    ResponseEntity<AdmissionViews.DetailResponse> hrDetail(CompanyContext context, UUID admissionId) {
+        return ResponseEntity.ok(views.detail(access.forHr(context, admissionId), AdmissionViews.Audience.HR));
+    }
+
+    static AdmissionViews.Audience audience(CompanyContext context) {
+        return AdmissionAccess.isHr(context) ? AdmissionViews.Audience.HR : AdmissionViews.Audience.MANAGER;
+    }
+
+    public record StartRequest(@NotBlank @Size(max = 150) String inviteeName,
+                               @NotBlank @Email @Size(max = 254) String inviteeEmail,
+                               MembershipRole role,
+                               @NotNull EmploymentType employmentType,
+                               @Size(max = 150) String jobTitle,
+                               @PositiveOrZero BigDecimal salaryAmount,
+                               @Positive BigDecimal weeklyHours,
+                               @PositiveOrZero BigDecimal contractValue,
+                               @NotNull LocalDate startDate,
+                               LocalDate endDate,
+                               UUID departmentId,
+                               UUID managerMembershipId,
+                               @Size(max = 1000) String firstDayNotes) {
+        AdmissionService.StartAdmission toCommand() {
+            return new AdmissionService.StartAdmission(inviteeName, inviteeEmail, role,
+                    new ContractTerms(employmentType, jobTitle, salaryAmount, weeklyHours, contractValue, endDate),
+                    departmentId, managerMembershipId, startDate, firstDayNotes);
+        }
+    }
+
+    public record CommentRequest(@NotBlank @Size(max = 1000) String text) {
+    }
+
+    public record StartedResponse(AdmissionViews.DetailResponse admission, String inviteLink,
+                                  Instant inviteExpiresAt) {
+    }
+}

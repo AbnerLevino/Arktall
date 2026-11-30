@@ -86,7 +86,7 @@ public class ContractService {
     }
 
     /** Mesmas regras dos CHECKs da V10, com mensagem clara antes de chegar ao banco. */
-    static void validate(ContractTerms terms, LocalDate validFrom) {
+    public static void validate(ContractTerms terms, LocalDate validFrom) {
         if (terms == null || terms.employmentType() == null) {
             throw new InvalidContractException("Informe o tipo de contrato.");
         }
