@@ -18,10 +18,19 @@ public class RegistrationService {
     }
 
     public Person register(String email, String rawPassword) {
+        return register(email, null, rawPassword);
+    }
+
+    public Person register(String email, String name, String rawPassword) {
         if (personRepository.existsByEmailIgnoreCase(email)) {
             throw new EmailAlreadyInUseException(email);
         }
-        Person person = new Person(UUID.randomUUID(), email, passwordEncoder.encode(rawPassword), Instant.now());
+        Person person = new Person(UUID.randomUUID(), email, blankToNull(name), passwordEncoder.encode(rawPassword),
+                Instant.now());
         return personRepository.save(person);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 }

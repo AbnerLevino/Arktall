@@ -18,6 +18,9 @@ public class Person {
     @Column(nullable = false, length = 254)
     private String email;
 
+    @Column(length = 150)
+    private String name;
+
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
@@ -28,8 +31,13 @@ public class Person {
     }
 
     public Person(UUID id, String email, String passwordHash, Instant createdAt) {
+        this(id, email, null, passwordHash, createdAt);
+    }
+
+    public Person(UUID id, String email, String name, String passwordHash, Instant createdAt) {
         this.id = id;
         this.email = email;
+        this.name = name;
         this.passwordHash = passwordHash;
         this.createdAt = createdAt;
     }
@@ -40,6 +48,10 @@ public class Person {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getName() {
+        return name;
     }
 
     public String getPasswordHash() {

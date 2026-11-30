@@ -25,12 +25,13 @@ public class PersonController {
 
     @PostMapping
     public ResponseEntity<PersonResponse> register(@Valid @RequestBody RegisterPersonRequest request) {
-        Person person = registrationService.register(request.email(), request.password());
+        Person person = registrationService.register(request.email(), request.name(), request.password());
         return ResponseEntity.status(HttpStatus.CREATED).body(new PersonResponse(person.getId(), person.getEmail()));
     }
 
     public record RegisterPersonRequest(
             @NotBlank @Email String email,
+            @Size(max = 150) String name,
             @NotBlank @Size(min = 8, max = 72) String password) {
     }
 

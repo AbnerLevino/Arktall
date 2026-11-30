@@ -38,4 +38,8 @@ public class PersonDirectory {
     public String emailOf(UUID personId) {
         return emailsByIds(List.of(personId)).get(personId);
     }
+
+    public Optional<Person> find(UUID personId) {
+        return personRepository.findById(personId);
+    }
 }

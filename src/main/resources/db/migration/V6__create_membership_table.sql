@@ -40,3 +40,23 @@ alter table membership force row level security;
 
 create policy membership_company_isolation on membership
     using (company_id = nullif(current_setting('app.current_company_id', true), '')::uuid);
+
+-- DEC-RH-54 (P-1): "os vínculos da própria pessoa", em todas as empresas, sem abrir o RLS de empresa.
+-- A policy abaixo só libera linhas quando app.current_person_id está ligado — e quem liga é SÓ a função
+-- my_memberships, que liga, lê e desliga na mesma chamada. Nenhum código Java escreve essa configuração (teste de
+-- salvaguarda). SECURITY DEFINER não resolveria: o app é dono das tabelas, sem BYPASSRLS, e o FORCE aplica o RLS
+-- ao dono também.
+create policy membership_own_person on membership
+    using (person_id = nullif(current_setting('app.current_person_id', true), '')::uuid);
+
+create function my_memberships(p_person_id uuid)
+    returns setof membership
+    language plpgsql
+    volatile
+as $$
+begin
+    perform set_config('app.current_person_id', p_person_id::text, true);
+    return query select m.* from membership m where m.person_id = p_person_id;
+    perform set_config('app.current_person_id', '', true);
+end;
+$$;
