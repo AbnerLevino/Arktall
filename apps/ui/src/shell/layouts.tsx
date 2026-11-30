@@ -8,6 +8,7 @@ import type { MeResponse } from '@/api/types';
 import { companyApps, platformApps, visibleNav, type AppDef } from './apps';
 import { AppRail } from './AppRail';
 import { AppSidebar } from './AppSidebar';
+import { QuickActions } from './QuickActions';
 import { lastCompany, rememberCompany, WorkspaceContext, type Workspace } from './workspace';
 
 function FullScreen({ children }: { children: ReactNode }) {
@@ -34,8 +35,13 @@ function Shell({ workspace, app }: { workspace: Workspace; app: AppDef | null })
         <AppRail activeAppId={app?.id ?? null} />
         {app && <AppSidebar app={app} />}
         <main className="min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-5xl px-8 py-8">
-            <Outlet />
+          {/* Conteúdo e pílula lado a lado: a pílula fica na linha do título da tela, à direita, e o conteúdo encolhe
+              antes de passar por baixo dela. pt-1 no conteúdo centraliza o título (linha de 32px) nos 40px da pílula. */}
+          <div className="flex items-start gap-6 pb-8 pl-8 pr-6 pt-4">
+            <div className="min-w-0 max-w-5xl flex-1 pt-1">
+              <Outlet />
+            </div>
+            <QuickActions className="ml-auto shrink-0" />
           </div>
         </main>
       </div>

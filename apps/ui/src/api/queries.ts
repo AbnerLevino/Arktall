@@ -18,10 +18,11 @@ export const useCompany = (companyId: string) =>
     queryFn: () => apiGet<CompanyResponse>(`/api/companies/${companyId}`),
   });
 
-export const useDepartments = (companyId: string) =>
+export const useDepartments = (companyId: string, enabled = true) =>
   useQuery({
     queryKey: ['departments', companyId],
     queryFn: () => apiGet<DepartmentResponse[]>(`/api/companies/${companyId}/departments`),
+    enabled,
   });
 
 export const useDepartmentManagers = (companyId: string) =>

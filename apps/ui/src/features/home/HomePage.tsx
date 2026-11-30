@@ -12,8 +12,6 @@ function greeting(date = new Date()) {
   return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
 }
 
-const today = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-
 export function HomePage() {
   const { me, company, role } = useCompanyWorkspace();
   const canSeePeople = role === 'HR' || role === 'ADMIN';
@@ -35,8 +33,7 @@ export function HomePage() {
 
   return (
     <div>
-      <p className="text-sm capitalize text-muted">{today.format(new Date())}</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+      <h1 className="text-2xl font-semibold tracking-tight">
         {greeting()}, {me.person.name.split(' ')[0]}
       </h1>
       <p className="mt-1 text-sm text-muted">Isto é o que precisa da sua atenção em {companyName(company)}.</p>

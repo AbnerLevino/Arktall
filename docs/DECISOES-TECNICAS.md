@@ -792,6 +792,39 @@ A pedido do fundador, a pasta local no Windows passou de `arktall-rh` para `Arkt
 quanto para só "Arktall". Revisa em parte o `DEC-RH-55`: o **repositório no GitHub** (`Arktall-RH`) e a pasta no
 Fedora (`~/Arktall-RH`) continuam com o nome antigo até o fundador renomear.
 
+### DEC-RH-63 — Pílula da casca e botão Exportar (v1: Excel) · `DECIDIDO` (2026-11-30), com um ponto `PROPOSTA`
+A casca ganhou uma **pílula** no canto superior direito de toda tela logada (`apps/ui/src/shell/QuickActions.tsx`), na
+linha do título da tela: hora e data, **Exportar**, **Configurações** e **perfil** (avatar). Cada botão abre um modal; o de
+exportar é menor (`size="sm"`), porque é só uma ação. Exportar só aparece dentro de uma empresa.
+- **v1:** exporta Pessoas e Departamentos da empresa atual em **Excel** (`.xlsx`, biblioteca `write-excel-file`, MIT,
+  carregada só ao exportar). Uma aba por conjunto, cabeçalho congelado, datas como data de verdade (dd/mm/aaaa).
+- **Arquitetura preparada para outros formatos:** os dados viram tabelas neutras (`features/export/table.ts`) e cada formato
+  é um item do registro `features/export/formats.ts` com uma função `build`. CSV e PDF já aparecem como "em breve". O
+  arquivo é salvo pela porta `Platform` (`saveFile`), então no Tauri vira o "salvar como" do sistema sem mudar as telas.
+- **`PROPOSTA` (LGPD):** a exportação só entrega o que o papel já pode ver na tela (colaborador comum exporta só
+  Departamentos, sem gestores nem contagem). Falta decidir se exportar dado pessoal exige papel específico e se fica
+  registrado em auditoria (quem exportou o quê, quando).
+
+### DEC-RH-64 — Evolução planejada do Exportar · `PLANEJADO` (2026-11-30; implementar depois)
+Pedido do fundador: guardar como evolução do botão Exportar, sem implementar agora. Cada item entra quando o módulo que
+gera aqueles dados existir; todos reaproveitam o registro de formatos do `DEC-RH-63`.
+1. **Pacotes para o contador** (admissão, desligamento, eventos do DP) em planilha e, mais tarde, no formato que os
+   sistemas contábeis importam. *Vantagem:* é o que faz o contador querer o Arktall, e ele pode virar canal de venda.
+   Liga com `DEC-RH-42`/`DEC-RH-44` e o Portal do contador (Fase 7).
+2. **Dados para análise** (colaboradores, equipe por departamento, rotatividade, histórico de movimentações) em CSV ou
+   Excel, ou conectando direto no Power BI. *Vantagem:* a empresa analisa do jeito dela. Respeita a regra de que BI nunca
+   lê o banco transacional (P-9).
+3. **Relatórios de auditoria** (quem tem acesso a quê, comprovantes de desligamento, histórico de concessões).
+   *Vantagem:* a software house apresenta isso aos próprios clientes e em certificações de segurança; vende sozinho.
+   Depende da Fase 2 (Acessos v1, passo 2.5).
+4. **Os dados de uma pessoa, a pedido dela** (direito do titular na LGPD, inclusive portabilidade). *Vantagem:* é
+   obrigação legal, e tê-la pronta transmite confiança.
+5. **Agenda em calendário (`.ics`):** férias, eventos e datas da empresa no Google Agenda ou no Outlook de cada pessoa.
+   *Vantagem:* "integrar nas bordas"; o Arktall aparece no dia a dia mesmo fora dele.
+6. **Exportação completa ao sair.** *Vantagem:* "os seus dados são seus, e você leva tudo quando quiser" diminui o medo de
+   adotar um sistema novo de uma empresa pequena.
+7. **Mais tarde: API e webhooks**, com os mesmos eventos da outbox (`DEC-RH-56`) saindo para outros sistemas.
+
 ### Pendências registradas em 2026-11-30 · `EM ABERTO`
 - **P-9** (prioridade média) — Rodada do modelo de dados de plataforma: núcleo completo, peças compartilhadas, mapa por
   módulo e regras de integração (FK só para o núcleo, módulos falam por evento, toda tabela com um módulo dono, BI fora do

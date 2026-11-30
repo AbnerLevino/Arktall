@@ -111,6 +111,9 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
 - **P-8:** rodada da Fase 2 sobre o `DEC-RH-58`.
 - **P-9 (média):** rodada do **modelo de dados de plataforma**: um banco só, núcleo completo, peças compartilhadas, mapa
   por módulo e regras de integração (detalhe no `CLAUDE.md`, seção 7). Vem antes de 0.5 e 0.8.
+- **Exportar (`DEC-RH-63`/`64`):** hoje exporta Pessoas e Departamentos em Excel pela pílula da casca; a evolução
+  planejada (pacotes para o contador, dados para análise/Power BI, auditoria de acessos, dados do titular pela LGPD,
+  agenda `.ics`, exportação completa ao sair, API/webhooks) está guardada no `DEC-RH-64` para implementar depois.
 - Também em aberto: **contraste dos botões** (branco sobre o primary dá 3,6:1, `DEC-RH-61`) e **atualizar o Spring Boot
   3.3.4**, cuja linha saiu do suporte gratuito (mexe no `pom.xml`).
 
