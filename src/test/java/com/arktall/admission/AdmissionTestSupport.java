@@ -135,6 +135,28 @@ abstract class AdmissionTestSupport extends PostgresTestBase {
         return (String) ids.get(0);
     }
 
+    static final String VALID_CPF = "52998224725";
+
+    static final String PERSONAL_FORM = """
+            {"fullName":"Beatriz Souza","birthDate":"1998-04-12","cpf":"529.982.247-25","postalCode":"01310-100",
+             "street":"Av. Paulista","number":"1000","district":"Bela Vista","city":"São Paulo","state":"sp",
+             "phone":"11999990000","maritalStatus":"SINGLE","motherName":"Maria Souza","pisNis":"12345678901"}
+            """;
+    static final String SENSITIVE_FORM = "{\"raceColor\":\"BROWN\",\"hasDisability\":false}";
+    static final String BANK_FORM = """
+            {"bankCode":"260","branch":"0001","accountNumber":"12345678-9","accountType":"CHECKING",
+             "pixKey":"bea@example.com"}
+            """;
+    static final String DEPENDENTS_FORM = "{\"noDependents\":true,\"dependents\":[]}";
+    static final String BENEFITS_FORM = "{\"transportVoucherOptIn\":true}";
+
+    /** Formulário de um item pelo código do catálogo. */
+    protected org.springframework.test.web.servlet.ResultActions saveForm(Org org, UUID admittee, UUID admissionId,
+                                                                          String code, String body) throws Exception {
+        return putAs(admittee, body, "/api/companies/{c}/my-admission/items/{i}/form", org.companyId(),
+                itemId(org, admissionId, code));
+    }
+
     protected record Org(UUID companyId, UUID hr, UUID manager, UUID otherManager, UUID member, UUID engineering,
                          UUID managerMembership) {
     }

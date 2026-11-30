@@ -36,11 +36,14 @@ public class AdmissionController {
     private final AdmissionService admissionService;
     private final AdmissionAccess access;
     private final AdmissionViews views;
+    private final AdmissionFormService formService;
 
-    public AdmissionController(AdmissionService admissionService, AdmissionAccess access, AdmissionViews views) {
+    public AdmissionController(AdmissionService admissionService, AdmissionAccess access, AdmissionViews views,
+                               AdmissionFormService formService) {
         this.admissionService = admissionService;
         this.access = access;
         this.views = views;
+        this.formService = formService;
     }
 
     @PostMapping
@@ -101,6 +104,22 @@ public class AdmissionController {
             @PathVariable UUID admissionId, @PathVariable UUID itemId, @Valid @RequestBody CommentRequest request) {
         admissionService.waiveItem(context, admissionId, itemId, request.text());
         return hrDetail(context, admissionId);
+    }
+
+    /** Ficha do admitido para o RH: CPF, conta e Pix mascarados, sem dados sensíveis. */
+    @GetMapping("/{admissionId}/record")
+    public ResponseEntity<RecordView> record(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId) {
+        return ResponseEntity.ok(formService.recordForHr(context, admissionId));
+    }
+
+    /** Ficha completa com dados sensíveis: toda leitura fica na auditoria (VIEW_SENSITIVE). */
+    @GetMapping("/{admissionId}/record/sensitive")
+    public ResponseEntity<RecordView> sensitive(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId) {
+        return ResponseEntity.ok(formService.sensitiveForHr(context, admissionId));
     }
 
     ResponseEntity<AdmissionViews.DetailResponse> hrDetail(CompanyContext context, UUID admissionId) {
