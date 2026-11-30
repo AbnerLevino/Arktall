@@ -42,9 +42,12 @@ public class AdmissionController {
     private final AdmissionViews views;
     private final AdmissionFormService formService;
     private final AdmissionFileService fileService;
+    private final AdmissionDocumentService documentService;
 
     public AdmissionController(AdmissionService admissionService, AdmissionAccess access, AdmissionViews views,
-                               AdmissionFormService formService, AdmissionFileService fileService) {
+                               AdmissionFormService formService, AdmissionFileService fileService,
+                               AdmissionDocumentService documentService) {
+        this.documentService = documentService;
         this.fileService = fileService;
         this.admissionService = admissionService;
         this.access = access;
@@ -112,6 +115,19 @@ public class AdmissionController {
         return hrDetail(context, admissionId);
     }
 
+    /**
+     * Gera os documentos da empresa a partir dos dados (contrato, termo de estágio, ficha de registro, termo de
+     * equipamento). Sem {@code itemIds}: todos os pendentes; com {@code itemIds}: regera só esses (correção).
+     */
+    @PostMapping("/{admissionId}/documents/generate")
+    public ResponseEntity<AdmissionViews.DetailResponse> generate(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId, @Valid @RequestBody(required = false) GenerateRequest request) {
+        GenerateRequest r = request == null ? new GenerateRequest(null, null) : request;
+        documentService.generate(context, admissionId, r.itemIds(), r.equipmentDescription());
+        return hrDetail(context, admissionId);
+    }
+
     /** Versão assinada de um documento gerado (contrato assinado fora), ligada ao gerado. */
     @PostMapping(value = "/{admissionId}/items/{itemId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AdmissionViews.DetailResponse> uploadSigned(
@@ -164,6 +180,9 @@ public class AdmissionController {
                     new ContractTerms(employmentType, jobTitle, salaryAmount, weeklyHours, contractValue, endDate),
                     departmentId, managerMembershipId, startDate, firstDayNotes);
         }
+    }
+
+    public record GenerateRequest(java.util.Set<UUID> itemIds, @Size(max = 1000) String equipmentDescription) {
     }
 
     public record CommentRequest(@NotBlank @Size(max = 1000) String text) {

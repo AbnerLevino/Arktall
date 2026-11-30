@@ -11,6 +11,8 @@ spring:
     open-in-view: false
   flyway:
     locations: classpath:db/migration
+    # Os modelos de documento (V21) usam ${...} do Thymeleaf; o projeto não usa placeholders do Flyway.
+    placeholder-replacement: false
   servlet:
     multipart:
       # DEC-RH-69 item 5: arquivos até 10 MB (a validação fina, pelos bytes, é do FileService).
