@@ -369,7 +369,11 @@ segmentos via pacotes de configuração.
 ## Antes de agir
 
 1. **Sempre leia este arquivo inteiro antes de qualquer ação.** Depois, leia `claudedoc.md` (passagem de contexto da última
-   sessão e ponto exato de retomada). Em conflito, vale a regra de precedência do topo deste arquivo.
+   sessão e ponto exato de retomada). Em conflito, vale a regra de precedência do topo deste arquivo. Para colocar outra IA
+   no contexto rapidamente, use `docs/PROMPT-CONTEXTO-IA.md`.
+1b. **Comando de retomada:** quando o fundador disser **"arktall"** (ou usar `/arktall`), leia este arquivo, o `claudedoc.md`
+   (§4) e o `docs/PROMPT-CONTEXTO-IA.md`, cumprimente, resuma em poucas linhas onde paramos e o que falta, e proponha o
+   próximo passo explicando o quê e o porquê — sem escrever código antes do ok.
 2. Antes de criar tabela, regra, endpoint ou módulo: confira `docs/DECISOES-TECNICAS.md` (vale mais que o v2 em caso de
    conflito) e `docs/modelo-de-dados-v2.md`. Se não houver decisão registrada, **pare e pergunte ao fundador** — nunca assuma.
 3. Itens **[R]** deste arquivo não viram código sem confirmação do fundador registrada em `docs/DECISOES-TECNICAS.md`.
@@ -418,7 +422,8 @@ segmentos via pacotes de configuração.
 ## Ao terminar cada passo
 
 19. Atualize o status do passo e da fase em "Plano de Execução em Fases" deste arquivo.
-20. Atualize o `claudedoc.md` com o que foi feito, decisões tomadas, pendências e o **ponto exato de retomada**.
+20. Atualize o `claudedoc.md` com o que foi feito, decisões tomadas, pendências e o **ponto exato de retomada**, e o
+    `docs/PROMPT-CONTEXTO-IA.md` (resumo pronto para enviar a outra IA: o que foi feito e o que falta).
 21. Registre no `docs/DECISOES-TECNICAS.md` as decisões tomadas durante o passo antes de seguir para o próximo.
 
 ## Onde paramos

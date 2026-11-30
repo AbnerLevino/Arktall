@@ -3,6 +3,7 @@
 > **Para o assistente que abrir uma sessão nova:** leia `CLAUDE.md` inteiro → **este arquivo inteiro** →
 > `docs/DECISOES-TECNICAS.md` (seção "Nova direção Arktall One — 2026-11-29", `DEC-RH-46`…`58`) →
 > `docs/CONTRATOS-E-PROCESSOS-DP.md` → `docs/MVP-1-DESENHO-TECNICO.md` (continua válido). Em conflito, o `CLAUDE.md` prevalece.
+> Resumo pronto para enviar a outra IA (o que foi feito e o que falta): `docs/PROMPT-CONTEXTO-IA.md`.
 >
 > **Ponto exato de retomada:** seção 4 ("Próximo passo").
 >
