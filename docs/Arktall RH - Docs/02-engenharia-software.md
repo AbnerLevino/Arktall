@@ -1,5 +1,10 @@
 # Arktall RH — Engenharia de Software
 
+> **Nota de 2026-11-29 — direção atualizada.** O produto passou a ser o **Arktall One** (sistema único com módulos; RH é o
+> primeiro). A engenharia descrita aqui continua válida e é a base do núcleo da plataforma. As regras técnicas novas (eventos
+> de domínio, nunca chamar API externa dentro da transação, tipo de contrato no vínculo, mensageria genérica) e o plano em
+> fases estão no `CLAUDE.md`, que prevalece em caso de conflito.
+
 > Documento de leitura humana (desenvolvedores novos no time, o próprio fundador revisitando depois de meses).
 > Explica como o sistema é construído e por quê. Não é o contexto operacional para IA — para isso, veja
 > `CLAUDE.md` (ponto de entrada, regras obrigatórias) e `docs/DECISOES-TECNICAS.md` (registro de decisão por

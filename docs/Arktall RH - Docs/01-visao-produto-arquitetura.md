@@ -1,5 +1,10 @@
 # Arktall RH — Visão de Produto e Arquitetura
 
+> **Nota de 2026-11-29 — direção atualizada.** Este documento descreve a visão do "Arktall RH" como produto de RH. Desde
+> 2026-11-29, o produto é o **Arktall One**: um sistema único com módulos (RH é o primeiro; depois Acessos, TI, Chamados
+> internos, Desk e outros), com público inicial em software houses. O conteúdo abaixo continua válido como visão do **módulo
+> de RH**; a visão geral, as decisões novas e o plano estão no `CLAUDE.md`, que prevalece em caso de conflito.
+
 Base conceitual: `Arktall RH — Visão (v1)`, de 18/11/2026. Esta versão amplia, atualiza contra o que já foi
 construído, e separa explicitamente **visão de longo prazo** de **estado atual real** — as duas coisas estavam
 misturadas no v1, e misturá-las é a forma mais fácil de alguém novo achar que o sistema já faz mais do que faz.

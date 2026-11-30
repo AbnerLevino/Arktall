@@ -1,71 +1,63 @@
-# Arktall RH — Contexto do projeto para assistentes de IA
+# CLAUDE.md — Arktall One
 
-> Arktall RH é um produto da **Arktall Software**, empresa do próprio fundador. Não tem relação com nenhum
-> empregador do fundador nem com outros projetos pessoais dele — não cite esse contexto aqui.
-> Este arquivo é o ponto de entrada para qualquer assistente de IA (ou pessoa) trabalhando neste repositório.
+> Arquivo de entrada para qualquer assistente de IA (ou pessoa) trabalhando neste repositório. Leia inteiro antes de agir.
+> Arktall One é o produto da **Arktall**, empresa do próprio fundador. Não tem relação com nenhum empregador do fundador nem
+> com outros projetos pessoais dele — **não cite esse contexto aqui nem em nenhum arquivo do repositório**.
+> Legenda de status das decisões: **[F]** decidido pelo fundador · **[R]** recomendação do assistente, aguardando confirmação
+> do fundador (não vira código sem confirmação registrada) · **[E]** decisão existente no repositório, mantida.
+> **Precedência:** em caso de conflito, este `CLAUDE.md` prevalece sobre `claudedoc.md` e sobre os documentos em `docs/`
+> escritos antes de 2026-11-29 (eles descrevem a direção antiga "Arktall RH"). `docs/DECISOES-TECNICAS.md` continua sendo o
+> registro oficial de cada decisão individual.
 
-## 0. Como começar
+---
 
-0. **Se existir `claudedoc.md` na raiz do repositório, leia-o logo depois deste arquivo.** É a passagem de
-   contexto da última sessão de trabalho (análises, respostas do fundador, pendências, plano e ponto exato de
-   retomada). Ele diz o que perguntar primeiro e qual passo vem a seguir. Dossiês de etapas adiadas ficam em
-   `docs/` (ex.: `docs/ETAPA-2-PLANOS-E-ASSINATURAS.md`).
-   **O plano de ação do MVP (o que fazer, como, por quê, onde paramos) está na seção 7 deste arquivo.**
-1. Leia `docs/modelo-de-dados-v2.md` — o modelo de dados original (entidades, decisões `DM-xx`, regras `RI-xx`/
-   `RA-xx`, pendências `DA-xx`).
-2. Leia `docs/DECISOES-TECNICAS.md` — toda decisão fechada depois do v2. **Em caso de conflito, este arquivo
-   vale mais que o v2** — ele existe justamente para corrigir e estender o que o v2 deixou em aberto.
-3. Leia este arquivo até o fim antes de tocar em código.
-4. Antes de criar uma tabela, regra ou endpoint novo: confira se já existe decisão registrada num dos dois
-   documentos acima. Se não existir, **pare e pergunte ao fundador** — não assuma.
+# Visão Geral e Nova Direção
 
-## 1. Por que este arquivo existe
+## Objetivo central
 
-A primeira rodada de decisões do projeto foi tomada num chat, numa máquina que o fundador não tem mais acesso —
-quase se perdeu. A regra de ouro deste projeto, a partir de 2026-11-19, é: **uma decisão só existe se estiver
-escrita**. Nunca em chat sem registro, nunca só na cabeça de quem codou.
+Arktall One é **um sistema único para a empresa inteira**: as pessoas no centro, e todos os módulos (RH, acessos, TI, chamados
+internos, Desk, projetos, BI) compartilhando os mesmos dados, a mesma identidade, as mesmas permissões e a mesma área de
+trabalho. A tese que o fundador quer pregar: **tudo compõe um só sistema; a empresa usa só o Arktall One**. Não é integração
+"colada" entre ferramentas separadas — é um núcleo comum com módulos por cima.
 
-- Toda decisão de arquitetura ou regra de negócio nova — mesmo pequena — é registrada em
-  `docs/DECISOES-TECNICAS.md` no momento em que é tomada, com o código correspondente (`DM`/`RI`/`RA`/`DA` do
-  v2, ou um novo código ali descrito) e o porquê.
-- Nenhuma regra marcada "Proposta" no v2 vira "adotada" sem esse registro explícito.
-- Ao final de cada etapa (seção 6), as decisões tomadas durante ela entram no doc antes de seguir pra próxima.
+- **Público inicial:** software houses e empresas que desenvolvem software (faixa de referência: 15 a 100 pessoas), servindo
+  **todos os setores dessas empresas** (dev, comercial, financeiro, suporte, administrativo) — não só os devs. Outros
+  segmentos depois, via pacotes de configuração por segmento (não via código específico).
+- **Princípio de crescimento:** começar pequeno e com a cabeça no chão, com liberdade para pensar o futuro. Cada módulo novo só
+  começa quando o anterior estiver usável (e, a partir da fase comercial, com cliente usando).
+- **Diferencial central:** a pessoa é o gatilho. Admitir, realocar e desligar alguém dispara automaticamente o que cada módulo
+  precisa fazer (acessos, equipamentos, tarefas, comunicação), com histórico e auditoria.
 
-## 2. Visão do produto
+## O que mudou em relação ao estado atual do repositório
 
-Arktall RH — plataforma SaaS de RH com a ambição de unificar os sistemas de RH da empresa cliente: núcleo de
-identidade e empresa, recrutamento, admissão como ponte (seção 8 do modelo v2), mensageria contextual e, depois,
-entitlement por plano de assinatura versionado (`DEC-RH-02`…`DEC-RH-23`, adiado por `DEC-RH-24`).
-**Foco atual: MVP usável** (`DEC-RH-25`) — recrutamento + admissão + mensageria simples, em app desktop
-(`DEC-RH-26`). Admissão no MVP é para demonstração; dado real só depois de `DA-07`/`DA-08` e orientação jurídica.
-Cobrança e gateway de pagamento ficam fora do sistema por decisão de produto; toda operação comercial é manual,
-feita por `platform_admin`.
+| Antes (repo até 2026-11-22) | Agora |
+|---|---|
+| Produto "Arktall RH", plataforma SaaS de RH | Produto **Arktall One**, sistema único com módulos; RH é o primeiro módulo |
+| Empresa "Arktall Software" | Empresa **Arktall** |
+| Público: pequenas e médias empresas em geral | Público inicial: **software houses e empresas de desenvolvimento**, com todos os seus setores |
+| Vínculo só `CANDIDATE`/`EMPLOYEE`, desligamento com motivos de CLT | Precisa tratar **CLT, PJ, estágio, temporário e aprendiz**, com data de fim de contrato |
+| Nenhum evento de domínio | Admissão, realocação, troca de papel e desligamento passam a **publicar eventos** consumidos pelos módulos |
+| Sem conceito de acessos externos | Módulo **Acessos**: o Arktall é a fonte da verdade sobre os acessos da empresa |
+| Mensageria planejada como "conversa da candidatura" | Mensageria como **motor de conversas genérico** (base do chat interno e do Desk) |
+| Etapa 2 (planos/features) adiada como cobrança | Etapa 2 vira também o **licenciamento de módulos** (`@RequireFeature` = módulo contratado) |
 
-## 3. Stack e convenções
+**Continua valendo integralmente:** toda a Etapa 1 (agora entendida como **núcleo da plataforma**, não "o RH"), todo o plano
+do MVP-1 (`docs/MVP-1-DESENHO-TECNICO.md`), o MVP-2/3/4, o Portal do contador e todas as decisões `DEC-RH-01`…`DEC-RH-45` em
+`docs/DECISOES-TECNICAS.md`, salvo onde este arquivo disser explicitamente o contrário.
 
-- Java 21, Spring Boot 3.3.4, PostgreSQL 16, Flyway, Spring Security Crypto (BCrypt) para senha, JJWT para
-  access token.
-- Interface: **Tauri 2 + React + TypeScript** (shadcn/ui + Tailwind) — app desktop para a empresa, web para o
-  candidato (e para empresa com PC fraco), mesmas telas, mesma API (`DEC-RH-26`…`28`). Regras para funcionar em
-  Fedora e Windows e trocar por Electron sem retrabalho: `docs/MVP-1-DESENHO-TECNICO.md` (seções 2–4).
-- Monólito modular (`DM-01`), sem microsserviços.
-- Código, nomes de tabela e de coluna em inglês — convenção já em uso em todo o código existente, nunca
-  formalizada como decisão separada; se quiser travar isso formalmente, registrar em
-  `docs/DECISOES-TECNICAS.md`.
-- UUID como chave primária (`DM-08`); `TIMESTAMPTZ` para instantes, `DATE` para datas civis (`DM-09`); enum
-  como `VARCHAR` + `CHECK` (`DM-07`).
-- FKs compostas `(id, company_id)` entre tabelas de negócio (`DM-05`) — toda tabela nova de negócio carrega
-  `company_id` e segue esse padrão.
+**Fora do escopo desta versão do arquivo:** documentação de arquitetura, de segurança e de modelagem de dados da nova direção
+— será feita numa etapa separada. Até lá, o modelo de dados vigente é o de `docs/modelo-de-dados-v2.md` +
+`docs/DECISOES-TECNICAS.md`.
 
-## 4. Organização dos módulos (pacotes)
+## Organização atual dos módulos (pacotes)
 
 ```
-com.arktall.rh
-  identity/      pessoa, sessão/refresh token, autenticação (existe)
-  platform/      platform_admin — administração das empresas clientes (Etapa 1)
-  company/       company, department, department_manager (Etapa 1)
-  membership/    membership, membership_assignment (Etapa 1)
-  shared/        exceções, CompanyContext / autorização por recurso, CORS
+com.arktall.rh            (rename para com.arktall proposto na Fase 0 — ver P-4)
+  identity/      pessoa, sessão/refresh token, autenticação
+  platform/      platform_admin — administração das empresas clientes
+  company/       company, department, department_manager
+  membership/    membership, membership_assignment
+  shared/        exceções, CompanyContext, autorização por recurso, RLS, CORS
   demo/          dados de demonstração (só com o perfil Spring `demo`; nunca em produção)
 
 apps/            (MVP-1, ainda não criado)
@@ -74,131 +66,335 @@ apps/            (MVP-1, ainda não criado)
   web/           mesma ui/ publicada como site
 ```
 
-Regras: controller sem lógica de negócio nem acesso direto a repository; um módulo não acessa o interior de
-outro módulo; sem dependência circular.
+---
 
-## 5. Mecanismos centrais já decididos
+# Decisões Tomadas
 
-- **Sessão sem empresa**: o access token carrega só `personId`. Não existe passo de "selecionar empresa" no
-  login. Toda ação que acontece "dentro" de uma empresa leva `companyId` na própria URL do recurso, e é
-  autorizada por requisição (`CompanyContext`, ver `docs/DECISOES-TECNICAS.md`) — nunca por um contexto
-  guardado em sessão.
-- **RLS como defesa em profundidade**: Row Level Security no Postgres isola dado de uma empresa do de outra,
-  como camada extra atrás do filtro explícito por `company_id` que o código já faz. RLS nunca decide quem pode
-  fazer o quê dentro da mesma empresa — isso é sempre regra de aplicação (`RA-xx`).
-- **Três checagens independentes por requisição** (`DEC-RH-09`): (1) empresa existe e `company.status = ACTIVE`;
-  (2) vínculo e papel do usuário (`@RequireRole`); (3) direito da empresa à funcionalidade (`@RequireFeature`,
-  `FeatureAccessService` — Etapa 2, adiada: no MVP a terceira checagem não existe e toda empresa `ACTIVE` usa tudo). Acesso a uma feature = features de base ∪ plano vigente ∪ concessões válidas.
-- **Estado comercial é derivado, nunca guardado na empresa** (`DEC-RH-03`): `company.status` é só operacional
-  (`ACTIVE`/`SUSPENDED`/`CLOSED`); "tem assinatura vigente?" se responde pelas vigências de `subscription`.
-- **Histórico só de acréscimo**: vigência fecha, nunca é reescrita; composição de plano publicada é imutável
-  (`plan_version`); concessões e status guardam autor e motivo.
-- **Testes de regra específica do Postgres** (índice parcial, `EXCLUDE USING gist`, índice funcional) precisam
-  rodar contra um Postgres real via Testcontainers — H2 não reproduz esse comportamento fielmente.
+## 1. Produto, nome e posicionamento
 
-## 6. Plano de etapas
+1. **[F]** Um sistema só. RH, Acessos, TI, Chamados internos, Desk e demais são **módulos (apps) dentro do Arktall One**, sem
+   sub-marcas próprias ("Arktall Pessoas", "Arktall Desk" etc. não são produtos).
+2. **[F]** Nome do produto: **Arktall One**. Nome da empresa: **Arktall** (o "Software" de "Arktall Software" era provisório e
+   sai). **[R]** Registrado como alternativa: produto chamado só "Arktall" (empresa = produto), com "One" como nome do plano
+   completo — "One" é pouco distintivo (outros produtos usam). Pendente de confirmação final do fundador (P-3); até lá, usar
+   **Arktall One**.
+3. **[R]** Antes de divulgar: garantir domínios (`.com.br`, `.com`), perfis em redes sociais (incluindo variações de grafia
+   como "Arctall"/"Arktal") e registro no INPI nas classes de software e serviços de tecnologia. Definir uma pronúncia única.
+4. **[F]** Posicionamento: o sistema operacional da empresa — painel e área de trabalho onde as pessoas trabalham todo dia,
+   com atendimento, RH, devs e organização de projetos no mesmo lugar.
+5. **[F]** Foco do momento: software houses e empresas que denominam o desenvolvimento de software. O sistema tem que deixar
+   claro que **supre todos os setores** da empresa, não só o desenvolvimento.
 
-Reordenado em 2026-11-21 (`DEC-RH-24`/`25`/`26`): foco num MVP usável. As etapas do MVP levam o prefixo `MVP-`;
-os números antigos ficam entre parênteses porque decisões já registradas os citam.
+## 2. Módulos e ordem macro
 
-| Etapa | Conteúdo | Status |
-| --- | --- | --- |
-| 0 | Ambiente (Maven/Docker) + correção da RI-05 | RI-05 corrigida; testes rodam local (podman); CI/deploy pendente |
-| 1 | `company`, `platform_admin`, `department`, `membership`, `membership_assignment`, `department_manager`, `CompanyContext`, RLS | Concluída (`2191f6c`, `4502fc0`; ajustes do Passo 1 da Etapa 2 em `7afdf1e`) |
-| MVP-1 | App desktop (Tauri) + Painel Arktall + ativação por código + convite de equipe + Primeiros passos + telas da base (`DEC-RH-27`…`35`) | **Em andamento** — desenho técnico em `docs/MVP-1-DESENHO-TECNICO.md`; rodada feita em 2026-11-22 (`DEC-RH-36`…`42`) |
-| MVP-2 | Mensageria simples (antiga Etapa 3) — antes do recrutamento, porque `application` cria conversa contextual na mesma transação | Não iniciada |
-| MVP-3 | Recrutamento (`job_opening`, `application`) (antiga Etapa 4) | Não iniciada |
-| MVP-4 | Admissão (seção 8 do v2) (antiga Etapa 5) — para demonstração; dado real só depois de `DA-07`/`DA-08` e orientação jurídica | Não iniciada |
-| Contador | Portal do contador: o escritório contábil como ator próprio, vendo as empresas clientes (`DEC-RH-42`, pesquisa em `docs/PESQUISA-FUTURO-CONTABIL.md`) | Logo depois do MVP pronto, **antes da Etapa 2** (`DEC-RH-44`) |
-| 2 | Planos, assinaturas e controle de acesso por funcionalidade (`DEC-RH-02`…`23`) | **Adiada** (`DEC-RH-24`). Passos 0–1 feitos; dossiê em `docs/ETAPA-2-PLANOS-E-ASSINATURAS.md` |
-| Web | Versão web do mesmo app (mesmas telas) | Depois do MVP |
+6. **[F]** Ordem macro: **RH (com todas as funcionalidades de RH + DP gradual) → Acessos + TI + Chamados internos → Desk →
+   demais módulos**. Todos se compõem num só sistema.
+7. **[F]** RH continua com os dois lados decididos pelo fundador em 2026-11-18 (ainda não registrado como `DEC` — registrar na
+   Fase 0.1): recrutamento/RH estratégico e DP burocrático. A visão de longo prazo do RH permanece: documentos gerados a partir
+   dos dados (admissão, rescisão com cálculo, férias, ponto, atestados validados digitalmente), desligamento completo com
+   assinatura digital, ponto pelo celular com biometria, promoção com confirmação humana após ver o desempenho. **O contador é
+   ator do sistema, mas o Arktall não vira sistema de contabilidade** (`DEC-RH-42`, `DEC-RH-44`).
+8. **[F]** **Acessos** é o diferencial do RH para software houses, não o produto inteiro. A jornada é do **colaborador** (todo
+   cargo), e o dev é o caso mais forte para o marketing.
+9. **[F]** **Chamados internos** (solicitações de funcionários: TI, e depois férias, compras etc.) são área própria, separada do
+   Desk.
+10. **[F]** **Desk** = central de suporte e atendimento a **clientes da empresa** (ex.: clientes de uma software house com
+    problemas): conversar e **ligar de dentro do sistema**, com tudo integrado (mensagens, áudios, imagens, vídeos, quem é o
+    cliente, de onde, histórico). **Nada de canal externo** (não é integração com WhatsApp). **[R]** WhatsApp oficial pode virar
+    adaptador opcional no futuro, se clientes pedirem; o motor de conversas já deve permitir isso.
+11. **[R]** Desk embutido no produto do cliente da software house (widget/SDK), para o chamado nascer com contexto técnico
+    (usuário, empresa cliente, versão, tela, logs com permissão, print/gravação). Chamada de voz/vídeo e compartilhamento de
+    tela via WebRTC (exige TURN; gravação exige aviso e consentimento — LGPD). Acesso remoto com controle da máquina: muito
+    depois.
+12. **[F]** **Área de trabalho (painel)**: lugar onde a pessoa abre os apps do Arktall One (RH, TI, Desk…). Conecta
+    **informações e ações** da empresa — não é lista de links nem conteúdo estático (crítica ao modelo SharePoint: construtor de
+    sites que alguém precisa manter, conteúdo digitado à mão, portal de saída, igual para todos, só leitura).
+    **[R]** Detalhes propostos: abre na tela "Hoje" (caixa de ações unificada: o que precisa de mim); cards com ação dentro;
+    informação viva vinda do núcleo; visão por papel; busca única e barra de comando (Ctrl+K); painel de contexto compartilhado
+    entre apps; apps aparecem por permissão e plano contratado; abas + tela dividida primeiro, janelas livres só no desktop
+    depois. O "Início" com "o que precisa da sua atenção" do `DEC-RH-35` é o embrião disso.
+13. **[F]** **Lousa**: espaço de pensamento (não parte obrigatória do processo) para desenhar uma funcionalidade, guardar e
+    transformar o pensamento em documento e fluxo do sistema, linkando ao repositório. Futuro. **[R]** Não construir canvas do
+    zero (usar Excalidraw, licença MIT); o valor está na ponte desenho → documento → tarefas → repositório.
+14. **[F]** **Projetos/organização do desenvolvimento** (documentos, tarefas, fluxos, planejamento da software house, tudo
+    conectado): futuro, depois do Desk. **[R]** História de venda: "do chamado ao deploy" (chamado no Desk → tarefa → issue/PR →
+    deploy → resposta ao cliente na mesma conversa).
+15. **[F]** **BI**: futuro, como camada que lê os dados de toda a estrutura da empresa. Ler o financeiro (sem ser contabilidade)
+    e permitir análise e decisão. **[R]** Confiança em degraus (começa com dados dos próprios módulos; financeiro via integração
+    com ERP/contador depois); camada semântica de métricas; nunca rodar análise no banco transacional; decisão sempre humana.
 
-Cada etapa passa por uma rodada curta de decisão **antes** de ser codada (igual foi feito para a Etapa 1),
-registrada em `docs/DECISOES-TECNICAS.md` — não se tenta fechar o detalhe de todas as etapas futuras de uma vez
-só, por escolha explícita do fundador (2026-11-19).
+## 3. Acessos — conceito
 
-## 7. Plano de ação do MVP — o que fazer, como e por quê
+16. **[F]** **Os acessos são da Arktall**: o Arktall One é a fonte da verdade sobre quem tem acesso a quê, desde quando, por quê
+    e quem aprovou. A qualidade está em cobrir **os acessos gerais dos sistemas da empresa**, não só os internos.
+17. **[F/R]** Duas camadas:
+    - **Camada 1 — acessos dentro do Arktall One:** permissões por papel (hoje `MembershipRole` + `@RequireRole`), evoluindo
+      para departamento e projeto. 100% próprio, custo zero.
+    - **Camada 2 — acessos aos sistemas externos da empresa:** catálogo, pacotes, concessões e histórico guardados no Arktall;
+      execução em três modos: **(a) manual guiado** (tarefa com responsável, prazo e evidência — vale para qualquer sistema,
+      inclusive VPN de cliente e servidor legado); **(b) automático via API**, usando a conta que o cliente já paga (GitHub,
+      Google Workspace, Microsoft 365); **(c) futuro: login pelo Arktall** (SSO/SCIM), quando o acesso passa a ser literalmente
+      do Arktall.
+18. **[R]** Diferenciais da jornada com acessos: pacote de acessos por cargo/projeto; **realocação interna** remove o acesso
+    antigo e concede o novo (evita acúmulo de privilégios); desligamento com plano ordenado (encerrar sessões, suspender e-mail
+    sem excluir, remover do GitHub/nuvem, transferir arquivos ao gestor, resposta automática, devolução de equipamento com
+    termo, **lista de segredos compartilhados que a pessoa conhecia para rotação**); **comprovante de desligamento** datado para
+    a software house apresentar aos clientes dela; PJ e temporários com acesso que **expira com o contrato**; detecção de
+    desvio (acesso criado fora do Arktall); revisão periódica de acessos pelo gestor; dev pronto no primeiro dia.
+19. **[R]** Funcionalidade derivada: alerta de **licença ociosa** (removido do GitHub não reduz licenças pagas
+    automaticamente — avisar o cliente).
 
-> Escrito em 2026-11-22, a pedido do fundador, para que nada seja feito no escuro. **Atualize a linha "Onde
-> paramos" e o status de cada passo ao final de todo passo**, junto com o `claudedoc.md`.
+## 4. Custos e terceiros
 
-### 7.1 Onde paramos
+20. **[F]** **Nenhum custo com sistemas de terceiros agora.** O Arktall precisa se manter por ele mesmo. Qualquer serviço pago
+    novo só com aprovação explícita do fundador.
+21. Verificado em 2026-11-29: gestão de membros do GitHub funciona com GitHub App (gratuito); Google Admin SDK via
+    domain-wide delegation (o super admin do cliente registra o client ID e os escopos; escopos sensíveis podem exigir
+    verificação do app pelo Google, que é revisão e não cobrança; avaliação paga CASA é para escopos restritos — **confirmar na
+    implementação**); Microsoft Graph: APIs padrão (gestão de usuários) sem custo adicional; as tarifadas são de
+    exportação/importação em massa. Custos reais agora: hospedagem do próprio Arktall e tempo de desenvolvimento.
+22. **[R → aceito sem objeção]** **Não hospedar e-mail próprio** (entregabilidade, SPF/DKIM/DMARC, reputação, armazenamento,
+    ninguém migra e-mail). O Arktall **orquestra** o e-mail do cliente (criar, agrupar, suspender, transferir) e usa provedor
+    transacional só para notificações do próprio sistema quando houver orçamento aprovado.
+23. **[F]** Ambiente corporativo desde já (área de trabalho, mensageria interna, identidade da pessoa no Arktall). **[R]** Login
+    corporativo com Google/Microsoft primeiro; Arktall como provedor de identidade (SSO/SCIM, ex.: Keycloak ou Spring
+    Authorization Server, ambos gratuitos) só quando houver dinheiro para auditoria de segurança.
+24. **[R]** Quando houver dinheiro: SSO/SCIM próprio; mais conectores (Slack, Jira, Figma, AWS, Azure, ferramentas
+    brasileiras); pentest anual e depois ISO 27001/SOC 2; cofre de segredos gerenciado com rotação; agente nos equipamentos com
+    certificado de assinatura de código; equipe de suporte/plantão.
 
-- **Etapa atual:** MVP-1, **passo 1 concluído** (falta só o `GET /api/me`, que espera a decisão **P-1** abaixo).
-- **Próximo passo:** decidir P-1 → passo 1b (`GET /api/me`) → passo 2.
-- **Decisões em aberto:**
-  - **P-1 — RLS × `GET /api/me`.** A tela inicial precisa saber em quais empresas a pessoa trabalha, mas o RLS da
-    tabela `membership` só deixa ver uma empresa por vez. Recomendação: uma segunda regra de RLS, "cada pessoa vê
-    os próprios vínculos". Alternativa: uma função do banco só para isso (padrão do `DEC-RH-17`).
-- **Testes:** `systemctl --user start podman.socket` e depois `mvn verify` (71 testes verdes em 2026-11-22).
+## 5. Regras técnicas novas (da nova direção)
 
-### 7.2 Regras de trabalho (valem para todos os passos)
+25. **[R]** Núcleo separado dos módulos: organização (empresa, pessoas CLT/PJ, departamentos, cargos, alocação), identidade e
+    permissões, workflow de solicitações, eventos de domínio com outbox, documentos e assinatura, motor de conversas, manifesto
+    de apps e contrato de cards. **O RH usa a pessoa; não é dono dela.**
+26. **[R]** Eventos de domínio publicados nas operações que já existem em `MembershipService`: `hireEmployee`,
+    `hireCandidate`, `transfer`, `changeRole`, `terminate` → `PessoaAdmitida`, `PessoaRealocada`, `PapelAlterado`,
+    `PessoaDesligada` (nomes finais em inglês no código, seguindo a convenção). Começar com
+    `@TransactionalEventListener(AFTER_COMMIT)`; migrar para **tabela de outbox** antes do primeiro conector real.
+27. **[R] Regra de segurança fixa:** **nunca chamar API externa dentro da transação do banco.** Provisionamento é tarefa
+    assíncrona, idempotente, com retry e máquina de estados (pendente → executando → concluída/falhou). Reconciliação compara
+    o estado esperado com o real.
+28. **[R]** Conectores atrás de uma interface comum (`provisionar`, `revogar`, `listarEstadoReal`); tokens criptografados,
+    permissão mínima por conector, auditoria de tudo. O Arktall guarda tokens com poder de administrador — **segurança é
+    existencial**.
+29. **[R]** Tipo de contrato no vínculo (`employment_type`: CLT, PJ, estágio, temporário, aprendiz) + data de fim de contrato
+    para PJ/temporário.
+30. **[R]** Alocação em projeto/cliente separada de departamento (acessos dependem do projeto). Pode entrar na segunda versão
+    do módulo de Acessos, mas o desenho deve prever.
+31. **[R]** Mensageria modelada genericamente: conversa, participante (interno ou externo), mensagem, anexo, canal (interno,
+    webchat, e futuramente outros). Candidato e cliente do Desk são participantes externos no mesmo modelo.
+32. **[R]** Diferenças entre segmentos tratadas por **configuração** (regras como dado, campos e fluxos personalizáveis, pacotes
+    por segmento), nunca por `if` de segmento no código.
+33. **[R]** Renomear agora, antes do deploy zero e enquanto é barato: pacote `com.arktall.rh` → `com.arktall` (módulos como
+    pacotes de primeiro nível), classe principal, artefato Maven, banco `arktall_rh` → `arktall` e repositório. **Confirmar na
+    Fase 0 (P-4).**
 
-1. **Antes de cada etapa, uma rodada curta de decisão** com o fundador, registrada em `docs/DECISOES-TECNICAS.md`.
-   Pergunta nova que aparecer no meio do passo: para, pergunta e registra. Nunca assumir.
-2. **Cada passo = um commit**, com mensagem que descreve a alteração de cada arquivo. Testes verdes antes de
-   commitar. Envio ao GitHub (`AbnerLevino/Arktall-RH`, privado) só com o ok do fundador.
-3. **MVP enxuto, mas completo e caprichado** (`DEC-RH-36`): o que entra, entra inteiro (regras, validações, visual).
-4. **Fim de passo:** atualizar 7.1, o status na tabela 7.3 e o `claudedoc.md`.
+## 6. Decisões existentes mantidas (resumo técnico do repositório) **[E]**
 
-### 7.3 Sequência
+34. Stack: Java 21, Spring Boot 3.3.4, PostgreSQL 16, Flyway, Spring Security Crypto (BCrypt), JJWT. Interface: **Tauri 2 +
+    React + TypeScript** (shadcn/ui + Tailwind, fonte Inter, lucide, React Router, TanStack Query, React Hook Form + Zod) —
+    desktop para a empresa, web para candidato e PC fraco, mesmas telas, mesma API (`DEC-RH-26`…`28`). Trocável por Electron
+    sem retrabalho via porta `Platform` (`docs/MVP-1-DESENHO-TECNICO.md` §2–4). Nenhum `import '@tauri-apps/...'` fora de
+    `apps/desktop/`; nenhuma regra de negócio em Rust; app fala com backend só por HTTP.
+35. Monólito modular (`DM-01`), sem microsserviços. Controller sem lógica de negócio nem acesso direto a repository; um módulo
+    não acessa o interior de outro; sem dependência circular.
+36. Código, tabelas e colunas em inglês. UUID como PK (`DM-08`); `TIMESTAMPTZ` para instantes, `DATE` para datas civis
+    (`DM-09`); enum como `VARCHAR` + `CHECK` (`DM-07`); FKs compostas `(id, company_id)` entre tabelas de negócio (`DM-05`) —
+    toda tabela nova de negócio carrega `company_id`.
+37. Sessão sem empresa: access token carrega só `personId`; ação dentro de empresa leva `companyId` na URL e é autorizada por
+    requisição (`CompanyContext`).
+38. RLS como defesa em profundidade atrás do filtro explícito por `company_id` (`CompanyRlsFilter` abre transação para rotas
+    `/api/companies/{id}/...` e aplica `set_config('app.current_company_id', ..., true)`). RLS nunca decide permissão dentro da
+    mesma empresa.
+39. Três checagens independentes por requisição (`DEC-RH-09`): empresa `ACTIVE`; vínculo e papel (`@RequireRole`); direito à
+    funcionalidade (`@RequireFeature` — Etapa 2, adiada; no MVP toda empresa `ACTIVE` usa tudo).
+40. Estado comercial derivado, nunca guardado na empresa (`DEC-RH-03`); `company.status` só operacional
+    (`ACTIVE`/`SUSPENDED`/`CLOSED`, `CLOSED` definitivo).
+41. Histórico só de acréscimo: vigência fecha, nunca é reescrita; status e concessões guardam autor e motivo.
+42. Regras específicas do Postgres testadas contra Postgres real (Testcontainers), nunca H2.
+43. Cobrança e gateway fora do sistema; operação comercial manual pelo `platform_admin`.
+44. MVP enxuto, mas completo e caprichado (`DEC-RH-36`). MVP pronto = a história do vídeo funciona de ponta a ponta
+    (`DEC-RH-34`). Admissão com dado real só depois de `DA-07`/`DA-08` e orientação jurídica.
+45. Migrations editáveis até o deploy zero (`DEC-RH-22`); depois, imutáveis.
 
-**Por que esta ordem:** primeiro a base onde tudo se apoia (empresa, conta, equipe), depois as conversas (porque
-a candidatura já nasce com uma conversa), depois o recrutamento, depois a admissão (que recebe quem foi
-contratado). O Portal do contador vem depois do MVP porque precisa da admissão funcionando. Planos e assinaturas
-só fazem sentido com o sistema quase completo e indo para o ar (`DEC-RH-44`).
+## 7. Pendências abertas
 
-#### MVP-1 — Base + app desktop (`DEC-RH-27`…`45`; como fazer: `docs/MVP-1-DESENHO-TECNICO.md`)
+- **P-1** — RLS × `GET /api/me`: a tela inicial precisa listar as empresas da pessoa, mas o RLS de `membership` só deixa ver
+  uma empresa por vez. **[R]** Segunda policy "cada pessoa vê os próprios vínculos" (preferida) ou função `SECURITY DEFINER`.
+- **P-2** — Ordem das fases 2, 3 e 4: Acessos v1 logo depois da base (recomendação: pequeno, custo zero, usa código existente,
+  vendável cedo) **ou** mensageria → recrutamento → admissão primeiro (mantém a história da vaga). A motivação do fundador
+  pesa na decisão.
+- **P-3** — Nome final do produto: "Arktall One" (atual) ou só "Arktall".
+- **P-4** — Rename de pacote, banco e repositório (decisão 33).
+- **P-5** — Validação: conversar com 3–4 software houses sobre como fazem hoje entrada e saída de pessoas e o que mais dói
+  (pessoas, suporte ou desenvolvimento). O resultado pode reordenar as fases a partir da Fase 2.
 
-**Pronto quando:** a Arktall cadastra a empresa e gera o código → o cliente ativa e vira `ADMIN` → segue os
-Primeiros passos → convida o RH → o RH entra e monta departamentos e equipe. Tudo no app desktop (Fedora e
-Windows) e na web.
+---
 
-| Passo | O quê | Como | Por quê | Status |
-|---|---|---|---|---|
-| 1 | Leituras para as telas + CORS + dados de demonstração | `GET /api/companies?q=` (busca do Painel por nome/CNPJ, `DEC-RH-43`); `GET /api/companies/{id}/memberships` (lista de pessoas com e-mail); CORS para as origens do Tauri e da web; perfil `demo` | As telas precisam ler antes de escrever; o CORS é o que deixa o app desktop falar com a API | **Feito** (falta só o 1b) |
-| 1b | `GET /api/me` | Quem sou, se sou `platform_admin`, minhas empresas e papel em cada | Decide para onde a pessoa vai depois do login | Espera **P-1** |
-| 2 | Cadastro completo da empresa + ativação | V3 com todos os campos (`DEC-RH-41`); CNPJ normalizado, alfanumérico, com raiz (`DEC-RH-45`); `company.activated_at`; `PUT /api/companies/{id}`; tabela `company_activation_code`; resgate = raiz do CNPJ + código de 5 caracteres, 7 dias, limite de tentativas (`DEC-RH-37`) | Sem empresa ativada, ninguém entra no sistema | A fazer |
-| 3 | Convite de equipe + Primeiros passos | Tabela `company_invite` (código + e-mail do convidado); `ADMIN`/`HR` convidam, só `ADMIN` convida `ADMIN` (`DEC-RH-38`); aceite cria o vínculo ou converte o candidato; progresso dos Primeiros passos calculado do que já existe | É como a equipe entra, já que não mandamos e-mail | A fazer |
-| 3b | Acesso de suporte + "lembrar de mim" | Tabela `support_access_grant`: o `ADMIN` concede com prazo e revoga quando quiser, e cada ação da Arktall fica registrada (`DEC-RH-40`); sessão com `rememberMe`: 30 dias ou 12 h (`DEC-RH-39`) | A Arktall só mexe na equipe com a permissão do cliente | A fazer |
-| 4 | Base das telas | `apps/` com npm workspaces; `apps/ui` em React + TypeScript + Vite + shadcn/ui + Tailwind + fonte Inter; interface `Platform` (versão web); telas de entrar/criar conta com "lembrar de mim" | Todas as telas vivem num lugar só e servem desktop e web | A fazer |
-| 5 | App desktop | `apps/desktop` com Tauri 2 e a versão Tauri da `Platform` (cofre do sistema para a sessão). **Antes:** o fundador instala o Rust (`rustup`) e roda `! sudo dnf install webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel` | Desktop primeiro (`DEC-RH-26`) | A fazer |
-| 6 | Telas do MVP-1 | Painel Arktall (busca + "precisa de atenção" + cadastro + gerar código); "Tenho um código"; Primeiros passos; Pessoas (lista, convidar); Departamentos; Empresa (só leitura); acesso de suporte | É o que o cliente vê; segue os princípios de tela do `DEC-RH-35` | A fazer |
-| 7 | Qualidade | Playwright em Chromium e WebKit com a história do MVP-1; GitHub Actions gerando o instalador de Windows; roteiro de teste manual no Windows | Garantir que funciona igual no Fedora e no Windows | A fazer |
+# Plano de Execução em Fases
 
-#### MVP-2 — Mensageria simples
+> Cada fase termina numa **demo que roda**, nunca só num documento. Cada passo = um commit. Status possíveis: `A fazer`,
+> `Em andamento`, `Concluído`. Atualize o status aqui ao fim de cada passo.
 
-- **Rodada antes:** só a conversa da candidatura (RH ↔ candidato)? Atualização ao abrir a tela ou em tempo real?
-  Confirmação de leitura entra?
-- **O quê:** conversa ligada a um assunto (a candidatura), mensagens e tela de conversa.
-- **Por quê antes do recrutamento:** a candidatura cria a conversa na mesma transação, então a conversa tem que
-  existir primeiro.
+## Fase 0 — Arrumar a casa · `Em andamento`
 
-#### MVP-3 — Recrutamento
+**Objetivo:** registrar a nova direção e preparar o código para virar plataforma, antes de qualquer módulo novo.
 
-- **Rodada antes:** como o candidato vê vagas de todas as empresas sem furar o RLS; quando o histórico profissional
-  aparece para outra empresa (`DA-05`); etapas do funil fixas (`NEW`…`REJECTED`).
-- **O quê:** vagas (`job_opening`), link público da vaga, candidato se cadastra pela web e se candidata
-  (`application`), funil do RH, perfil global básico (`DEC-RH-32`), transparência para o candidato: linha do
-  tempo, aviso de fase, reprovação comunicada (`DEC-RH-31`).
+| Passo | O quê | Arquivos/áreas impactados | Status |
+|---|---|---|---|
+| 0.1 | Registrar decisões novas (`DEC-RH-46`+: direção Arktall One, módulos, público, RH estratégico + DP de 2026-11-18, conceito de acessos, custo zero, e-mail, eventos, regra de API fora da transação). Itens **[R]** entram como propostos até o fundador confirmar | `docs/DECISOES-TECNICAS.md` | A fazer |
+| 0.2 | Atualizar passagem de contexto para a nova direção | `claudedoc.md` | Concluído (2026-11-29) |
+| 0.3 | Nota de topo nos docs antigos apontando a nova direção (sem reescrever) | `docs/Arktall RH - Docs/01-visao-produto-arquitetura.md`, `docs/Arktall RH - Docs/02-engenharia-software.md` | Concluído (2026-11-29) |
+| 0.4 | Decidir P-3 e P-4; se aprovado, rename num commit só | `pom.xml` (groupId/artifactId/nome), `src/main/java/com/arktall/rh/**` → `src/main/java/com/arktall/**`, `ArktallRhApplication.java`, `src/test/java/com/arktall/rh/**`, `ArktallRhApplicationTests.java`, `application.yml`, `application-demo.yml`, `application-test.yml` (nome do banco), referências em docs; repositório no GitHub (renomear mantém redirecionamento) | A fazer |
+| 0.5 | Decidir e implementar P-1 | `V6__create_membership_table.sql` (policy nova, editável pela `DEC-RH-22`) e, se necessário, `CompanyRlsContext`/setting de pessoa; testes de integração | A fazer |
+| 0.6 | `@Transactional` explícito em `changeRole` (duas gravações: vínculo + encerramento de gerências) | `membership/membership/MembershipService.java`, `MembershipServiceTest.java` | A fazer |
+| 0.7 | Tipo de contrato e fim de contrato no vínculo | `V6__create_membership_table.sql` (colunas `employment_type`, `contract_end_date` + `CHECK`), novo enum `EmploymentType`, `Membership.java`, `MembershipService.java` (`hireEmployee`/`hireCandidate`), `MembershipController.java`, `DemoDataSeeder.java`, testes | A fazer |
 
-#### MVP-4 — Admissão (para demonstração)
+**Pronto quando:** decisões escritas, código renomeado (se aprovado), P-1 resolvida, `mvn verify` verde.
 
-- **Rodada antes:** o contador entra já (convite e validação) ou o RH valida sozinho? Onde ficam os arquivos
-  (`DA-08`)? Documento gerado por modelo ou só upload? Prazos de retenção (`DA-07`), provisórios.
-- **O quê:** o contratado preenche a ficha e envia documentos, o RH (e/ou o contador) valida, e a pessoa vira
-  funcionária. Dado real só depois de `DA-07`/`DA-08` e de orientação jurídica.
-- **MVP pronto** = a história do vídeo funciona de ponta a ponta (`DEC-RH-34`).
+## Fase 1 — Base usável (MVP-1 já planejado) · `Em andamento` (passo 1 feito, falta 1b)
 
-#### Contador — Portal do contador (`DEC-RH-42`, `DEC-RH-44`)
+**Objetivo:** a Arktall cadastra a empresa e gera o código → o cliente ativa e vira `ADMIN` → Primeiros passos → convida o RH
+→ o RH monta departamentos e equipe. No app desktop (Fedora e Windows) e na web. **A própria Arktall é a primeira empresa.**
+Detalhe completo em `docs/MVP-1-DESENHO-TECNICO.md`.
 
-- **Antes:** conversar com 5 a 10 escritórios contábeis reais (`docs/PESQUISA-FUTURO-CONTABIL.md` §5) e fazer a
-  rodada de decisão.
-- **O quê:** o escritório contábil como ator próprio, numa tela com todas as empresas clientes, pacotes de
-  admissão, pendências e prazos.
+| Passo | O quê | Arquivos/áreas impactados | Status |
+|---|---|---|---|
+| 1 | Leituras + CORS + seed demo | feito (`00f8d17`) | Concluído |
+| 1b | `GET /api/me` (depende da P-1) | `identity/` (novo controller/serviço), `membership/membership/MembershipQueryService.java`, testes | A fazer |
+| 2 | Cadastro completo da empresa + CNPJ normalizado alfanumérico com raiz + `activated_at` + código de ativação | `V3__create_company_table.sql`, `company/company/*` (`Company`, `CnpjValidator`, `CompanyService`, `CompanyController`), nova migration `company_activation_code`, novo pacote de ativação, testes | A fazer |
+| 3 | Convite de equipe + Primeiros passos (progresso derivado) | nova migration `company_invite`, novo pacote de convite, `MembershipService` (aceite cria vínculo ou converte candidato via `hireCandidate`), testes | A fazer |
+| 3b | Acesso de suporte + "lembrar de mim" | nova migration `support_access_grant`, `V2__create_session_table.sql` (`remember_me`), `identity/session/*`, `platform/*`, testes | A fazer |
+| 4 | Monorepo de telas | `package.json` (raiz, npm workspaces), `apps/ui/` (tema, componentes, `src/platform/web.ts`, `src/api/`, `src/features/auth`) | A fazer |
+| 5 | App desktop Tauri 2 (pré-requisito: Rust via `rustup` + `sudo dnf install webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel`, rodado pelo fundador) | `apps/desktop/` (config, `src/platform/tauri.ts`), CORS das origens Tauri | A fazer |
+| 6 | Telas do MVP-1, incluindo **Início com "o que precisa da sua atenção"** (embrião da área de trabalho "Hoje") | `apps/ui/src/features/{painel,activation,onboarding,people,departments,company}` | A fazer |
+| 7 | Qualidade: Playwright (Chromium + WebKit), CI com build Windows, roteiro manual Windows | `.github/workflows/`, `apps/ui` (testes e2e), `.gitattributes` | A fazer |
 
-#### Etapa 2 — Planos e assinaturas · Web
+**Em paralelo:** P-5 (conversas de validação com software houses).
 
-- Etapa 2: retomar o dossiê `docs/ETAPA-2-PLANOS-E-ASSINATURAS.md` (Passos 0–1 já feitos).
-- Web: publicar a mesma `apps/ui` como site.
+## Fase 2 — Acessos v1, manual e custo zero · `A fazer` (ordem sujeita à P-2)
 
+**Objetivo:** admitir, realocar e desligar alguém gera e fecha todas as tarefas de acesso, com histórico e comprovante.
+Demonstrável para software house **sem nenhum conector**.
+
+| Passo | O quê | Arquivos/áreas impactados |
+|---|---|---|
+| 2.1 | Eventos de domínio do vínculo (`AFTER_COMMIT`) | `membership/membership/MembershipService.java` (publicar em `hireEmployee`, `hireCandidate`, `transfer`, `changeRole`, `terminate`), novas classes de evento em `membership/`, testes |
+| 2.2 | Catálogo de sistemas da empresa (responsável, modo `MANUAL`/`AUTOMATIC`) | novo pacote `access/`, nova migration (`access_resource`), RLS e FKs compostas no padrão |
+| 2.3 | Pacotes de acesso por cargo/departamento | `access/`, migrations (`access_package`, `access_package_item`) |
+| 2.4 | Concessões com histórico só de acréscimo + tarefas de conceder/revogar com responsável, prazo e evidência | `access/`, migrations (`access_grant`, `provisioning_task`), listeners dos eventos da 2.1 |
+| 2.5 | Plano de desligamento ordenado (incluindo segredos compartilhados para rotação e devolução de equipamento) + **comprovante PDF** | `access/`, biblioteca de PDF a decidir na rodada (custo zero) |
+| 2.6 | Expiração por fim de contrato (PJ/temporário) | `access/` (rotina agendada), usa `contract_end_date` da Fase 0 |
+| 2.7 | Telas + cards de pendência no Início | `apps/ui/src/features/access`, Início |
+
+## Fase 3 — Mensageria (MVP-2) · `A fazer`
+
+**Objetivo:** motor de conversas genérico, começando pela conversa da candidatura. **Rodada antes:** tempo real (WebSocket) ou
+ao abrir a tela; confirmação de leitura; conversas `DIRECT`/`GROUP` entre funcionários agora ou depois (`RA-17`).
+**Impacto:** novo pacote `messaging/`, migrations (conversa, participante interno/externo, mensagem, anexo, canal),
+`apps/ui/src/features/messaging`.
+
+## Fase 4 — Recrutamento e admissão (MVP-3 e MVP-4) · `A fazer`
+
+**Objetivo:** vaga → candidatura → funil → contratação → admissão, e a pessoa admitida dispara o pacote de acessos da Fase 2.
+A história completa existe: da vaga ao primeiro dia com acessos e ao desligamento seguro. **Portão:** pelo menos uma empresa
+piloto usando de verdade. **Rodadas antes:** RLS de `job_opening` entre empresas (`DEC-RH-17` resolveu só o lado do direito da
+empresa), vitrine de histórico profissional (`DA-05`), funil fixo `NEW`…`REJECTED` (PA-08); contador no MVP ou não, onde ficam
+os arquivos (`DA-08`), `document_template` ou só upload, prazos de retenção (`DA-07`).
+**Impacto:** novos pacotes `recruitment/` e `admission/`, migrations (`job_opening`, `application`, seção 8 do v2),
+`MembershipService.hireCandidate` (já existe; passa a publicar evento), telas web do candidato (transparência: linha do tempo,
+aviso de fase, reprovação comunicada — `DEC-RH-31`; perfil global básico — `DEC-RH-32`).
+
+## Fase 5 — Automação de acessos · `A fazer`
+
+**Objetivo:** executar automaticamente os acessos que têm API, sem custo para a Arktall.
+**Impacto:** tabela de outbox + worker de provisionamento (retry, idempotência, máquina de estados); interface de conector;
+conector **GitHub App** primeiro; depois **Google Workspace** (domain-wide delegation) e **Microsoft 365** (Graph);
+criptografia de tokens; reconciliação (detecção de desvio); alerta de licença ociosa. Pacote `access/connector/`.
+
+## Fase 6 — TI e chamados internos · `A fazer`
+
+**Objetivo:** ativos de TI com termo de responsabilidade assinado; workflow genérico de solicitações (TI primeiro, depois
+férias, compras e outros pedidos), com aprovador resolvido pela hierarquia e SLA, tudo aparecendo no Início.
+**Impacto:** novos pacotes `asset/` e `requests/` (ou `workflow/` no núcleo), migrations, telas.
+
+## Fase 7 — Comercial · `A fazer`
+
+**Objetivo:** poder vender e operar.
+**Impacto:** Portal do contador (`DEC-RH-42`, `DEC-RH-44`; antes: 5–10 escritórios, `docs/PESQUISA-FUTURO-CONTABIL.md` §5);
+Etapa 2 como licenciamento de módulos (retomar `docs/ETAPA-2-PLANOS-E-ASSINATURAS.md`, passos 0–1 já feitos); produção
+(hospedagem, backup, monitoramento, contrato e termo LGPD, certificado de assinatura do app Windows) — **todo custo com
+aprovação do fundador**.
+
+## Fase 8+ — Visão · `Futuro`
+
+Desk (suporte embutido, chamada e tela via WebRTC) → Projetos (lousa → documento → tarefas → repositório, "do chamado ao
+deploy") → área de trabalho completa (manifesto de apps, cards por contrato, contexto compartilhado, Ctrl+K) → BI cruzado
+(custo por pessoa, rentabilidade por cliente, custo por feature/bug) → SSO/SCIM próprio → agente nos equipamentos → outros
+segmentos via pacotes de configuração.
+
+---
+
+# Protocolo de Operação (Regras para o Claude)
+
+## Antes de agir
+
+1. **Sempre leia este arquivo inteiro antes de qualquer ação.** Depois, leia `claudedoc.md` (passagem de contexto da última
+   sessão e ponto exato de retomada). Em conflito, vale a regra de precedência do topo deste arquivo.
+2. Antes de criar tabela, regra, endpoint ou módulo: confira `docs/DECISOES-TECNICAS.md` (vale mais que o v2 em caso de
+   conflito) e `docs/modelo-de-dados-v2.md`. Se não houver decisão registrada, **pare e pergunte ao fundador** — nunca assuma.
+3. Itens **[R]** deste arquivo não viram código sem confirmação do fundador registrada em `docs/DECISOES-TECNICAS.md`.
+4. Antes de cada fase ou etapa, faça **uma rodada curta de decisão** com o fundador e registre o resultado. Pergunta nova no
+   meio de um passo: pare, pergunte, registre.
+
+## Regra de ouro
+
+5. **Uma decisão só existe se estiver escrita.** Toda decisão de arquitetura ou regra de negócio, mesmo pequena, vai para
+   `docs/DECISOES-TECNICAS.md` no momento em que é tomada, com código (`DEC-RH-xx`, ou `DM`/`RI`/`RA`/`DA` do v2) e o porquê.
+   Confira o código citado no próprio arquivo antes de referenciá-lo — nunca cite um `DEC` de memória.
+
+## Arquivos críticos — pedir confirmação antes de alterar
+
+6. Peça confirmação explícita antes de alterar: qualquer migration em `src/main/resources/db/migration/`; qualquer arquivo em
+   `shared/authorization/` (RLS, `CompanyContext`, `@RequireRole`); `identity/session/` e `identity/authentication/`;
+   `pom.xml`; `application*.yml`; este `CLAUDE.md` (seções de decisões); e qualquer coisa que envolva segredos, tokens ou
+   custo com terceiros.
+
+## Durante o trabalho
+
+7. **Cada passo = um commit**, com mensagem que descreve a alteração de cada arquivo. Testes verdes antes de commitar:
+   `systemctl --user start podman.socket` e depois `mvn verify`. **Envio ao GitHub só com o ok do fundador.**
+8. Antes de mudar código, explique em linguagem simples **o que** será feito e **por quê**. Depois de toda mudança técnica
+   relevante, entregue um **bloco de changelog**: o que mudou, por quê e em qual arquivo.
+9. **Não gere projeto ou código inteiro sem o fundador pedir.** O trabalho padrão aqui é documentação, engenharia de software e
+   requisitos; código quando solicitado, passo a passo.
+10. **Nunca chame API externa dentro de transação do banco.** Provisionamento é sempre assíncrono, idempotente e com retry.
+11. **Nenhum serviço pago de terceiros** sem aprovação explícita do fundador.
+12. Mantenha as convenções da seção "Decisões existentes mantidas" (UUID, `TIMESTAMPTZ`/`DATE`, enum `VARCHAR` + `CHECK`, FKs
+    compostas com `company_id`, RLS em toda tabela de negócio, histórico só de acréscimo, testes contra Postgres real).
+13. Nas telas, nunca use "vínculo"/"membership": use "pessoa", "funcionário", "equipe" (`DEC-RH-35`).
+
+## Comunicação com o fundador
+
+14. Converse em **português**. Tom amigável, com precisão e detalhe; elabore e pense com profundidade, sem ser seco.
+15. Trate o fundador como **engenheiro de software de nível intermediário**: não explique o básico, foque no que não é trivial.
+    Ao citar uma função, tipo ou componente, diga numa frase curta o que ele faz.
+16. **Feedback direto e sincero**, sem suavizar: aponte quando algo estiver errado e explique o caminho certo.
+17. Se o fundador disser **"leitura"**, ele quer a explicação didática e detalhada das etapas (o que cada uma entrega, por que
+    nessa ordem, o que depende do quê), não só a tabela.
+18. Proteja o foco: a visão grande orienta a arquitetura; a entrega é sempre o recorte da fase atual. Sinalize quando um pedido
+    puxar trabalho de fase futura.
+
+## Ao terminar cada passo
+
+19. Atualize o status do passo e da fase em "Plano de Execução em Fases" deste arquivo.
+20. Atualize o `claudedoc.md` com o que foi feito, decisões tomadas, pendências e o **ponto exato de retomada**.
+21. Registre no `docs/DECISOES-TECNICAS.md` as decisões tomadas durante o passo antes de seguir para o próximo.
+
+## Onde paramos
+
+- **Fase atual:** Fase 0 em andamento (0.2 e 0.3 concluídos em 2026-11-29); Fase 1 parada no passo 1b (espera P-1).
+- **Próximo passo:** Fase 0.1 — registrar as decisões novas em `docs/DECISOES-TECNICAS.md`; depois decidir P-1, P-3 e P-4.
+- **Testes:** 71 verdes em 2026-11-22 (último commit conhecido: `67be9be`). Se houver trabalho local não enviado depois disso,
+  o fundador atualiza esta seção.
