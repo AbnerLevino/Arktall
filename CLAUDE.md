@@ -348,7 +348,7 @@ Detalhe completo em `docs/MVP-1-DESENHO-TECNICO.md`.
 
 **Em paralelo:** P-5 (conversas de validação com software houses).
 
-## Fase Admissão · `Em andamento` (2026-11-30 — `DEC-RH-65`; especificação em `docs/ADMISSAO-TECNICO.md`)
+## Fase Admissão · `Concluído` (2026-11-30 — `DEC-RH-65`; especificação em `docs/ADMISSAO-TECNICO.md`)
 
 **Objetivo:** a pessoa escolhida vira colaborador ativo e regularizado: o RH inicia, o admitido entra por link e preenche
 por seções, o RH revisa item a item, gera os documentos, exporta o pacote ao contador e conclui (vínculo `EMPLOYEE` +
@@ -506,13 +506,12 @@ segmentos via pacotes de configuração.
 
 ## Onde paramos
 
-- **Fase atual:** Fase 0 em andamento — 0.1, 0.2, 0.3, 0.4 (rename) e 0.7 concluídos em 2026-11-29. Faltam 0.5, 0.6 e 0.8.
-  **Em 2026-11-30 as telas foram adiantadas (`DEC-RH-59`):** casca da área de trabalho com dados simulados (barra de apps,
-  navegação, seletor de empresa, Início com cards de atenção, Organização, RH, Painel, área pessoal) e identidade visual
-  (`DEC-RH-60`, `DEC-RH-61`). Passos 4 e 6 da Fase 1 em andamento.
-- **Próximo passo:** escolher entre (a) seguir nas telas pelos **fluxos** (entrar, ativação, Primeiros passos, criar
-  departamento), úteis também para as conversas da P-5; ou (b) a rodada da **P-9** (modelo de dados de plataforma), que
-  vem antes de 0.5 e 0.8. Depois: 0.6 → 0.5 → rodada do 0.8 → 0.8 → 1b. Pendências novas: contraste dos botões
-  (`DEC-RH-61`) e atualizar o Spring Boot 3.3.4.
-- **Testes:** backend: `systemctl --user start podman.socket` e `mvn verify` (71 verdes em 2026-11-29, depois do rename).
-  Telas: `npm test` (5 verdes em 2026-11-30), `npm run lint`, `npm run build`.
+- **Fase Admissão concluída em 2026-11-30 (A0–A13, commits `f58b9cc`…`6707963`, ainda não enviados ao GitHub).** Junto
+  saíram os passos 0.5, 0.6 e 0.8 da Fase 0, o 1b da Fase 1 e o 2.1 da Fase 2 (pré-requisitos). Resumo e pendências no
+  `claudedoc.md` (§4, §5); decisões `DEC-RH-65`…`71`.
+- **Próximo passo:** perguntar ao fundador (opções no `claudedoc.md` §6): revisar a fase commit a commit, push, login
+  nas telas para ligar no backend real, portão do dado real (criptografia + contador/jurídico), Acessos v1 ou mural.
+  Fase 0 ainda tem pendente só a P-9 (adiada) — 0.5, 0.6 e 0.8 estão feitos.
+- **Testes:** backend com o **JDK 21** (`~/.local/opt/jdk-21.0.13.1+2`; o `java` 25 do Fedora quebra o Mockito):
+  `systemctl --user start podman.socket` e `mvn verify` (**123 verdes** em 2026-11-30). Telas: `npm test` (19),
+  `npm run lint`, `npm run build`; E2E `cd apps/ui && npm run e2e` (3 verdes, Chromium; WebKit só fora do Fedora).

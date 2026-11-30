@@ -83,6 +83,25 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
   Identidade: tema escuro, paleta do fundador, Instrument Sans, raios por elemento. 5 testes verdes, lint limpo.
   **Lacunas da API** que a casca mostrou: `GET /api/me`, leitura dos gestores de departamento, nome na lista de membros.
 
+- **2026-11-30, fase Admissão inteira** (spec `docs/ADMISSAO-TECNICO.md`, decisões `DEC-RH-65`…`71`; commits
+  `f58b9cc`…`6707963`; **123 testes de backend, 19 de front e 3 E2E verdes**):
+  - **Pré-requisitos:** 0.6 (`changeRole` transacional), 0.5 (P-1 pela função `my_memberships` + `GET /api/me`, que
+    adiantou o 1b), 0.8 (`employment_contract` com vigência, `planned_end_date`, matriz em `CHECK`, `CONTRACT_CHANGE`),
+    **convite por link** (token com a empresa embutida, só o hash no banco) e **outbox** (passo 2.1) com
+    `CompanyScopedRunner` (rotinas empresa por empresa).
+  - **Núcleo:** `stored_file` + `FileStorage` em disco local + download autorizado e auditado; `audit_log` só de
+    acréscimo por gatilho; `retention_policy` (seed `PROPOSTA`), `document_template` (6 modelos de demonstração),
+    `document` imutável por gatilho; geração de PDF (Thymeleaf + openhtmltopdf); rotina de retenção, guarda legal e
+    descarte aprovado.
+  - **Admissão:** catálogo de exigências por seção e tipo de contrato; `admission`/`admission_item` com máquina de
+    estados pura; ficha em 4 tabelas (sensíveis isolados, leitura auditada); formulários, arquivos e aceites do
+    admitido; revisão item a item; pacote ZIP ao contador; conclusão numa transação (`hireCandidate` + contrato +
+    eventos); cancelamento; cards do Início.
+  - **Telas:** RH › Admissões (lista, assistente, detalhe), tela do admitido mobile first, `/convite/:token`, cards do
+    Início; mocks MSW com estado no formato exato da API; Playwright com a história completa (Chromium desktop e celular).
+  - **Corrigido no caminho:** o `CompanyRlsFilter` transformava qualquer erro de serviço transacional em 500
+    (`UnexpectedRollbackException`); agora desfaz limpo e devolve o status certo.
+
 **Achados da análise do código que mudaram o plano** (vale lembrar antes de mexer):
 - **`AFTER_COMMIT` × RLS:** o `CompanyRlsFilter` aplica `app.current_company_id` só dentro da transação da requisição. Um
   listener `AFTER_COMMIT` rodaria sem esse contexto e falharia fechado. Daí a proposta de outbox (`DEC-RH-56`).
@@ -99,18 +118,31 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
   **provisória** até a validação com contador.
 - **P-1 (`DEC-RH-54`):** para listar os vínculos da própria pessoa, uma **função do banco** liga `app.current_person_id`,
   lê e desliga, com uma policy nova em `membership`. Nenhum código Java mexe nessa configuração (teste de salvaguarda).
-- **Propostas ainda não confirmadas:** `DEC-RH-56` (eventos por tabela de outbox desde o início), `DEC-RH-57` (nunca
-  chamar API externa dentro de transação), `DEC-RH-58` (pacote de acessos = função + nível + projeto; administrador do
-  módulo como concessão separada).
+- **Admissão (`DEC-RH-65`…`71`):** fase própria antes do Acessos; admitido entra como `CANDIDATE` por **link de convite**
+  e vira `EMPLOYEE` na conclusão; contrato nasce na conclusão; ficha em tabelas separadas com sensíveis isolados;
+  checklist como dado; arquivos em disco local; retenção como dado (`PROPOSTA`); aceite simples; PDF por Thymeleaf +
+  openhtmltopdf; auditoria e imutabilidade por gatilho; outbox confirmada (`DEC-RH-56`); rotinas empresa por empresa.
+- **Propostas ainda não confirmadas:** `DEC-RH-57` (nunca chamar API externa dentro de transação), `DEC-RH-58` (pacote
+  de acessos = função + nível + projeto; administrador do módulo como concessão separada).
 
 **Pendências do fundador:**
 - **P-3:** nome final, "Arktall One" ou "Arktall"; depois, renomear o repositório e a pasta.
 - **P-5:** conversar com 3–4 software houses.
 - **P-6:** validar a matriz de contratos com contador.
-- **P-7:** confirmar `DEC-RH-56`/`57`.
+- **P-7:** confirmar `DEC-RH-57` (a `56` foi confirmada no `DEC-RH-68`).
 - **P-8:** rodada da Fase 2 sobre o `DEC-RH-58`.
 - **P-9 (média):** rodada do **modelo de dados de plataforma**: um banco só, núcleo completo, peças compartilhadas, mapa
-  por módulo e regras de integração (detalhe no `CLAUDE.md`, seção 7). Vem antes de 0.5 e 0.8.
+  por módulo e regras de integração (detalhe no `CLAUDE.md`, seção 7). **Adiada (`DEC-RH-65`)**: agora registra o que a
+  admissão criou e desenha o resto em volta.
+- **Admissão — antes de dado real (portão da §2 do `ADMISSAO-TECNICO.md`):** criptografia dos dados sensíveis (CPF,
+  banco, `employee_sensitive_data` — `AttributeConverter` AES-GCM), validação da retenção e dos documentos exigidos com
+  contador/jurídico (perguntas na §14 do documento), revisão jurídica dos 6 modelos de documento.
+- **Admissão — evoluções pedidas pelo fundador:** forma melhor de o admitido entrar (o link é provisório, `DEC-RH-67`);
+  envio do convite por e-mail; **mural** simples a partir dos eventos da outbox.
+- **Admissão — técnico:** ligar as telas no backend real (falta o login, `features/auth`) e então o E2E contra o
+  backend; WebKit no E2E (o Fedora não tem as bibliotecas da build do Playwright: rodar no CI Ubuntu ou macOS); convite
+  de equipe (`TEAM`) da Fase 1 passo 3 reaproveita a `company_invite`; `X-Forwarded-For` para o IP do aceite atrás do
+  Caddy; catálogo de funções (`DEC-RH-58`) para a admissão usar `job_function_id`.
 - **Exportar (`DEC-RH-63`/`64`):** hoje exporta Pessoas e Departamentos em Excel pela pílula da casca; a evolução
   planejada (pacotes para o contador, dados para análise/Power BI, auditoria de acessos, dados do titular pela LGPD,
   agenda `.ics`, exportação completa ao sair, API/webhooks) está guardada no `DEC-RH-64` para implementar depois.
@@ -119,28 +151,28 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
 
 ## 6. Próximo passo (ponto exato de retomada)
 
-Ao retomar, cumprimente, resuma em poucas linhas onde paramos e o que falta, e siga **explicando antes o quê e o porquê**:
+**Fase Admissão concluída em 2026-11-30 (A0–A13).** Ao retomar, cumprimente, resuma em poucas linhas o que a fase
+entregou (seção 4) e **pergunte ao fundador** por onde seguir, explicando o quê e o porquê de cada opção:
 
-0. **Primeiro, perguntar ao fundador** qual caminho segue: (a) telas pelos **fluxos** (entrar, ativação por código,
-   Primeiros passos, criar departamento), que também servem de material clicável para as conversas da P-5; ou (b) a
-   **rodada da P-9** (modelo de dados de plataforma), que deve vir antes de 0.5 e 0.8. Telas: manter Pessoas e
-   Departamentos simples até a P-9 sair; novo endpoint só entra no mock marcado `PROPOSTA`.
-
-Depois, no backend:
-
-1. **0.6:** `@Transactional` no `MembershipService.changeRole` (duas gravações: o vínculo e o encerramento das gerências)
-   e teste. É o menor; bom para aquecer.
-2. **0.5:** P-1. Policy em `V6__create_membership_table.sql` + função do banco que liga `app.current_person_id`, lê e
-   desliga; consulta no `MembershipRepository`; testes contra Postgres real (A não vê B; fora da função nada é liberado) e
-   teste de salvaguarda. **Migration é arquivo crítico: mostrar o SQL ao fundador antes.**
-3. **Rodada curta do 0.8:** perguntas da seção 7 de `docs/CONTRATOS-E-PROCESSOS-DP.md`.
-4. **0.8:** `employment_contract` com vigência, tipo, fim e motivo de término com `CHECK`.
-5. Depois: **Fase 1**, a partir do passo 1b (`GET /api/me`, usando a função do 0.5). Em seguida, **Fase 2, Acessos v1
-   manual**: eventos, catálogo, pacotes, tarefas, desligamento com comprovante e expiração por contrato.
+1. **Revisar a fase Admissão** passo a passo, commit por commit (`git log --oneline f58b9cc^..6707963`), como o fundador
+   pediu na §11 do documento ("backend revisado pelo fundador passo a passo"). Rodar `npm run dev` e clicar a história
+   (personas: Marina = RH/ADMIN, Beatriz = convidada, Carla = admitida em revisão, Pedro = gestor).
+2. **Push** dos commits da fase para o GitHub (ainda não enviados; pedir o ok).
+3. **Login nas telas (`features/auth`)** e ligar o front no backend real — destrava o E2E contra o backend e o uso de
+   verdade; junto, a forma definitiva de o admitido entrar (pedido do fundador, `DEC-RH-67`).
+4. **Portão do dado real:** criptografia dos sensíveis (pequena) e as perguntas ao contador/jurídico (P-6, §14 do
+   documento).
+5. **Fase 2, Acessos v1:** já tem a outbox e o `PersonHired` com `accessDueDate`; é o consumidor que falta.
+6. **Mural** simples a partir dos eventos (pedido do fundador).
 
 ## 7. Ambiente
 
-- Node.js 22 e npm; JDK 21 e Maven em `~/.local/opt`; podman para os testes.
+- Node.js 22 e npm; JDK 21 e Maven em `~/.local/opt`; podman para os testes. **No Fedora o `java` padrão é o 25**
+  (quebra o Mockito do Boot 3.3): rodar o backend com
+  `export JAVA_HOME=~/.local/opt/jdk-21.0.13.1+2; export PATH=$JAVA_HOME/bin:~/.local/opt/apache-maven-3.9.9/bin:$PATH`,
+  depois `systemctl --user start podman.socket` e `mvn verify`.
+- E2E: `cd apps/ui && npm run e2e` (sobe o Vite sozinho; Chromium já instalado em `~/.cache/ms-playwright`).
+  Arquivos enviados no backend local ficam em `./data/files` (fora do git; `FILES_ROOT` em produção).
 - Telas: na raiz, `npm install` e `npm run dev` (http://localhost:5173, dados simulados); `npm test`, `npm run lint`,
   `npm run build`. No Windows, parar o `npm run dev` pode deixar o `node` do Vite órfão segurando a porta 5173: encerrar
   o processo pelo PID antes de subir de novo.
