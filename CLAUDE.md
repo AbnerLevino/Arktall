@@ -67,6 +67,40 @@ apps/            (MVP-1, ainda não criado)
   web/           mesma ui/ publicada como site
 ```
 
+## Mapa dos documentos
+
+**Status (o que está acontecendo)** — só dois, nunca crie um terceiro:
+
+| Documento | Para que serve |
+|---|---|
+| `CLAUDE.md` | Entrada do projeto: visão, decisões resumidas, plano em fases, protocolo, "Onde paramos" |
+| `claudedoc.md` | Passagem de contexto e **ponto exato de retomada**; também é o resumo para colar em outra IA |
+
+**Ativos (consultar no trabalho de agora):**
+
+| Documento | Para que serve |
+|---|---|
+| `docs/DECISOES-TECNICAS.md` | Registro oficial de cada decisão (`DEC-RH-xx`); vale mais que o v2 em conflito |
+| `docs/modelo-de-dados-v2.md` | Modelo de dados: entidades, `DM`/`RI`/`RA`/`DA`; o `employment_contract` do passo 0.8 está na §8 |
+| `docs/CONTRATOS-E-PROCESSOS-DP.md` | Tipos de contrato, processos por tipo, matriz provisória; base do passo 0.8 |
+| `docs/MVP-1-DESENHO-TECNICO.md` | Como fazer a Fase 1 (backend, telas, Tauri, `Platform`) |
+
+**Referência (abrir quando o assunto chegar):**
+
+| Documento | Quando |
+|---|---|
+| `docs/PESQUISA-FUTURO-CONTABIL.md` | Conversas com contadores (P-6) e Portal do contador (Fase 7) |
+| `docs/Arktall RH - Docs/02-engenharia-software.md` | Explicação para humanos de como o núcleo é construído (continua correta) |
+| `docs/ETAPA-2-PLANOS-E-ASSINATURAS.md` | **Dormente** até a Fase 7 (licenciamento de módulos); guarda decisões que não podem se perder |
+
+**Histórico (não guia trabalho novo):**
+
+| Documento | Observação |
+|---|---|
+| `docs/Arktall RH - Docs/01-visao-produto-arquitetura.md` | Visão do produto "Arktall RH"; vale só como visão do módulo de RH. A visão atual está neste arquivo |
+
+Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, inclua-o neste mapa.
+
 ---
 
 # Decisões Tomadas
@@ -370,9 +404,9 @@ segmentos via pacotes de configuração.
 
 1. **Sempre leia este arquivo inteiro antes de qualquer ação.** Depois, leia `claudedoc.md` (passagem de contexto da última
    sessão e ponto exato de retomada). Em conflito, vale a regra de precedência do topo deste arquivo. Para colocar outra IA
-   no contexto rapidamente, use `docs/PROMPT-CONTEXTO-IA.md`.
+   no contexto rapidamente, copie o `claudedoc.md` a partir da linha `---`.
 1b. **Comando de retomada:** quando o fundador disser **"arktall"** (ou usar `/arktall`), leia este arquivo, o `claudedoc.md`
-   (§4) e o `docs/PROMPT-CONTEXTO-IA.md`, cumprimente, resuma em poucas linhas onde paramos e o que falta, e proponha o
+   (§6), cumprimente, resuma em poucas linhas onde paramos e o que falta, e proponha o
    próximo passo explicando o quê e o porquê — sem escrever código antes do ok.
 2. Antes de criar tabela, regra, endpoint ou módulo: confira `docs/DECISOES-TECNICAS.md` (vale mais que o v2 em caso de
    conflito) e `docs/modelo-de-dados-v2.md`. Se não houver decisão registrada, **pare e pergunte ao fundador** — nunca assuma.
@@ -422,8 +456,8 @@ segmentos via pacotes de configuração.
 ## Ao terminar cada passo
 
 19. Atualize o status do passo e da fase em "Plano de Execução em Fases" deste arquivo.
-20. Atualize o `claudedoc.md` com o que foi feito, decisões tomadas, pendências e o **ponto exato de retomada**, e o
-    `docs/PROMPT-CONTEXTO-IA.md` (resumo pronto para enviar a outra IA: o que foi feito e o que falta).
+20. Atualize o `claudedoc.md` com o que foi feito, decisões tomadas, pendências e o **ponto exato de retomada** (§6). Ele é o
+    **único** documento de status: serve à próxima sessão e para colar em outra IA. Não crie outro resumo paralelo.
 21. Registre no `docs/DECISOES-TECNICAS.md` as decisões tomadas durante o passo antes de seguir para o próximo.
 
 ## Onde paramos
