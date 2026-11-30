@@ -359,7 +359,7 @@ orientação jurídica (dados de demonstração até lá).
 | Passo | O quê | Status |
 |---|---|---|
 | A0 | Rodada de decisões (`DEC-RH-65`…`71`), documento no mapa, esta fase | Concluído (2026-11-30) |
-| A1 | `stored_file` + `FileStorage` (disco local) + download autorizado; `audit_log` com gatilho + `AuditService` | A fazer |
+| A1 | `stored_file` + `FileStorage` (disco local) + download autorizado; `audit_log` com gatilho + `AuditService` | Concluído (2026-11-30) |
 | A2 | `retention_policy` (seed `PROPOSTA`), `document_template`, `document` com gatilho de imutabilidade | A fazer |
 | A3 | `admission_requirement` + ligação por tipo de contrato + seed por seções | A fazer |
 | A4 | `admission`, `admission_item`, `AdmissionService`, máquina de estados pura, convite | A fazer |

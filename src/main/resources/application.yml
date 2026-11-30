@@ -11,8 +11,17 @@ spring:
     open-in-view: false
   flyway:
     locations: classpath:db/migration
+  servlet:
+    multipart:
+      # DEC-RH-69 item 5: arquivos até 10 MB (a validação fina, pelos bytes, é do FileService).
+      max-file-size: 10MB
+      max-request-size: 11MB
 
 arktall:
+  files:
+    # Raiz do armazenamento local de arquivos (DA-08, v1). Fora do repositório; em produção, FILES_ROOT num disco
+    # com criptografia.
+    root: ${FILES_ROOT:./data/files}
   app:
     # Endereço das telas, usado para montar links (convite). Em produção: APP_BASE_URL com a URL real da web.
     base-url: ${APP_BASE_URL:http://localhost:5173}

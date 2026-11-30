@@ -157,6 +157,12 @@ public class ApiExceptionHandler {
         return error(HttpStatus.FORBIDDEN, "Essa ação exige acesso de administrador da plataforma.");
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleMaxUploadSize(
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+        return error(HttpStatus.PAYLOAD_TOO_LARGE, "O arquivo passa de 10 MB.");
+    }
+
     /** Todas as exceções de domínio novas (ver {@link ApiException}). */
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiError> handleApiException(ApiException ex) {

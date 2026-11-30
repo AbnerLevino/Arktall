@@ -10,6 +10,8 @@ spring:
     enabled: false
 
 arktall:
+  files:
+    root: ${java.io.tmpdir}/arktall-test-files
   jobs:
     enabled: false
   app:

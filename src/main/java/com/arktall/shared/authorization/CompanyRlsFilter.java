@@ -56,6 +56,12 @@ public class CompanyRlsFilter extends OncePerRequestFilter {
                 } catch (IOException | ServletException ex) {
                     throw new FilterChainExecutionException(ex);
                 }
+                // Resposta de erro (exceção já tratada pelo ApiExceptionHandler) ou transação marcada "só rollback"
+                // por um serviço: desfaz tudo, sem estourar UnexpectedRollbackException no commit (o 404/409 não
+                // vira 500) e sem gravar escrita parcial de uma requisição que falhou.
+                if (response.getStatus() >= 400 || status.isRollbackOnly()) {
+                    status.setRollbackOnly();
+                }
             });
         } catch (FilterChainExecutionException ex) {
             ex.rethrow();

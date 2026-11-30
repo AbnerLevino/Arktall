@@ -7,3 +7,6 @@ target/
 *.log
 node_modules/
 dist/
+
+# Armazenamento local de arquivos (DA-08, v1) — nunca no repositório
+/data/
