@@ -13,6 +13,9 @@ spring:
     locations: classpath:db/migration
 
 arktall:
+  app:
+    # Endereço das telas, usado para montar links (convite). Em produção: APP_BASE_URL com a URL real da web.
+    base-url: ${APP_BASE_URL:http://localhost:5173}
   jwt:
     # ATENCAO: valor abaixo e apenas para desenvolvimento local.
     # Em qualquer ambiente real, definir JWT_SECRET com um segredo aleatorio de pelo menos 32 bytes.

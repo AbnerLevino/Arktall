@@ -10,6 +10,8 @@ spring:
     enabled: false
 
 arktall:
+  app:
+    base-url: http://localhost:5173
   jwt:
     secret: test-only-secret-change-me-test-only-secret-change-me
     access-token-ttl-minutes: 15
