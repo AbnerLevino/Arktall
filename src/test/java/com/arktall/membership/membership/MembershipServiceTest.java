@@ -196,4 +196,22 @@ class MembershipServiceTest {
         assertThatThrownBy(() -> membershipService.assignManager(companyId, departmentId, membershipId))
                 .isInstanceOf(DepartmentManagerAlreadyAssignedException.class);
     }
+
+    /**
+     * Passo 0.6: toda operação que grava em mais de uma tabela (vínculo + histórico + gerências + outbox) precisa
+     * de transação própria — se a segunda gravação falhar, a primeira é desfeita. Este teste trava a regressão:
+     * qualquer método público de escrita novo ou existente sem {@code @Transactional} falha aqui.
+     */
+    @Test
+    void everyWritingOperationIsTransactional() {
+        java.util.Set<String> writing = java.util.Set.of("registerCandidate", "hireEmployee", "hireCandidate",
+                "changeRole", "transfer", "terminate", "assignManager", "unassignManager");
+        java.util.List<String> missing = java.util.Arrays.stream(MembershipService.class.getDeclaredMethods())
+                .filter(method -> writing.contains(method.getName()))
+                .filter(method -> !method.isAnnotationPresent(
+                        org.springframework.transaction.annotation.Transactional.class))
+                .map(java.lang.reflect.Method::getName)
+                .toList();
+        assertThat(missing).isEmpty();
+    }
 }

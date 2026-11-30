@@ -30,6 +30,7 @@ public class MembershipService {
         this.departmentService = departmentService;
     }
 
+    @Transactional
     public Membership registerCandidate(UUID personId, UUID companyId) {
         requireNoOpenMembership(personId, companyId);
         Instant now = Instant.now();
@@ -66,6 +67,7 @@ public class MembershipService {
         return membership;
     }
 
+    @Transactional
     public Membership changeRole(UUID companyId, UUID membershipId, MembershipRole newRole) {
         Membership membership = activeEmployeeFor(companyId, membershipId);
         Instant now = Instant.now();
@@ -101,6 +103,7 @@ public class MembershipService {
         return membership;
     }
 
+    @Transactional
     public DepartmentManager assignManager(UUID companyId, UUID departmentId, UUID membershipId) {
         Membership membership = activeEmployeeFor(companyId, membershipId);
         if (membership.getRole() != MembershipRole.MANAGER) {
@@ -116,6 +119,7 @@ public class MembershipService {
         return departmentManagerRepository.save(departmentManager);
     }
 
+    @Transactional
     public void unassignManager(UUID companyId, UUID departmentId, UUID membershipId) {
         DepartmentManager departmentManager = departmentManagerRepository
                 .findByDepartmentIdAndMembershipIdAndUnassignedAtIsNull(departmentId, membershipId)
