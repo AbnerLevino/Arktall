@@ -35,15 +35,16 @@ trabalho. A tese que o fundador quer pregar: **tudo compõe um só sistema; a em
 | Produto "Arktall RH", plataforma SaaS de RH | Produto **Arktall One**, sistema único com módulos; RH é o primeiro módulo |
 | Empresa "Arktall Software" | Empresa **Arktall** |
 | Público: pequenas e médias empresas em geral | Público inicial: **software houses e empresas de desenvolvimento**, com todos os seus setores |
-| Vínculo só `CANDIDATE`/`EMPLOYEE`, desligamento com motivos de CLT | Precisa tratar **CLT, PJ, estágio, temporário e aprendiz**, com data de fim de contrato |
-| Nenhum evento de domínio | Admissão, realocação, troca de papel e desligamento passam a **publicar eventos** consumidos pelos módulos |
+| Vínculo só `CANDIDATE`/`EMPLOYEE`, desligamento com motivos de CLT | **CLT, PJ, estágio, temporário e aprendiz**: tipo, vigência, fim e motivo de término no `employment_contract` (`DEC-RH-53`); termo geral **colaborador** (`DEC-RH-52`) |
+| Nenhum evento de domínio | Admissão, realocação, troca de papel e desligamento passam a **publicar eventos** consumidos pelos módulos (outbox proposta, `DEC-RH-56`) |
 | Sem conceito de acessos externos | Módulo **Acessos**: o Arktall é a fonte da verdade sobre os acessos da empresa |
 | Mensageria planejada como "conversa da candidatura" | Mensageria como **motor de conversas genérico** (base do chat interno e do Desk) |
 | Etapa 2 (planos/features) adiada como cobrança | Etapa 2 vira também o **licenciamento de módulos** (`@RequireFeature` = módulo contratado) |
 
 **Continua valendo integralmente:** toda a Etapa 1 (agora entendida como **núcleo da plataforma**, não "o RH"), todo o plano
 do MVP-1 (`docs/MVP-1-DESENHO-TECNICO.md`), o MVP-2/3/4, o Portal do contador e todas as decisões `DEC-RH-01`…`DEC-RH-45` em
-`docs/DECISOES-TECNICAS.md`, salvo onde este arquivo disser explicitamente o contrário.
+`docs/DECISOES-TECNICAS.md`, salvo onde este arquivo disser explicitamente o contrário. As decisões da nova direção são
+`DEC-RH-46`…`58` (rodada de 2026-11-29).
 
 **Fora do escopo desta versão do arquivo:** documentação de arquitetura, de segurança e de modelagem de dados da nova direção
 — será feita numa etapa separada. Até lá, o modelo de dados vigente é o de `docs/modelo-de-dados-v2.md` +
@@ -52,7 +53,7 @@ do MVP-1 (`docs/MVP-1-DESENHO-TECNICO.md`), o MVP-2/3/4, o Portal do contador e 
 ## Organização atual dos módulos (pacotes)
 
 ```
-com.arktall.rh            (rename para com.arktall proposto na Fase 0 — ver P-4)
+com.arktall               (renomeado de com.arktall.rh em 2026-11-29 — DEC-RH-55)
   identity/      pessoa, sessão/refresh token, autenticação
   platform/      platform_admin — administração das empresas clientes
   company/       company, department, department_manager
@@ -88,9 +89,10 @@ apps/            (MVP-1, ainda não criado)
 ## 2. Módulos e ordem macro
 
 6. **[F]** Ordem macro: **RH (com todas as funcionalidades de RH + DP gradual) → Acessos + TI + Chamados internos → Desk →
-   demais módulos**. Todos se compõem num só sistema.
-7. **[F]** RH continua com os dois lados decididos pelo fundador em 2026-11-18 (ainda não registrado como `DEC` — registrar na
-   Fase 0.1): recrutamento/RH estratégico e DP burocrático. A visão de longo prazo do RH permanece: documentos gerados a partir
+   demais módulos**. Todos se compõem num só sistema. **P-2 resolvida (`DEC-RH-47`):** Acessos v1 logo depois da base;
+   **recrutamento depois** (o vendável agora é admissão + Acessos + TI). A modelagem do candidato fica. A história do MVP
+   passa a ser admissão → acessos no primeiro dia → realocação → desligamento seguro com comprovante.
+7. **[F]** RH continua com os dois lados decididos pelo fundador em 2026-11-18 (`DEC-RH-48`): recrutamento/RH estratégico e DP burocrático. A visão de longo prazo do RH permanece: documentos gerados a partir
    dos dados (admissão, rescisão com cálculo, férias, ponto, atestados validados digitalmente), desligamento completo com
    assinatura digital, ponto pelo celular com biometria, promoção com confirmação humana após ver o desempenho. **O contador é
    ator do sistema, mas o Arktall não vira sistema de contabilidade** (`DEC-RH-42`, `DEC-RH-44`).
@@ -122,6 +124,11 @@ apps/            (MVP-1, ainda não criado)
 15. **[F]** **BI**: futuro, como camada que lê os dados de toda a estrutura da empresa. Ler o financeiro (sem ser contabilidade)
     e permitir análise e decisão. **[R]** Confiança em degraus (começa com dados dos próprios módulos; financeiro via integração
     com ERP/contador depois); camada semântica de métricas; nunca rodar análise no banco transacional; decisão sempre humana.
+15b. **[F]** **Módulo, feature e núcleo** (`DEC-RH-51`): módulo = um sistema (RH, Acessos, TI, Desk…), agrupamento do que o
+    sistema oferece, aparece como app; feature = funcionalidade dentro de **um** módulo; o plano lista features e um módulo
+    está contratado quando a empresa tem ao menos uma feature dele. Regras: (1) **o núcleo não é módulo** (pessoa, empresa,
+    departamento, identidade, permissões sempre ligados, nunca vendidos à parte); (2) **feature que cruza módulos pertence a
+    quem executa** (ação → reação: "admissão dispara acessos" é do Acessos); (3) **módulo não é produto**.
 
 ## 3. Acessos — conceito
 
@@ -134,12 +141,17 @@ apps/            (MVP-1, ainda não criado)
       execução em três modos: **(a) manual guiado** (tarefa com responsável, prazo e evidência — vale para qualquer sistema,
       inclusive VPN de cliente e servidor legado); **(b) automático via API**, usando a conta que o cliente já paga (GitHub,
       Google Workspace, Microsoft 365); **(c) futuro: login pelo Arktall** (SSO/SCIM), quando o acesso passa a ser literalmente
-      do Arktall.
+      do Arktall. **Primeiro conector: GitHub** (`DEC-RH-49`).
+    - **Papéis × pacotes (`DEC-RH-58`, [R] para a rodada da Fase 2):** pacote = **função + acréscimo por nível + acréscimo por
+      projeto** (no GitHub: times da organização); precisa de **catálogo de funções** (hoje `job_title` é texto livre).
+      Prova feita: os papéis atuais cobrem tudo do Acessos v1 **menos** cadastrar sistemas/pacotes e conectar o GitHub App
+      (CTO/tech lead/DevOps). Como `MembershipRole` tem um valor por vínculo, a recomendação é uma concessão separada,
+      **administrador do módulo**, e não um papel novo no enum.
 18. **[R]** Diferenciais da jornada com acessos: pacote de acessos por cargo/projeto; **realocação interna** remove o acesso
     antigo e concede o novo (evita acúmulo de privilégios); desligamento com plano ordenado (encerrar sessões, suspender e-mail
     sem excluir, remover do GitHub/nuvem, transferir arquivos ao gestor, resposta automática, devolução de equipamento com
     termo, **lista de segredos compartilhados que a pessoa conhecia para rotação**); **comprovante de desligamento** datado para
-    a software house apresentar aos clientes dela; PJ e temporários com acesso que **expira com o contrato**; detecção de
+    a software house apresentar aos clientes dela; contratos com data de fim (PJ, temporário, estágio, experiência) com acesso que **expira com o contrato**; detecção de
     desvio (acesso criado fora do Arktall); revisão periódica de acessos pelo gestor; dev pronto no primeiro dia.
 19. **[R]** Funcionalidade derivada: alerta de **licença ociosa** (removido do GitHub não reduz licenças pagas
     automaticamente — avisar o cliente).
@@ -170,25 +182,33 @@ apps/            (MVP-1, ainda não criado)
     de apps e contrato de cards. **O RH usa a pessoa; não é dono dela.**
 26. **[R]** Eventos de domínio publicados nas operações que já existem em `MembershipService`: `hireEmployee`,
     `hireCandidate`, `transfer`, `changeRole`, `terminate` → `PessoaAdmitida`, `PessoaRealocada`, `PapelAlterado`,
-    `PessoaDesligada` (nomes finais em inglês no código, seguindo a convenção). Começar com
-    `@TransactionalEventListener(AFTER_COMMIT)`; migrar para **tabela de outbox** antes do primeiro conector real.
-27. **[R] Regra de segurança fixa:** **nunca chamar API externa dentro da transação do banco.** Provisionamento é tarefa
+    `PessoaDesligada` (nomes finais em inglês no código, seguindo a convenção). **Revisto (`DEC-RH-56`, [R]):** usar
+    **tabela de outbox desde o início**, gravada na mesma transação da operação. Motivo: o `CompanyRlsFilter` aplica
+    `app.current_company_id` só dentro da transação da requisição; um listener `AFTER_COMMIT` rodaria sem esse contexto e
+    falharia fechado ao gravar em tabela com RLS.
+27. **[R] Regra de segurança fixa (`DEC-RH-57`):** **nunca chamar API externa dentro da transação do banco.** Provisionamento é tarefa
     assíncrona, idempotente, com retry e máquina de estados (pendente → executando → concluída/falhou). Reconciliação compara
     o estado esperado com o real.
 28. **[R]** Conectores atrás de uma interface comum (`provisionar`, `revogar`, `listarEstadoReal`); tokens criptografados,
     permissão mínima por conector, auditoria de tudo. O Arktall guarda tokens com poder de administrador — **segurança é
     existencial**.
-29. **[R]** Tipo de contrato no vínculo (`employment_type`: CLT, PJ, estágio, temporário, aprendiz) + data de fim de contrato
-    para PJ/temporário.
+29. **[F]** **Contratos (`DEC-RH-53`):** tipo (`employment_type`: CLT, experiência/prazo determinado, aprendiz, estágio,
+    temporário, PJ), vigência, data de fim e **motivo de término** moram no **`employment_contract`** com vigência (v2 §8),
+    não no vínculo; mudança de contrato abre nova vigência no mesmo vínculo. Um `CHECK` no próprio contrato amarra motivo ×
+    tipo (matriz **provisória** até validação com contador). **O que a lei fixa o sistema impõe; a política da empresa ela
+    configura.** Planejamento completo: `docs/CONTRATOS-E-PROCESSOS-DP.md`.
 30. **[R]** Alocação em projeto/cliente separada de departamento (acessos dependem do projeto). Pode entrar na segunda versão
     do módulo de Acessos, mas o desenho deve prever.
 31. **[R]** Mensageria modelada genericamente: conversa, participante (interno ou externo), mensagem, anexo, canal (interno,
     webchat, e futuramente outros). Candidato e cliente do Desk são participantes externos no mesmo modelo.
 32. **[R]** Diferenças entre segmentos tratadas por **configuração** (regras como dado, campos e fluxos personalizáveis, pacotes
     por segmento), nunca por `if` de segmento no código.
-33. **[R]** Renomear agora, antes do deploy zero e enquanto é barato: pacote `com.arktall.rh` → `com.arktall` (módulos como
-    pacotes de primeiro nível), classe principal, artefato Maven, banco `arktall_rh` → `arktall` e repositório. **Confirmar na
-    Fase 0 (P-4).**
+33. **[F]** Rename (`DEC-RH-55`): pacote `com.arktall.rh` → `com.arktall`, classe principal, artefato Maven, banco
+    `arktall_rh` → `arktall`. Não depende da P-3. Repositório no GitHub e pasta local: renomear depois da P-3.
+33b. **[F]** **P-1 resolvida (`DEC-RH-54`):** os vínculos da própria pessoa saem por **uma função do banco** que liga
+    `app.current_person_id`, lê e desliga, com uma policy nova em `membership`. Nenhum filtro Java mexe nessa configuração (teste
+    de salvaguarda). `SECURITY DEFINER` simples não funciona aqui: o app é dono das tabelas, sem `BYPASSRLS`, e o `FORCE` aplica
+    o RLS ao dono. O mesmo vale para a `company_has_feature` do `DEC-RH-17`, que fica revista.
 
 ## 6. Decisões existentes mantidas (resumo técnico do repositório) **[E]**
 
@@ -214,21 +234,21 @@ apps/            (MVP-1, ainda não criado)
 41. Histórico só de acréscimo: vigência fecha, nunca é reescrita; status e concessões guardam autor e motivo.
 42. Regras específicas do Postgres testadas contra Postgres real (Testcontainers), nunca H2.
 43. Cobrança e gateway fora do sistema; operação comercial manual pelo `platform_admin`.
-44. MVP enxuto, mas completo e caprichado (`DEC-RH-36`). MVP pronto = a história do vídeo funciona de ponta a ponta
-    (`DEC-RH-34`). Admissão com dado real só depois de `DA-07`/`DA-08` e orientação jurídica.
+44. MVP enxuto, mas completo e caprichado (`DEC-RH-36`). MVP pronto = a história funciona de ponta a ponta — agora
+    admissão → acessos → realocação → desligamento seguro (`DEC-RH-47`, substitui a história do `DEC-RH-34`). Admissão com dado real só depois de `DA-07`/`DA-08` e orientação jurídica.
 45. Migrations editáveis até o deploy zero (`DEC-RH-22`); depois, imutáveis.
 
 ## 7. Pendências abertas
 
-- **P-1** — RLS × `GET /api/me`: a tela inicial precisa listar as empresas da pessoa, mas o RLS de `membership` só deixa ver
-  uma empresa por vez. **[R]** Segunda policy "cada pessoa vê os próprios vínculos" (preferida) ou função `SECURITY DEFINER`.
-- **P-2** — Ordem das fases 2, 3 e 4: Acessos v1 logo depois da base (recomendação: pequeno, custo zero, usa código existente,
-  vendável cedo) **ou** mensageria → recrutamento → admissão primeiro (mantém a história da vaga). A motivação do fundador
-  pesa na decisão.
-- **P-3** — Nome final do produto: "Arktall One" (atual) ou só "Arktall".
-- **P-4** — Rename de pacote, banco e repositório (decisão 33).
+> Resolvidas em 2026-11-29: **P-1** (`DEC-RH-54`), **P-2** (`DEC-RH-47`), **P-4** (`DEC-RH-55`).
+
+- **P-3** — Nome final do produto: "Arktall One" (atual) ou só "Arktall". Depois dela: renomear repositório e pasta local.
 - **P-5** — Validação: conversar com 3–4 software houses sobre como fazem hoje entrada e saída de pessoas e o que mais dói
   (pessoas, suporte ou desenvolvimento). O resultado pode reordenar as fases a partir da Fase 2.
+- **P-6** — Validar com contadores a matriz de contratos e os nomes finais de `employment_type`
+  (`docs/CONTRATOS-E-PROCESSOS-DP.md`, `DEC-RH-53`).
+- **P-7** — Confirmar as propostas `DEC-RH-56` (outbox desde o início) e `DEC-RH-57` (API externa fora da transação).
+- **P-8** — Rodada da Fase 2: `DEC-RH-58` (administrador do módulo, catálogo de funções com nível).
 
 ---
 
@@ -243,15 +263,17 @@ apps/            (MVP-1, ainda não criado)
 
 | Passo | O quê | Arquivos/áreas impactados | Status |
 |---|---|---|---|
-| 0.1 | Registrar decisões novas (`DEC-RH-46`+: direção Arktall One, módulos, público, RH estratégico + DP de 2026-11-18, conceito de acessos, custo zero, e-mail, eventos, regra de API fora da transação). Itens **[R]** entram como propostos até o fundador confirmar | `docs/DECISOES-TECNICAS.md` | A fazer |
+| 0.1 | Registrar decisões novas (`DEC-RH-46`…`58`). Itens **[R]** entram como `PROPOSTA` | `docs/DECISOES-TECNICAS.md` | Concluído (2026-11-29) |
 | 0.2 | Atualizar passagem de contexto para a nova direção | `claudedoc.md` | Concluído (2026-11-29) |
 | 0.3 | Nota de topo nos docs antigos apontando a nova direção (sem reescrever) | `docs/Arktall RH - Docs/01-visao-produto-arquitetura.md`, `docs/Arktall RH - Docs/02-engenharia-software.md` | Concluído (2026-11-29) |
-| 0.4 | Decidir P-3 e P-4; se aprovado, rename num commit só | `pom.xml` (groupId/artifactId/nome), `src/main/java/com/arktall/rh/**` → `src/main/java/com/arktall/**`, `ArktallRhApplication.java`, `src/test/java/com/arktall/rh/**`, `ArktallRhApplicationTests.java`, `application.yml`, `application-demo.yml`, `application-test.yml` (nome do banco), referências em docs; repositório no GitHub (renomear mantém redirecionamento) | A fazer |
-| 0.5 | Decidir e implementar P-1 | `V6__create_membership_table.sql` (policy nova, editável pela `DEC-RH-22`) e, se necessário, `CompanyRlsContext`/setting de pessoa; testes de integração | A fazer |
+| 0.4 | Rename (P-4, `DEC-RH-55`) num commit só. Repositório e pasta local esperam a P-3 | `pom.xml` (artifactId/nome), `src/main/java/com/arktall/rh/**` → `src/main/java/com/arktall/**`, `ArktallRhApplication.java` → `ArktallApplication.java`, `src/test/java/com/arktall/rh/**`, `application.yml` (nome e banco) | A fazer (próximo commit) |
+| 0.5 | Implementar P-1 (`DEC-RH-54`): policy `person_id = app.current_person_id` + função do banco que liga, lê e desliga a configuração | `V6__create_membership_table.sql` (policy + função, editável pela `DEC-RH-22`), `MembershipRepository` (consulta nativa à função), teste de integração contra Postgres real (pessoa A não vê vínculos da pessoa B; fora da função a policy não libera nada), teste de salvaguarda (nenhum `.java` cita `app.current_person_id`) | A fazer |
 | 0.6 | `@Transactional` explícito em `changeRole` (duas gravações: vínculo + encerramento de gerências) | `membership/membership/MembershipService.java`, `MembershipServiceTest.java` | A fazer |
-| 0.7 | Tipo de contrato e fim de contrato no vínculo | `V6__create_membership_table.sql` (colunas `employment_type`, `contract_end_date` + `CHECK`), novo enum `EmploymentType`, `Membership.java`, `MembershipService.java` (`hireEmployee`/`hireCandidate`), `MembershipController.java`, `DemoDataSeeder.java`, testes | A fazer |
+| 0.7 | Planejamento de contratos e processos de DP (substitui "colunas no vínculo") | `docs/CONTRATOS-E-PROCESSOS-DP.md` | Concluído (2026-11-29) — matriz provisória (P-6) |
+| 0.8 | `employment_contract` com vigência (v2 §8) + `employment_type`, data de fim e motivo de término com `CHECK` da matriz | nova migration (`employment_contract`, `btree_gist` para RI-16), novo subpacote `membership/contract/` (entidade, enum `EmploymentType`, repositório), `MembershipService` (`hireEmployee`/`hireCandidate` abrem o contrato; `terminate` fecha com motivo), `MembershipController` (DTOs), `DemoDataSeeder`, testes. **Rodada antes:** nomes finais dos tipos, se `membership.end_reason` sai, configuração da empresa (lei × política) agora ou depois | A fazer |
 
-**Pronto quando:** decisões escritas, código renomeado (se aprovado), P-1 resolvida, `mvn verify` verde.
+**Pronto quando:** decisões escritas, código renomeado, P-1 implementada, `changeRole` transacional, contrato com vigência no
+lugar, `mvn verify` verde.
 
 ## Fase 1 — Base usável (MVP-1 já planejado) · `Em andamento` (passo 1 feito, falta 1b)
 
@@ -262,7 +284,7 @@ Detalhe completo em `docs/MVP-1-DESENHO-TECNICO.md`.
 | Passo | O quê | Arquivos/áreas impactados | Status |
 |---|---|---|---|
 | 1 | Leituras + CORS + seed demo | feito (`00f8d17`) | Concluído |
-| 1b | `GET /api/me` (depende da P-1) | `identity/` (novo controller/serviço), `membership/membership/MembershipQueryService.java`, testes | A fazer |
+| 1b | `GET /api/me` (usa a função do banco do passo 0.5) | `identity/` (novo controller/serviço), `membership/membership/MembershipQueryService.java`, testes | A fazer |
 | 2 | Cadastro completo da empresa + CNPJ normalizado alfanumérico com raiz + `activated_at` + código de ativação | `V3__create_company_table.sql`, `company/company/*` (`Company`, `CnpjValidator`, `CompanyService`, `CompanyController`), nova migration `company_activation_code`, novo pacote de ativação, testes | A fazer |
 | 3 | Convite de equipe + Primeiros passos (progresso derivado) | nova migration `company_invite`, novo pacote de convite, `MembershipService` (aceite cria vínculo ou converte candidato via `hireCandidate`), testes | A fazer |
 | 3b | Acesso de suporte + "lembrar de mim" | nova migration `support_access_grant`, `V2__create_session_table.sql` (`remember_me`), `identity/session/*`, `platform/*`, testes | A fazer |
@@ -273,19 +295,21 @@ Detalhe completo em `docs/MVP-1-DESENHO-TECNICO.md`.
 
 **Em paralelo:** P-5 (conversas de validação com software houses).
 
-## Fase 2 — Acessos v1, manual e custo zero · `A fazer` (ordem sujeita à P-2)
+## Fase 2 — Acessos v1, manual e custo zero · `A fazer` (vem logo depois da Fase 1 — `DEC-RH-47`)
+
+**Rodada antes:** `DEC-RH-58` (administrador do módulo, catálogo de funções com nível), confirmação da `DEC-RH-56`.
 
 **Objetivo:** admitir, realocar e desligar alguém gera e fecha todas as tarefas de acesso, com histórico e comprovante.
 Demonstrável para software house **sem nenhum conector**.
 
 | Passo | O quê | Arquivos/áreas impactados |
 |---|---|---|
-| 2.1 | Eventos de domínio do vínculo (`AFTER_COMMIT`) | `membership/membership/MembershipService.java` (publicar em `hireEmployee`, `hireCandidate`, `transfer`, `changeRole`, `terminate`), novas classes de evento em `membership/`, testes |
-| 2.2 | Catálogo de sistemas da empresa (responsável, modo `MANUAL`/`AUTOMATIC`) | novo pacote `access/`, nova migration (`access_resource`), RLS e FKs compostas no padrão |
-| 2.3 | Pacotes de acesso por cargo/departamento | `access/`, migrations (`access_package`, `access_package_item`) |
+| 2.1 | Eventos de domínio do vínculo e do contrato, gravados em **tabela de outbox** na mesma transação (`DEC-RH-56`) | `membership/membership/MembershipService.java` (publicar em `hireEmployee`, `hireCandidate`, `transfer`, `changeRole`, `terminate` e na troca de contrato), migration `domain_event_outbox`, worker, testes |
+| 2.2 | Catálogo de sistemas da empresa (responsável, modo `MANUAL`/`AUTOMATIC`) + concessão **administrador do módulo** (`DEC-RH-58`) | novo pacote `access/`, novas migrations (`access_resource`, concessão de administrador de módulo), RLS e FKs compostas no padrão |
+| 2.3 | Catálogo de funções com nível + pacotes de acesso por **função + nível + projeto** (`DEC-RH-58`) | núcleo (catálogo de funções), `access/`, migrations (`access_package`, `access_package_item`) |
 | 2.4 | Concessões com histórico só de acréscimo + tarefas de conceder/revogar com responsável, prazo e evidência | `access/`, migrations (`access_grant`, `provisioning_task`), listeners dos eventos da 2.1 |
 | 2.5 | Plano de desligamento ordenado (incluindo segredos compartilhados para rotação e devolução de equipamento) + **comprovante PDF** | `access/`, biblioteca de PDF a decidir na rodada (custo zero) |
-| 2.6 | Expiração por fim de contrato (PJ/temporário) | `access/` (rotina agendada), usa `contract_end_date` da Fase 0 |
+| 2.6 | Expiração por fim de contrato (PJ, temporário, estágio, experiência) | `access/` (rotina agendada), usa a data de fim do `employment_contract` (passo 0.8) |
 | 2.7 | Telas + cards de pendência no Início | `apps/ui/src/features/access`, Início |
 
 ## Fase 3 — Mensageria (MVP-2) · `A fazer`
@@ -296,6 +320,10 @@ ao abrir a tela; confirmação de leitura; conversas `DIRECT`/`GROUP` entre func
 `apps/ui/src/features/messaging`.
 
 ## Fase 4 — Recrutamento e admissão (MVP-3 e MVP-4) · `A fazer`
+
+> **Revisto em 2026-11-29 (`DEC-RH-47`):** a **admissão** faz parte do vendável (admissão + Acessos + TI) e o **recrutamento**
+> vem depois, no tempo certo. A divisão desta fase (admissão antes, recrutamento depois de TI) e a posição da Fase 3 entram na
+> rodada antes da Fase 3. O texto abaixo é o planejamento original, ainda válido no conteúdo.
 
 **Objetivo:** vaga → candidatura → funil → contratação → admissão, e a pessoa admitida dispara o pacote de acessos da Fase 2.
 A história completa existe: da vaga ao primeiro dia com acessos e ao desligamento seguro. **Portão:** pelo menos uma empresa
@@ -373,7 +401,8 @@ segmentos via pacotes de configuração.
 11. **Nenhum serviço pago de terceiros** sem aprovação explícita do fundador.
 12. Mantenha as convenções da seção "Decisões existentes mantidas" (UUID, `TIMESTAMPTZ`/`DATE`, enum `VARCHAR` + `CHECK`, FKs
     compostas com `company_id`, RLS em toda tabela de negócio, histórico só de acréscimo, testes contra Postgres real).
-13. Nas telas, nunca use "vínculo"/"membership": use "pessoa", "funcionário", "equipe" (`DEC-RH-35`).
+13. Nas telas, nunca use "vínculo"/"membership": use "pessoa", "colaborador" (termo geral), "equipe" (`DEC-RH-35`,
+    `DEC-RH-52`). "Funcionário" só para quem é empregado de fato (CLT e aprendiz); rótulo de motivo de término por tipo.
 
 ## Comunicação com o fundador
 
@@ -394,7 +423,7 @@ segmentos via pacotes de configuração.
 
 ## Onde paramos
 
-- **Fase atual:** Fase 0 em andamento (0.2 e 0.3 concluídos em 2026-11-29); Fase 1 parada no passo 1b (espera P-1).
-- **Próximo passo:** Fase 0.1 — registrar as decisões novas em `docs/DECISOES-TECNICAS.md`; depois decidir P-1, P-3 e P-4.
-- **Testes:** 71 verdes em 2026-11-22 (último commit conhecido: `67be9be`). Se houver trabalho local não enviado depois disso,
-  o fundador atualiza esta seção.
+- **Fase atual:** Fase 0 em andamento — 0.1, 0.2, 0.3 e 0.7 concluídos em 2026-11-29; rename (0.4) no commit seguinte.
+- **Próximo passo:** 0.6 (`@Transactional` no `changeRole`, o menor) → 0.5 (P-1 por função do banco) → rodada curta do 0.8 →
+  0.8 (`employment_contract`). Depois, Fase 1 no passo 1b.
+- **Testes:** `systemctl --user start podman.socket` e `mvn verify` (71 verdes em 2026-11-22).

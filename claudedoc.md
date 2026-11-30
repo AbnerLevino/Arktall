@@ -1,8 +1,8 @@
-# claudedoc.md — Passagem de contexto (2026-11-29): nova direção Arktall One
+# claudedoc.md — Passagem de contexto (2026-11-29, noite): rodada da Fase 0 e rename
 
 > **Para o assistente que abrir uma sessão nova:** leia `CLAUDE.md` inteiro → **este arquivo inteiro** →
-> `docs/DECISOES-TECNICAS.md` (as decisões `DEC-RH-01`…`45` continuam valendo) → `docs/MVP-1-DESENHO-TECNICO.md` (o como
-> fazer do MVP-1, que continua válido). Em conflito, o `CLAUDE.md` prevalece.
+> `docs/DECISOES-TECNICAS.md` (seção "Nova direção Arktall One — 2026-11-29", `DEC-RH-46`…`58`) →
+> `docs/CONTRATOS-E-PROCESSOS-DP.md` → `docs/MVP-1-DESENHO-TECNICO.md` (continua válido). Em conflito, o `CLAUDE.md` prevalece.
 >
 > **Ponto exato de retomada:** seção 4 ("Próximo passo").
 >
@@ -11,56 +11,66 @@
 
 ---
 
-## 1. O que aconteceu nesta sessão (2026-11-29, planejamento, sem código)
+## 1. O que aconteceu em 2026-11-29
 
-Sessão longa de estratégia de produto com o fundador. Nenhum arquivo de código foi alterado. Resultado:
+**Sessão 1 (planejamento, sem código):** nova direção **Arktall One** — sistema único com núcleo e módulos (RH, Acessos, TI,
+Chamados internos, Desk; no futuro Projetos, Lousa, área de trabalho completa e BI); empresa **Arktall**; público inicial
+software houses, todos os setores. `CLAUDE.md` reescrito, notas de topo nos docs antigos. Commit `71005aa`.
 
-1. **Nova direção:** o produto deixa de ser "Arktall RH" e passa a ser **Arktall One** — um sistema único com módulos (RH,
-   Acessos, TI, Chamados internos, Desk e, no futuro, Projetos, Lousa, área de trabalho completa e BI). A empresa passa a se
-   chamar **Arktall** (sem "Software").
-2. **Público inicial:** software houses e empresas que desenvolvem software, servindo todos os setores dessas empresas.
-3. **RH continua sendo o primeiro módulo**, com recrutamento/RH estratégico e DP burocrático (decisão do fundador de
-   2026-11-18, ainda sem `DEC` registrado).
-4. **Acessos** é o diferencial do RH para software houses: o Arktall é a fonte da verdade sobre quem tem acesso a quê. Duas
-   camadas (dentro do Arktall; sistemas externos da empresa) e três modos de execução (manual guiado, automático via API usando
-   a conta do cliente, futuro login pelo Arktall).
-5. **Custo zero com terceiros agora.** Verificado: GitHub App, Google Admin SDK (domain-wide delegation) e Microsoft Graph
-   (APIs padrão) não geram custo para a Arktall nesta escala. Sem e-mail próprio: o Arktall orquestra o e-mail do cliente.
-6. **Desk** = suporte e atendimento a clientes da empresa, dentro do sistema (conversa e ligação), sem canal externo.
-7. O repositório foi analisado. Achados: a Etapa 1 é o núcleo da plataforma e continua inteira; `MembershipService` já tem as
-   operações que vão publicar eventos (`hireEmployee`, `hireCandidate`, `transfer`, `changeRole`, `terminate`); `changeRole`
-   faz duas gravações sem `@Transactional` explícito (protegido hoje só pela transação do `CompanyRlsFilter` na rota HTTP);
-   o vínculo não distingue CLT/PJ e os motivos de desligamento são de CLT.
-8. `CLAUDE.md` reescrito com a nova direção, todas as decisões (marcadas **[F]** fundador, **[R]** recomendação pendente,
-   **[E]** existente), o plano em fases (0 a 8+) e o protocolo de operação. Nota de topo adicionada em
-   `docs/Arktall RH - Docs/01-visao-produto-arquitetura.md` e `02-engenharia-software.md`.
-9. O repositório foi deixado público temporariamente para a análise; o fundador vai voltá-lo para privado.
+**Sessão 2 (rodada de decisão da Fase 0 + rename):**
+1. O assistente analisou o código à luz da nova direção. Achados que o `CLAUDE.md` não tinha:
+   - **`AFTER_COMMIT` × RLS:** o `CompanyRlsFilter` aplica `app.current_company_id` só dentro da transação da requisição;
+     um listener `AFTER_COMMIT` rodaria sem contexto e falharia fechado. → outbox desde o início (`DEC-RH-56`, proposta).
+   - **`SECURITY DEFINER` × `FORCE`:** o app (`arktall_app`) é dono das tabelas, sem `BYPASSRLS`, e o `FORCE` aplica o RLS ao
+     dono; uma função `SECURITY DEFINER` simples voltaria vazia. Vale também para a `company_has_feature` do `DEC-RH-17`.
+   - **Fim de contrato** não é só PJ/temporário (estágio, aprendiz, experiência também).
+   - **PJ não é funcionário** (risco de vínculo empregatício); motivos de desligamento são de CLT.
+   - **Papéis:** a "prova" de que os papéis atuais bastavam **falhou** num ponto — cadastrar sistemas, montar pacotes e
+     conectar o GitHub App (CTO/tech lead/DevOps). `MembershipRole` tem um valor por vínculo. → concessão "administrador do
+     módulo" (`DEC-RH-58`, proposta para a Fase 2). O fundador tinha desconfiado disso; ele concordou "passivamente" e pediu
+     prova — a prova está no `DEC-RH-58`.
+2. Decisões registradas (`docs/DECISOES-TECNICAS.md`):
+   - `DEC-RH-46` direção Arktall One · `47` ordem dos módulos, **P-2 resolvida: recrutamento depois**, nova história do MVP
+     (admissão → acessos → realocação → desligamento seguro), substitui o `DEC-RH-34` · `48` RH com dois lados (18/11) ·
+     `49` Acessos fonte da verdade, GitHub primeiro · `50` custo zero, sem e-mail próprio · `51` módulo × feature × núcleo
+     (3 regras) · `52` **"colaborador"** como termo geral · `53` contratos no `employment_contract`, motivo de término no
+     contrato com `CHECK`, lei fixa × política configurável, matriz **provisória** · `54` **P-1 por função do banco** +
+     policy própria + teste de salvaguarda · `55` rename para `com.arktall`.
+   - Propostas: `56` outbox · `57` API externa fora da transação · `58` papéis/pacotes/administrador do módulo.
+3. Novo `docs/CONTRATOS-E-PROCESSOS-DP.md`: tipos de contrato, base legal (a validar), processos por tipo, lei × política,
+   matriz provisória de término, o que é do Arktall e do contador, impacto no modelo (passo 0.8).
+4. `docs/PROMPT-SISTEMA.md` (direção antiga, nunca commitado) foi apagado a pedido do fundador.
+5. **Rename (`DEC-RH-55`)** feito num commit próprio: `com.arktall.rh` → `com.arktall`, `ArktallRhApplication` →
+   `ArktallApplication`, artefato `arktall`, banco `arktall`. Repositório no GitHub e pasta `~/Arktall-RH` **não** foram
+   renomeados (esperam a P-3).
 
-## 2. Pendências (detalhe na seção "Pendências abertas" do `CLAUDE.md`)
+## 2. Pendências (detalhe em "Pendências abertas" do `CLAUDE.md`)
 
-- **P-1** — RLS × `GET /api/me` (recomendação: policy "cada pessoa vê os próprios vínculos"). Bloqueia o passo 1b do MVP-1.
-- **P-2** — Ordem: Acessos v1 logo depois da base, ou mensageria → recrutamento → admissão primeiro.
-- **P-3** — Nome final: "Arktall One" ou só "Arktall".
-- **P-4** — Rename de pacote (`com.arktall.rh` → `com.arktall`), banco (`arktall_rh` → `arktall`) e repositório.
-- **P-5** — Conversas de validação com 3–4 software houses (em paralelo à Fase 1).
+- **P-3** — nome final ("Arktall One" ou "Arktall"); depois, renomear repositório e pasta local.
+- **P-5** — conversas com 3–4 software houses.
+- **P-6** — validar a matriz de contratos com contadores.
+- **P-7** — confirmar `DEC-RH-56` (outbox) e `DEC-RH-57`.
+- **P-8** — rodada da Fase 2: `DEC-RH-58` e catálogo de funções com nível.
 
-## 3. Ambiente (verificado em 21/11, sem mudança conhecida)
+## 3. Ambiente
 
-- Já tem: Node.js 22 e npm; JDK 21 e Maven em `~/.local/opt`; podman para os testes.
-- Falta para o Tauri (Fase 1, passo 5): Rust (`rustup`, sem sudo) e `webkit2gtk4.1-devel`, `libappindicator-gtk3-devel`,
-  `librsvg2-devel` (via `dnf`, **precisa de sudo** — o fundador roda com `! sudo dnf install ...`).
-- Testes: `systemctl --user start podman.socket` e `mvn verify` (71 verdes em 2026-11-22).
+- Node.js 22 e npm; JDK 21 e Maven em `~/.local/opt`; podman para os testes.
+- Falta para o Tauri (Fase 1, passo 5): Rust (`rustup`) e `webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel`
+  (o fundador roda com `! sudo dnf install ...`).
+- Testes: `systemctl --user start podman.socket` e `mvn verify`.
+- Banco local de desenvolvimento, se for criado: nome `arktall` (antes `arktall_rh`).
 
 ## 4. Próximo passo
 
-Ao retomar, cumprimente, resuma em poucas linhas a nova direção (seção 1 acima) e siga esta ordem, explicando antes o que será
-feito e por quê:
+Ao retomar, cumprimente, resuma em poucas linhas a seção 1 e siga, **explicando antes o que será feito e por quê**:
 
-1. **Fase 0.1** — propor ao fundador o texto das decisões novas para `docs/DECISOES-TECNICAS.md` (a partir de `DEC-RH-46`),
-   com os itens **[R]** marcados como propostos. Só escrever depois do ok.
-2. **Decidir P-1, P-3 e P-4** numa rodada curta. Se o rename (P-4) for aprovado, fazê-lo num commit só, antes de qualquer
-   outro código.
-3. **Fase 0.5 a 0.7** — P-1 implementada, `@Transactional` no `changeRole`, `employment_type` + `contract_end_date`.
-4. Depois: retomar o **MVP-1 no passo 1b** (`GET /api/me`) e seguir a tabela da Fase 1 do `CLAUDE.md`.
+1. **0.6** — `@Transactional` no `MembershipService.changeRole` (duas gravações: vínculo + encerramento de gerências) e
+   teste. É o menor; bom para aquecer.
+2. **0.5** — P-1 (`DEC-RH-54`): policy em `V6__create_membership_table.sql` + função do banco que liga
+   `app.current_person_id`, lê e desliga; consulta no `MembershipRepository`; testes contra Postgres real (A não vê B; fora
+   da função nada é liberado) e teste de salvaguarda. **Migration = arquivo crítico: mostrar o SQL ao fundador antes.**
+3. **Rodada curta do 0.8** — perguntas da seção 7 de `docs/CONTRATOS-E-PROCESSOS-DP.md`.
+4. **0.8** — `employment_contract` com vigência, tipo, fim e motivo de término com `CHECK`.
+5. Depois: Fase 1, passo 1b (`GET /api/me`, usando a função do 0.5).
 
 Cada passo = um commit com descrição por arquivo; testes verdes antes; envio ao GitHub só com o ok do fundador.

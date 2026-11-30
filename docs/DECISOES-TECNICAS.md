@@ -1,4 +1,4 @@
-# Arktall RH — Decisões técnicas e de negócio (continuação do Modelo de Dados v2)
+# Arktall One (antes "Arktall RH") — Decisões técnicas e de negócio (continuação do Modelo de Dados v2)
 
 > Este arquivo existe porque a primeira rodada de decisões do projeto foi tomada num chat que não está mais
 > acessível — só sobreviveu no `docs/modelo-de-dados-v2.md` que o fundador conseguiu exportar. Para não repetir
@@ -7,7 +7,8 @@
 > prevista no v2.
 >
 > Status possíveis: `DECIDIDO`, `EM ABERTO` (aguardando resposta do fundador), `BLOQUEADO` (depende de outra
-> decisão ainda em aberto).
+> decisão ainda em aberto), `PROPOSTA` (recomendação do assistente aguardando confirmação do fundador; não vira
+> código sem confirmação registrada aqui).
 
 ## Fechadas
 
@@ -587,3 +588,155 @@ aquisição de valor para antes disso.
   novas fica visível ou só a contagem.
 - Destino de candidaturas em andamento e conversas contextuais quando a empresa perde o direito.
 - Listagem de vagas do candidato × RLS (ver `DEC-RH-17`).
+
+## Nova direção Arktall One — 2026-11-29
+
+> Rodada de decisão da Fase 0 (`CLAUDE.md`, "Plano de Execução em Fases"). A visão completa e o plano estão no
+> `CLAUDE.md`; aqui fica o registro individual de cada decisão. As decisões `DEC-RH-01`…`45` continuam valendo, salvo
+> onde uma decisão abaixo diz explicitamente que revisa ou substitui uma delas.
+
+### DEC-RH-46 — Arktall One: sistema único com núcleo e módulos · `DECIDIDO` (2026-11-29)
+O produto deixa de ser "Arktall RH" e passa a ser o **Arktall One**: um sistema único para a empresa inteira, com um
+**núcleo** comum (organização, pessoas, identidade, permissões, eventos, conversas) e **módulos** por cima (RH, Acessos,
+TI, Chamados internos, Desk e, no futuro, Projetos, Lousa, área de trabalho completa e BI). A empresa passa a se chamar
+**Arktall** (sem "Software"). Público inicial: **software houses e empresas que desenvolvem software** (referência: 15 a
+100 pessoas), atendendo **todos os setores** delas, não só o desenvolvimento. Outros segmentos depois, por pacotes de
+configuração, nunca por código específico de segmento. **Diferencial:** a pessoa é o gatilho — admitir, realocar e
+desligar dispara o que cada módulo precisa fazer, com histórico e auditoria. **O RH usa a pessoa; não é dono dela.**
+Nome final do produto ("Arktall One" ou só "Arktall") continua em aberto (P-3); até lá, "Arktall One".
+
+### DEC-RH-47 — Ordem dos módulos; recrutamento depois; nova história da demo · `DECIDIDO` (2026-11-29)
+Ordem macro: **RH (ciclo de vida do colaborador + DP gradual) → Acessos + TI + Chamados internos → Desk → demais**.
+**Resolve a P-2:** o Acessos v1 vem logo depois da base (Fase 1), antes de mensageria, recrutamento e admissão
+completa. **Recrutamento (vagas, candidatura, funil, entrevista) entra depois**, quando já houver telas, um fluxo
+completo e tempo para desenvolvê-lo bem. Motivo do fundador: o que vende para software house é **admissão + Acessos +
+TI**; o recrutamento chega de forma natural, no tempo certo. **A modelagem do candidato fica** (`CANDIDATE` no vínculo e
+conversão por `hireCandidate`): já existe, é testada e sustenta o "candidato vira funcionário no mesmo registro".
+**Substitui a história do `DEC-RH-34`:** o MVP pronto passa a ser **admissão → acessos no primeiro dia → realocação →
+desligamento seguro com comprovante**, de ponta a ponta. A admissão direta, sem vaga, já existe (`hireEmployee`).
+
+### DEC-RH-48 — RH com dois lados: estratégico e DP · `DECIDIDO` (2026-11-18, registrado em 2026-11-29)
+O módulo de RH tem os dois lados decididos pelo fundador em 2026-11-18: **recrutamento e RH estratégico** e **DP
+burocrático**. Visão de longo prazo mantida: documentos gerados a partir dos dados (admissão, rescisão com cálculo,
+férias, ponto, atestados validados digitalmente), desligamento completo com assinatura digital, ponto pelo celular com
+biometria, promoção com confirmação humana. O contador é ator do sistema, mas **o Arktall não vira sistema de
+contabilidade** (`DEC-RH-42`, `DEC-RH-44`).
+
+### DEC-RH-49 — Acessos: o Arktall é a fonte da verdade · `DECIDIDO` (2026-11-29)
+O Arktall One guarda quem tem acesso a quê, desde quando, por quê e quem aprovou — cobrindo **os sistemas da empresa**,
+não só o próprio Arktall. **Camada 1:** permissões dentro do Arktall (hoje `MembershipRole` + `@RequireRole`).
+**Camada 2:** acessos aos sistemas externos, com catálogo, pacotes, concessões e histórico no Arktall e três modos de
+execução: **(a) manual guiado** (tarefa com responsável, prazo e evidência; vale para qualquer sistema), **(b) automático
+via API** usando a conta que o cliente já paga, **(c) futuro: login pelo Arktall** (SSO/SCIM). **Primeiro conector: GitHub**
+(GitHub App, gratuito), porque o público inicial são os devs das software houses; os demais sistemas entram depois.
+Acessos é o diferencial do RH para software houses, não o produto inteiro; a jornada é do colaborador (todo cargo).
+
+### DEC-RH-50 — Custo zero com terceiros; sem e-mail próprio · `DECIDIDO` (2026-11-29)
+Nenhum serviço pago de terceiros sem aprovação explícita do fundador; o Arktall precisa se manter por ele mesmo. O
+Arktall **não hospeda e-mail**: orquestra o e-mail do cliente (criar, agrupar, suspender, transferir) e usa provedor
+transacional só para notificações próprias, quando houver orçamento aprovado. Verificado em 2026-11-29: GitHub App,
+Google Admin SDK (domain-wide delegation) e Microsoft Graph (APIs padrão de usuários) não geram custo para a Arktall
+nesta escala — **confirmar escopos e verificação do app Google na implementação**.
+
+### DEC-RH-51 — Módulo, feature e núcleo · `DECIDIDO` (2026-11-29)
+**Módulo = um sistema** dentro do Arktall One (RH, Acessos, TI, Desk…): é o agrupamento do que o sistema oferece e
+aparece como app na área de trabalho. **Feature = uma funcionalidade dentro de um módulo**; cada feature pertence a
+**um** módulo. Encaixa no modelo de planos de 2026-11-20 sem contradizê-lo: o cliente contrata um **plano**, a versão do
+plano lista **features**, e um módulo está "contratado" quando a empresa tem ao menos uma feature dele. `@RequireFeature`
+continua checando por feature (granularidade certa); na Etapa 2 ele passa a ser também o licenciamento de módulos.
+Três regras:
+1. **O núcleo não é módulo:** pessoa, empresa, departamento, identidade e permissões estão sempre ligados e nunca são
+   vendidos à parte. São as camadas que interligam todo o sistema.
+2. **Feature que cruza módulos pertence a quem executa** (ação → reação): "admissão dispara acessos" é do Acessos. Se a
+   empresa não tem Acessos, o evento é publicado e ninguém reage.
+3. **Módulo não é produto:** sem sub-marcas ("Arktall Pessoas", "Arktall Desk" não existem).
+
+### DEC-RH-52 — "Colaborador" como termo geral · `DECIDIDO` (2026-11-29)
+Nas telas, o termo geral para quem trabalha na empresa é **colaborador** (CLT, PJ, estágio, temporário, aprendiz).
+"Funcionário" só para quem é empregado de fato (CLT e aprendiz). Motivo: PJ e estagiário não são empregados, e tratá-los
+como "funcionário" no sistema é o tipo de evidência que sustenta alegação de vínculo empregatício. No código,
+`MembershipType.EMPLOYEE` passa a significar "está dentro da empresa" (oposto de candidato); o tipo real fica em
+`employment_type` (`DEC-RH-53`). Valores técnicos com nome de CLT (ex.: `DISMISSAL_WITHOUT_CAUSE`) ganham **rótulo de tela
+por tipo de contrato** (para PJ: "Encerramento pela empresa"). Complementa o `DEC-RH-35`.
+
+### DEC-RH-53 — Contratos: tipo, vigência e término amarrados · `DECIDIDO` (direção, 2026-11-29); matriz `PROPOSTA` (provisória)
+- **O tipo de contrato fica no contrato, não no vínculo.** `employment_type` (`CLT`, `CLT_FIXED_TERM`/experiência a
+  decidir no documento, `APPRENTICE`, `INTERN`, `TEMPORARY`, `CONTRACTOR` para PJ — nomes finais no documento de
+  contratos) e a data de fim moram no **`employment_contract`** com vigência, já desenhado no v2 §8 (RI-16, RA-14).
+  Mudança de contrato (experiência → indeterminado, estágio → CLT, PJ → CLT) fecha a vigência anterior e abre outra no
+  **mesmo vínculo** — histórico só de acréscimo, RI-04 intacta, e a mudança vira evento que os módulos podem consumir.
+  **Substitui o passo 0.7 original** (colunas `employment_type`/`contract_end_date` em `membership`).
+- **O contrato termina com o seu motivo**, e um `CHECK` dentro do `employment_contract` amarra quais motivos valem para
+  cada tipo (escolha (b) do fundador: amarrar e combinar, sem tabelas de motivos). Motivo de ficar no contrato: um
+  `CHECK` só enxerga a própria linha, então tipo e motivo precisam estar na mesma tabela.
+- **Lei fixa × política configurável:** o que a lei fixa (estágio até 2 anos na mesma empresa, experiência até 90 dias com
+  uma prorrogação, temporário 180 + 90 dias, aprendiz até 2 anos) o sistema impõe e a empresa **não** configura — como
+  dado por tipo de contrato (regra como dado), nunca `if` espalhado. A política da empresa ela configura (padrão de
+  experiência 45 + 45 ou 90, se PJ exige data de fim, antecedência dos avisos). Ideia do fundador: a empresa decide;
+  ajuste: dentro dos limites da lei.
+- **Matriz provisória:** os motivos permitidos por tipo estão em `docs/CONTRATOS-E-PROCESSOS-DP.md` e ficam `PROPOSTA`
+  até a validação com contadores (`docs/PESQUISA-FUTURO-CONTABIL.md` §5). Por quê: é conteúdo jurídico-trabalhista; uma
+  regra errada num `CHECK` bloqueia um término legítimo ou permite um ilegal, e corrigir antes do deploy zero é barato.
+- Planejamento completo (tipos, base legal, processos por tipo, o que o Arktall faz e o que fica com o contador):
+  `docs/CONTRATOS-E-PROCESSOS-DP.md`.
+
+### DEC-RH-54 — P-1: vínculos da própria pessoa por função do banco · `DECIDIDO` (2026-11-29)
+Problema: o `GET /api/me` precisa listar as empresas da pessoa, mas o RLS de `membership` só mostra uma empresa por vez.
+**Achado:** uma função `SECURITY DEFINER` simples **não funciona** neste projeto — o app conecta como `arktall_app`, dono
+das tabelas, sem superusuário e sem `BYPASSRLS`, e todas as tabelas têm `FORCE ROW LEVEL SECURITY`, que aplica o RLS
+também ao dono. A função criada pelas migrations continuaria filtrada e voltaria vazia, sem erro. Banco novo não muda
+isso (é o desenho, não o banco).
+**Decisão:** uma policy nova em `membership` libera linhas onde `person_id = app.current_person_id`, e **só uma função do
+banco** (ex.: `my_memberships(person_id)`) liga essa configuração, lê, desliga e devolve o resultado. Nenhum filtro Java
+mexe nela. Não engana o `FORCE`: é o RLS funcionando como foi feito, com a condição ligada num único ponto pequeno e
+testável. **Salvaguarda:** um teste falha se qualquer código Java mencionar `app.current_person_id`. Descartados:
+papel com `BYPASSRLS` (ignora todo o RLS, exige superusuário fora das migrations) e tirar o `FORCE`.
+O `person_id` continua vindo do token de acesso, como o `companyId` hoje: a confiança no app é a mesma nas duas opções.
+**Revisa o `DEC-RH-17`:** a `company_has_feature` planejada como `SECURITY DEFINER` tem o mesmo problema e deve seguir
+o mesmo padrão quando a Etapa 2 for retomada.
+
+### DEC-RH-55 — Rename para `com.arktall` · `DECIDIDO` (2026-11-29)
+Pacote `com.arktall.rh` → `com.arktall`, classe principal `ArktallRhApplication` → `ArktallApplication`, artefato Maven
+`arktall-rh` → `arktall`, banco `arktall_rh` → `arktall`. Feito agora, antes do deploy zero, enquanto é barato. Os nomes
+escolhidos servem tanto para "Arktall One" quanto para só "Arktall", então **não dependem da P-3**. Renomear o repositório
+no GitHub e a pasta local fica para depois da P-3. Os códigos `DEC-RH-xx` mantêm o prefixo para não quebrar referências.
+
+### DEC-RH-56 — Eventos de domínio pela tabela de outbox desde o início · `PROPOSTA` (2026-11-29)
+As operações de `MembershipService` (`hireEmployee`, `hireCandidate`, `transfer`, `changeRole`, `terminate`) publicam
+eventos de domínio. **Achado:** o plano original começava com `@TransactionalEventListener(AFTER_COMMIT)`, mas o
+`CompanyRlsFilter` abre uma transação para a requisição inteira e aplica `app.current_company_id` com escopo local.
+O listener `AFTER_COMMIT` roda depois desse commit, sem o contexto da empresa: gravar uma tarefa numa tabela com RLS
+falharia fechado, e o listener ainda roda na thread da requisição. **Recomendação:** gravar o evento numa **tabela de
+outbox** na mesma transação da operação (contexto da empresa ativo, evento nunca se perde) e processá-lo por um worker
+separado. Aguarda confirmação do fundador; revisa a decisão 26 do `CLAUDE.md`.
+
+### DEC-RH-57 — Nunca chamar API externa dentro de transação do banco · `PROPOSTA` (2026-11-29)
+Provisionamento é tarefa assíncrona, idempotente, com retry e máquina de estados (pendente → executando →
+concluída/falhou); a reconciliação compara o estado esperado com o real. Conectores atrás de uma interface comum
+(`provisionar`, `revogar`, `listarEstadoReal`), tokens criptografados, permissão mínima por conector, auditoria de tudo.
+O Arktall guarda tokens com poder de administrador: segurança é existencial.
+
+### DEC-RH-58 — Papéis, pacotes e administrador do módulo · `PROPOSTA` (2026-11-29; rodada da Fase 2)
+Duas perguntas separadas: **(1) o que a pessoa pode fazer dentro do Arktall** (camada 1) e **(2) o que a pessoa recebe
+ao entrar** (camada 2: times do GitHub, equipamentos, pedidos).
+- **Pacote = função + acréscimo opcional por nível + acréscimo por projeto.** Ideia do fundador: devs backend recebem em
+  geral os mesmos ativos e acessos, mudando o nível. Ajuste: o nível às vezes muda o acesso (sênior com produção ou
+  admin de repositório). No GitHub, cada pacote vira um conjunto de **times da organização** (função "Backend" → time
+  `backend`; projeto "Cliente X" → time `cliente-x`).
+- **Lacuna:** o cargo hoje é `job_title` (texto livre); não dá para pendurar pacote em texto livre. Precisa de um
+  **catálogo de funções** com nível. Decidir na rodada da Fase 2.
+- **Prova sobre papéis (feita em 2026-11-29):** das ações do Acessos v1, todas estão cobertas pelos papéis atuais
+  (`HR`/`ADMIN` disparam; `MANAGER` aprova e revisa; o "responsável do sistema" do catálogo executa; `MEMBER` vê os
+  próprios acessos) **menos uma**: cadastrar sistemas, montar pacotes e conectar o GitHub App, que numa software house é
+  do CTO, tech lead ou DevOps. Dar `ADMIN` a essa pessoa é poder demais (convida admins, mexe na empresa, vê dados de RH).
+  E `MembershipRole` tem **um valor por vínculo**: o tech lead é `MANAGER` **e** cuida dos acessos, então um papel `IT`
+  no enum não resolve. O fundador estava certo em desconfiar de "nenhum papel novo".
+- **Recomendação:** `MembershipRole` continua sendo o papel na hierarquia e no RH; entra uma concessão separada,
+  **administrador do módulo** (vínculo, módulo, quem concedeu, quando, revogação; histórico só de acréscimo). Serve
+  depois para TI. Atendente do Desk (papel operacional de muita gente) fica para a rodada do Desk.
+
+### Pendências registradas na rodada de 2026-11-29 · `EM ABERTO`
+- **P-3** — Nome final do produto: "Arktall One" ou só "Arktall". Depois dela: renomear repositório e pasta local.
+- **P-5** — Conversar com 3–4 software houses sobre entrada e saída de pessoas e o que mais dói.
+- **Matriz de contratos** (`DEC-RH-53`) — validar com contadores; nomes finais de `employment_type`.
+- **`DEC-RH-56`/`57`/`58`** — aguardam confirmação do fundador (58 na rodada da Fase 2, com o catálogo de funções).
