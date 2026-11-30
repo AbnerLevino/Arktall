@@ -99,3 +99,18 @@ test('convite para um e-mail sem persona: entra pela conta simulada e aceita', a
   await page.getByRole('button', { name: /Aceitar e começar/ }).click();
   await expect(page.getByRole('heading', { name: 'Boas-vindas, Lucas!' })).toBeVisible();
 });
+
+test('no computador o progresso fica à direita, na linha da primeira seção, e os campos em duas colunas', async ({ page }) => {
+  await resetMocks(page);
+  await as(page, 'p-carla');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/c/${COMPANY}/admissao`);
+  const panel = page.getByRole('complementary', { name: 'Seu progresso' });
+  const firstSection = page.locator('section').first();
+  await expect(panel).toBeVisible();
+  const p = (await panel.boundingBox())!;
+  const s = (await firstSection.boundingBox())!;
+  expect(p.x).toBeGreaterThan(s.x + s.width - 1);
+  expect(Math.abs(p.y - s.y)).toBeLessThan(4);
+  await expect(page.getByTestId('admission-status-mobile')).toBeHidden();
+});

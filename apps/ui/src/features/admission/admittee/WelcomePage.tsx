@@ -68,10 +68,36 @@ export function WelcomePage() {
   };
 
   const first = me.data ? displayName(me.data.person).split(' ')[0] : '';
+  const statusTone = a.status === 'CONCLUDED' ? 'ok' : a.status === 'RETURNED' ? 'warning' : 'brand';
+  const missingText =
+    missing.length === 0
+      ? 'Tudo preenchido. Envie para o RH revisar.'
+      : `Falta${missing.length > 1 ? 'm' : ''} ${missing.length} ${missing.length > 1 ? 'itens obrigatórios' : 'item obrigatório'}.`;
+  const submitButton = (className?: string) => (
+    <Button className={className} disabled={missing.length > 0 || act.submit.isPending} onClick={() => act.submit.mutate()}>
+      {act.submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+      {a.status === 'RETURNED' ? 'Reenviar' : 'Enviar para o RH'}
+    </Button>
+  );
+  const status = (className?: string, testId = 'admission-status') => (
+    <Card className={cn('p-4', a.status === 'RETURNED' && 'border-warning/40', a.status === 'CONCLUDED' && 'border-ok/40', className)} data-testid={testId}>
+      <p className="text-sm font-medium">{admitteeStatusLabel[a.status]}</p>
+      {a.status === 'CANCELLED' && a.cancelReason && <p className="mt-1 text-xs text-muted">{a.cancelReason}</p>}
+      {a.status !== 'CANCELLED' && (
+        <>
+          <ProgressBar className="mt-3" done={doneMine} total={allMine.length} tone={statusTone} />
+          <p className="mt-1.5 text-xs text-muted">
+            {doneMine} de {allMine.length} itens com você
+          </p>
+        </>
+      )}
+    </Card>
+  );
+
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-xl px-4 pb-32 pt-6 sm:px-6 sm:pt-10">
-        <header className="mb-6">
+      <div className="mx-auto max-w-xl px-4 pb-32 pt-6 sm:px-6 sm:pt-10 lg:max-w-6xl lg:px-10 lg:pb-16">
+        <header className="mb-6 lg:mb-8">
           <p className="text-xs font-medium uppercase tracking-wider text-brand-light">{company ? companyName(company) : ''}</p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Boas-vindas, {first}!</h1>
           <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
@@ -81,61 +107,96 @@ export function WelcomePage() {
           </p>
         </header>
 
-        <Card className={cn('mb-6 p-4', a.status === 'RETURNED' && 'border-warning/40', a.status === 'CONCLUDED' && 'border-ok/40')} data-testid="admission-status">
-          <p className="text-sm font-medium">{admitteeStatusLabel[a.status]}</p>
-          {a.status === 'CANCELLED' && a.cancelReason && <p className="mt-1 text-xs text-muted">{a.cancelReason}</p>}
-          {a.status !== 'CANCELLED' && (
-            <>
-              <ProgressBar className="mt-3" done={doneMine} total={allMine.length} tone={a.status === 'CONCLUDED' ? 'ok' : a.status === 'RETURNED' ? 'warning' : 'brand'} />
-              <p className="mt-1.5 text-xs text-muted">
-                {doneMine} de {allMine.length} itens com você
-              </p>
-            </>
-          )}
-        </Card>
+        {/* Celular: estado no topo e barra de envio fixa embaixo. Computador: painel à direita, na linha da primeira
+            seção, fixo durante a rolagem, com o mapa das seções e o envio. */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-10">
+          <div>
+            {status('mb-6 lg:hidden', 'admission-status-mobile')}
+            <div className="space-y-6 lg:space-y-8">
+              {a.sections.map((s) => {
+                const p = sectionProgress(s);
+                return (
+                  <section key={s.section} id={`sec-${s.section}`} aria-labelledby={`sec-title-${s.section}`} className="scroll-mt-6">
+                    <div className="mb-2 flex items-end justify-between gap-3">
+                      <div>
+                        <h2 id={`sec-title-${s.section}`} className="font-semibold lg:text-lg">
+                          {sectionLabel[s.section].title}
+                        </h2>
+                        <p className="text-xs text-muted">{sectionLabel[s.section].why}</p>
+                      </div>
+                      {p.total > 0 && (
+                        <span className={cn('text-xs lg:hidden', p.hasReturned ? 'text-warning' : p.done === p.total ? 'text-ok' : 'text-muted')}>
+                          {p.done}/{p.total}
+                        </span>
+                      )}
+                    </div>
+                    <ul className="space-y-2">
+                      {s.items.map((item) => (
+                        <ItemCard key={item.id} item={item} admission={a} companyId={companyId} record={record.data} editable={editable} actions={actions} />
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
+          </div>
 
-        <div className="space-y-6">
-          {a.sections.map((s) => {
-            const p = sectionProgress(s);
-            return (
-              <section key={s.section} aria-labelledby={`sec-${s.section}`}>
-                <div className="mb-2 flex items-end justify-between gap-3">
-                  <div>
-                    <h2 id={`sec-${s.section}`} className="font-semibold">
-                      {sectionLabel[s.section].title}
-                    </h2>
-                    <p className="text-xs text-muted">{sectionLabel[s.section].why}</p>
-                  </div>
-                  {p.total > 0 && (
-                    <span className={cn('text-xs', p.hasReturned ? 'text-warning' : p.done === p.total ? 'text-ok' : 'text-muted')}>
-                      {p.done}/{p.total}
-                    </span>
-                  )}
-                </div>
-                <ul className="space-y-2">
-                  {s.items.map((item) => (
-                    <ItemCard key={item.id} item={item} admission={a} companyId={companyId} record={record.data} editable={editable} actions={actions} />
-                  ))}
+          <aside className="hidden lg:sticky lg:top-6 lg:block" aria-label="Seu progresso">
+            {status()}
+            <Card className="mt-4 p-2">
+              <nav aria-label="Seções">
+                <ul>
+                  {a.sections.map((s) => {
+                    const p = sectionProgress(s);
+                    const complete = p.total > 0 && p.done === p.total;
+                    return (
+                      <li key={s.section}>
+                        <a
+                          href={`#sec-${s.section}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            document.getElementById(`sec-${s.section}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          }}
+                          className="flex items-center justify-between gap-3 rounded-item px-3 py-2 text-sm hover:bg-elevated"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span
+                              className={cn(
+                                'size-2 rounded-full',
+                                p.hasReturned ? 'bg-warning' : complete ? 'bg-ok' : p.total === 0 ? 'bg-border' : 'bg-border-active',
+                              )}
+                            />
+                            {sectionLabel[s.section].title}
+                          </span>
+                          <span className={cn('text-xs', p.hasReturned ? 'text-warning' : complete ? 'text-ok' : 'text-muted')}>
+                            {p.total > 0 ? `${p.done}/${p.total}` : 'RH'}
+                          </span>
+                        </a>
+                      </li>
+                    );
+                  })}
                 </ul>
-              </section>
-            );
-          })}
+              </nav>
+            </Card>
+            {editable && (
+              <div className="mt-4">
+                {submitButton('w-full')}
+                <p className="mt-2 text-xs text-muted">{missingText}</p>
+                {act.submit.error && <p className="mt-1 text-xs text-warning">{act.submit.error.message}</p>}
+              </div>
+            )}
+          </aside>
         </div>
       </div>
 
       {editable && (
-        <div className="fixed inset-x-0 bottom-0 border-t border-border bg-surface/95 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 border-t border-border bg-surface/95 backdrop-blur lg:hidden">
           <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <p className="min-w-0 text-xs text-muted">
-              {missing.length === 0
-                ? 'Tudo preenchido. Envie para o RH revisar.'
-                : `Falta${missing.length > 1 ? 'm' : ''} ${missing.length} ${missing.length > 1 ? 'itens obrigatórios' : 'item obrigatório'}.`}
+              {missingText}
               {act.submit.error && <span className="block text-warning">{act.submit.error.message}</span>}
             </p>
-            <Button disabled={missing.length > 0 || act.submit.isPending} onClick={() => act.submit.mutate()}>
-              {act.submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-              {a.status === 'RETURNED' ? 'Reenviar' : 'Enviar para o RH'}
-            </Button>
+            {submitButton()}
           </div>
         </div>
       )}

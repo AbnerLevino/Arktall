@@ -22,6 +22,14 @@ test('admitido no celular: seções, prévia do arquivo e barra de envio', async
   await item(page, 'ID_DOCUMENT').getByRole('button', { name: 'Enviar', exact: true }).click();
   await expect(item(page, 'ID_DOCUMENT').getByRole('alert')).toContainText('HEIC');
 
+  // campos obrigatórios marcados e validados antes de enviar ao servidor
+  const personal = item(page, 'PERSONAL_DATA');
+  await personal.locator('[name="cpf"]').fill('52998224724');
+  await expect(personal.locator('[name="cpf"]')).toHaveValue('529.982.247-24');
+  await personal.getByRole('button', { name: 'Salvar' }).click();
+  await expect(personal.getByText('CPF inválido: confira os números')).toBeVisible();
+  await expect(personal.getByText('Obrigatório').first()).toBeVisible();
+
   // barra de envio fixa, dizendo o que falta
-  await expect(page.getByText(/Faltam \d+ itens obrigatórios/)).toBeInViewport();
+  await expect(page.getByText(/Faltam \d+ itens obrigatórios/).filter({ visible: true })).toBeInViewport();
 });

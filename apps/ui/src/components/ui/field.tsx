@@ -10,35 +10,49 @@ export function Field({
   label,
   hint,
   error,
+  required,
+  as = 'label',
   children,
   className,
 }: {
   label: string;
   hint?: ReactNode;
   error?: string | null;
+  /** Mostra o asterisco de obrigatório ao lado do rótulo. */
+  required?: boolean;
+  /** `div` para grupos de botões (Choice): dentro de um <label>, o rótulo viraria o nome do primeiro botão. */
+  as?: 'label' | 'div';
   children: ReactNode;
   className?: string;
 }) {
+  const Tag = as;
   return (
-    <label className={cn('block', className)}>
-      <span className="mb-1.5 block text-xs font-medium text-muted">{label}</span>
+    <Tag className={cn('block', className)}>
+      <span className="mb-1.5 block text-xs font-medium text-muted">
+        {label}
+        {required && (
+          <span className="ml-0.5 text-brand-light" aria-hidden="true">
+            *
+          </span>
+        )}
+      </span>
       {children}
       {error ? (
         <span className="mt-1 block text-xs text-warning">{error}</span>
       ) : (
         hint && <span className="mt-1 block text-xs text-muted">{hint}</span>
       )}
-    </label>
+    </Tag>
   );
 }
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(control, 'h-10', className)} {...props} />;
+  return <input className={cn(control, 'h-10 aria-[invalid=true]:border-warning/70', className)} {...props} />;
 }
 
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn(control, 'h-10 pr-8', className)} {...props}>
+    <select className={cn(control, 'h-10 pr-8 aria-[invalid=true]:border-warning/70', className)} {...props}>
       {children}
     </select>
   );

@@ -74,10 +74,10 @@ export async function fillEverything(page: Page) {
     number: '1000',
     district: 'Bela Vista',
     city: 'São Paulo',
-    state: 'SP',
     phone: '11999990000',
   };
   for (const [name, value] of Object.entries(fields)) await personal.locator(`[name="${name}"]`).fill(value);
+  await personal.locator('[name="state"]').selectOption('SP');
   await personal.getByRole('button', { name: 'Salvar' }).click();
   await expect(personal.getByText('Enviado', { exact: true })).toBeVisible();
 
@@ -108,7 +108,7 @@ export async function fillEverything(page: Page) {
 
   const bank = item(page, 'BANK_ACCOUNT');
   await open(page, 'BANK_ACCOUNT');
-  await bank.locator('[name="bankCode"]').fill('260');
+  await bank.locator('[name="bankChoice"]').selectOption('260');
   await bank.locator('[name="branch"]').fill('0001');
   await bank.locator('[name="accountNumber"]').fill('12345678-9');
   await bank.getByRole('button', { name: 'Salvar' }).click();
