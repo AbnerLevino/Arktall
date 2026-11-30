@@ -17,6 +17,7 @@ import com.arktall.support.PostgresTestBase;
 import com.jayway.jsonpath.JsonPath;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -26,6 +27,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -151,10 +153,25 @@ abstract class AdmissionTestSupport extends PostgresTestBase {
     static final String BENEFITS_FORM = "{\"transportVoucherOptIn\":true}";
 
     /** Formulário de um item pelo código do catálogo. */
-    protected org.springframework.test.web.servlet.ResultActions saveForm(Org org, UUID admittee, UUID admissionId,
+    protected ResultActions saveForm(Org org, UUID admittee, UUID admissionId,
                                                                           String code, String body) throws Exception {
         return putAs(admittee, body, "/api/companies/{c}/my-admission/items/{i}/form", org.companyId(),
                 itemId(org, admissionId, code));
+    }
+
+    static final byte[] PDF = "%PDF-1.4\n%arktall teste\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+    static final byte[] JPEG = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I',
+            'F'};
+
+    /** Envio de arquivo de um item pelo admitido. */
+    protected ResultActions upload(Org org, UUID admittee, UUID admissionId,
+                                                                        String code, String name, byte[] content)
+            throws Exception {
+        var request = multipart("/api/companies/{c}/my-admission/items/{i}/files", org.companyId(),
+                        itemId(org, admissionId, code))
+                .file(new MockMultipartFile("file", name, "application/octet-stream",
+                        content));
+        return call(request, admittee, null);
     }
 
     protected record Org(UUID companyId, UUID hr, UUID manager, UUID otherManager, UUID member, UUID engineering,

@@ -30,6 +30,7 @@ public class CompanyService {
      * {@code from_status} vazio e o admin que cadastrou como autor. Como {@code POST /api/companies} não tem
      * {@code companyId} na URL, o contexto de RLS da empresa recém-criada é aplicado aqui mesmo.
      */
+    
     @Transactional
     public Company create(String legalName, String tradeName, String taxId, UUID platformAdminId) {
         if (!CnpjValidator.isValid(taxId)) {

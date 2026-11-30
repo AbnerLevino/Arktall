@@ -3,13 +3,18 @@ package com.arktall.admission.admission;
 import com.arktall.shared.authorization.MemberContext;
 import org.springframework.http.ResponseEntity;
 import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
 
 import java.util.UUID;
 
@@ -25,9 +30,11 @@ public class MyAdmissionController {
     private final AdmissionAccess access;
     private final AdmissionViews views;
     private final AdmissionFormService formService;
+    private final AdmissionFileService fileService;
 
     public MyAdmissionController(AdmissionService admissionService, AdmissionAccess access, AdmissionViews views,
-                                 AdmissionFormService formService) {
+                                 AdmissionFormService formService, AdmissionFileService fileService) {
+        this.fileService = fileService;
         this.admissionService = admissionService;
         this.access = access;
         this.views = views;
@@ -56,5 +63,22 @@ public class MyAdmissionController {
     @GetMapping("/record")
     public ResponseEntity<RecordView> record(MemberContext context) {
         return ResponseEntity.ok(formService.ownRecord(context));
+    }
+
+    /** Envio de arquivo de um item (multipart, campo "file"). Tipo real e tamanho conferidos no servidor. */
+    @PostMapping(value = "/items/{itemId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<AdmissionViews.DetailResponse> upload(MemberContext context, @PathVariable UUID itemId,
+                                                                @RequestParam("file") MultipartFile file)
+            throws IOException {
+        fileService.uploadByAdmittee(context, itemId, file.getOriginalFilename(), file.getBytes());
+        return mine(context);
+    }
+
+    /** Aceite eletrônico simples (registra data, IP, navegador e o documento aceito). */
+    @PostMapping("/items/{itemId}/acknowledge")
+    public ResponseEntity<AdmissionViews.DetailResponse> acknowledge(MemberContext context,
+                                                                     @PathVariable UUID itemId) {
+        fileService.acknowledge(context, itemId);
+        return mine(context);
     }
 }
