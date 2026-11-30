@@ -3,8 +3,8 @@
 
 import { http, HttpResponse, delay } from 'msw';
 import type { MeResponse, MembershipRole } from '@/api/types';
-import { companies, departmentManagers, departments, members, personas, platformAdmins } from './data';
-import { currentPersonaId } from './persona';
+import { companies, departmentManagers, departments, members, platformAdmins } from './data';
+import { currentPersona, currentPersonaId } from './persona';
 import { admissionHandlers } from './admissionHandlers';
 
 function roleIn(companyId: string): MembershipRole | null {
@@ -21,8 +21,7 @@ export const handlers = [
   // PROPOSTA (passo 1b)
   http.get('/api/me', async () => {
     await delay(150);
-    const personId = currentPersonaId();
-    const persona = personas.find((p) => p.personId === personId) ?? personas[0];
+    const persona = currentPersona();
     const me: MeResponse = {
       person: { id: persona.personId, name: persona.name, email: persona.email },
       platformAdmin: platformAdmins.has(persona.personId),

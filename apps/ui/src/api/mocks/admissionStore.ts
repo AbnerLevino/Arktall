@@ -733,6 +733,12 @@ function inviteByToken(tk: string) {
   return a;
 }
 
+/** Só para o modo simulado: nome e e-mail completos do convidado, para criar a conta simulada dele. */
+export function inviteeOf(tk: string) {
+  const a = inviteByToken(tk);
+  return { name: a.inviteeName, email: a.inviteeEmail };
+}
+
 export function previewInvite(tk: string): InvitePreview {
   const a = inviteByToken(tk);
   const c = companies.find((x) => x.id === a.companyId)!;

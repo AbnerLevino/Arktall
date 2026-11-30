@@ -86,3 +86,16 @@ test('gestor vê quem chega ao time, sem acesso ao RH', async ({ page }) => {
   await page.goto(`/c/${COMPANY}/rh/admissoes`);
   await expect(page).toHaveURL(new RegExp(`/c/${COMPANY}/inicio$`));
 });
+
+test('convite para um e-mail sem persona: entra pela conta simulada e aceita', async ({ page }) => {
+  await resetMocks(page);
+  await as(page, 'p-marina');
+  const invitePath = await startAdmission(page, 'Lucas Ferreira', 'lucas.ferreira@exemplo.com');
+  await page.goto(invitePath);
+  await page.getByRole('button', { name: /Aceitar e começar/ }).click();
+  await expect(page.getByRole('alert')).toContainText('outro e-mail');
+  await page.getByRole('button', { name: /Modo simulado: entrar como Lucas Ferreira/ }).click();
+  await expect(page.getByText('lucas.ferreira@exemplo.com')).toBeVisible();
+  await page.getByRole('button', { name: /Aceitar e começar/ }).click();
+  await expect(page.getByRole('heading', { name: 'Boas-vindas, Lucas!' })).toBeVisible();
+});

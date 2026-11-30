@@ -1,8 +1,7 @@
 import { Check, FlaskConical } from 'lucide-react';
 import { MOCKS_ENABLED } from '@/api/mode';
 import { Avatar } from '@/components/Avatar';
-import { personas } from '@/api/mocks/data';
-import { switchPersona } from '@/api/mocks/persona';
+import { allPersonas, switchPersona } from '@/api/mocks/persona';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,7 +48,7 @@ export function UserMenu() {
             <DropdownMenuLabel className="flex items-center gap-1.5">
               <FlaskConical className="size-3.5" /> Modo simulado: entrar como
             </DropdownMenuLabel>
-            {personas.map((p) => (
+            {allPersonas().map((p) => (
               <DropdownMenuItem key={p.personId} onSelect={() => enterAs(p.personId)}>
                 <span className="w-4">{p.personId === me.person.id && <Check className="size-4" />}</span>
                 <span>

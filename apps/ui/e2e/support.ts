@@ -7,12 +7,12 @@ export const COMPANY = 'company-arktall';
 export const PDF = Buffer.from('%PDF-1.4\n% arktall e2e\n');
 
 export async function resetMocks(page: Page) {
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
 }
 
 export async function as(page: Page, personId: string) {
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'networkidle' });
   await page.evaluate(
     ([p, c]) => {
       localStorage.setItem('arktall.mock.personId', p);

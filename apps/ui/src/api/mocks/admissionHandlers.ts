@@ -2,8 +2,7 @@
 // InviteController, FileController, AdmissionHomeController). As regras vivem em admissionStore.ts.
 
 import { delay, http, HttpResponse } from 'msw';
-import { personas } from './data';
-import { currentPersonaId } from './persona';
+import { currentPersona, currentPersonaId, personaForEmail, switchPersona } from './persona';
 import * as store from './admissionStore';
 
 const viewer = (companyId: string) => store.viewerIn(companyId, currentPersonaId());
@@ -134,8 +133,19 @@ export const admissionHandlers = [
   http.post('/api/invites/accept', async ({ request }) => {
     await delay(200);
     const { token } = (await request.json()) as { token: string };
-    const p = personas.find((x) => x.personId === currentPersonaId()) ?? personas[0];
+    const p = currentPersona();
     return run(() => store.acceptInvite(token, { personId: p.personId, name: p.name, email: p.email }));
+  }),
+
+  // Só no modo simulado: "entrar" como a pessoa do convite (no real, ela cria a conta com o e-mail do convite).
+  http.post('/api/mock/invite-persona', async ({ request }) => {
+    const { token } = (await request.json()) as { token: string };
+    return run(() => {
+      const invitee = store.inviteeOf(token);
+      const persona = personaForEmail(invitee.name, invitee.email);
+      switchPersona(persona.personId);
+      return persona;
+    });
   }),
 
   // download autorizado

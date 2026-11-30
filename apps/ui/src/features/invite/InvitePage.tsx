@@ -1,5 +1,7 @@
 import { ArrowRight, Loader2, MailCheck } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
+import { apiSend } from '@/api/client';
 import { useMe } from '@/api/queries';
 import { MOCKS_ENABLED } from '@/api/mode';
 import { Button } from '@/components/ui/button';
@@ -18,6 +20,7 @@ export function InvitePage() {
   const preview = useInvitePreview(token);
   const me = useMe();
   const accept = useAcceptInvite();
+  const qc = useQueryClient();
 
   return (
     <div className="flex min-h-full items-center justify-center p-4">
@@ -49,8 +52,20 @@ export function InvitePage() {
             {me.data && (
               <p className="mt-5 rounded-field border border-border bg-bg px-3 py-2 text-xs text-muted">
                 Entrando como <b className="text-text">{displayName(me.data.person)}</b> ({me.data.person.email})
-                {MOCKS_ENABLED && ' — no modo simulado, troque a pessoa pelo menu do avatar.'}
               </p>
+            )}
+            {MOCKS_ENABLED && (
+              <button
+                type="button"
+                className="mt-2 text-xs text-brand-light hover:underline"
+                onClick={async () => {
+                  await apiSend('POST', '/api/mock/invite-persona', { token });
+                  accept.reset();
+                  await qc.invalidateQueries();
+                }}
+              >
+                Modo simulado: entrar como {preview.data.inviteeName ?? 'a pessoa convidada'} (conta com o e-mail do convite)
+              </button>
             )}
             {accept.error && (
               <p className="mt-3 text-sm text-warning" role="alert">
