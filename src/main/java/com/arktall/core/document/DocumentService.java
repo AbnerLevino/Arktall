@@ -113,6 +113,27 @@ public class DocumentService {
         return changed;
     }
 
+    /**
+     * Recalcula a retenção com os marcos conhecidos hoje (sem desligamento): usado na conclusão da admissão. Na
+     * tabela atual quase tudo depende de um marco futuro e fica vazio ("guardar enquanto ativo"); a chamada garante
+     * que uma política nova do tipo "após a data do documento" já nasça com data. Idempotente.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int recalculateActive(UUID membershipId) {
+        int changed = 0;
+        for (Document document : repository.findByMembershipId(membershipId)) {
+            if (document.isDisposed()) {
+                continue;
+            }
+            RetentionPolicy policy = policyRepository.findById(document.getRetentionPolicyId()).orElseThrow();
+            document.applyRetention(policy, document.getRetentionBasisDate(), RetentionCalculator.retainUntil(
+                    policy, document.getDocumentDate(), null, null, null));
+            repository.save(document);
+            changed++;
+        }
+        return changed;
+    }
+
     @Transactional(readOnly = true)
     public RetentionPolicy policy(UUID policyId) {
         return policyRepository.findById(policyId).orElseThrow();

@@ -12,6 +12,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -43,10 +46,15 @@ public class AdmissionController {
     private final AdmissionFormService formService;
     private final AdmissionFileService fileService;
     private final AdmissionDocumentService documentService;
+    private final AdmissionClosingService closingService;
+    private final AdmissionExportService exportService;
 
     public AdmissionController(AdmissionService admissionService, AdmissionAccess access, AdmissionViews views,
                                AdmissionFormService formService, AdmissionFileService fileService,
-                               AdmissionDocumentService documentService) {
+                               AdmissionDocumentService documentService, AdmissionClosingService closingService,
+                               AdmissionExportService exportService) {
+        this.closingService = closingService;
+        this.exportService = exportService;
         this.documentService = documentService;
         this.fileService = fileService;
         this.admissionService = admissionService;
@@ -128,6 +136,49 @@ public class AdmissionController {
         return hrDetail(context, admissionId);
     }
 
+    /**
+     * Pacote ao contador (ZIP): documentos aprovados + ficha em CSV, sem dados sensíveis salvo pedido explícito. Muda
+     * o estado para WITH_ACCOUNTANT, por isso é POST (DEC-RH-71).
+     */
+    @PostMapping("/{admissionId}/export")
+    public ResponseEntity<byte[]> export(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId, @RequestParam(defaultValue = "false") boolean includeSensitive) {
+        AdmissionExportService.Export export = exportService.export(context, admissionId, includeSensitive);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("application/zip"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(export.fileName(), StandardCharsets.UTF_8).build().toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(export.content());
+    }
+
+    /** O contador apontou problema: volta para a revisão. */
+    @PostMapping("/{admissionId}/reopen")
+    public ResponseEntity<AdmissionViews.DetailResponse> reopen(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId, @RequestBody(required = false) OptionalCommentRequest request) {
+        closingService.reopen(context, admissionId, request == null ? null : request.text());
+        return hrDetail(context, admissionId);
+    }
+
+    /** Conclui: colaborador ativo, contrato criado, eventos publicados — tudo na mesma transação. */
+    @PostMapping("/{admissionId}/conclude")
+    public ResponseEntity<AdmissionViews.DetailResponse> conclude(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId) {
+        closingService.conclude(context, admissionId);
+        return hrDetail(context, admissionId);
+    }
+
+    @PostMapping("/{admissionId}/cancel")
+    public ResponseEntity<AdmissionViews.DetailResponse> cancel(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId, @Valid @RequestBody CommentRequest request) {
+        closingService.cancel(context, admissionId, request.text());
+        return hrDetail(context, admissionId);
+    }
+
     /** Versão assinada de um documento gerado (contrato assinado fora), ligada ao gerado. */
     @PostMapping(value = "/{admissionId}/items/{itemId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AdmissionViews.DetailResponse> uploadSigned(
@@ -183,6 +234,9 @@ public class AdmissionController {
     }
 
     public record GenerateRequest(java.util.Set<UUID> itemIds, @Size(max = 1000) String equipmentDescription) {
+    }
+
+    public record OptionalCommentRequest(@Size(max = 1000) String text) {
     }
 
     public record CommentRequest(@NotBlank @Size(max = 1000) String text) {

@@ -366,7 +366,7 @@ orientação jurídica (dados de demonstração até lá).
 | A5 | Ficha (`employee_record`, `employee_sensitive_data`, `employee_bank_account`, `employee_dependent`) | Concluído (2026-11-30) |
 | A6 | Upload por item + aceites | Concluído (2026-11-30) |
 | A7 | Modelos + geração de PDF | Concluído (2026-11-30) |
-| A8 | Exportação ZIP + conclusão + cancelamento | A fazer |
+| A8 | Exportação ZIP + conclusão + cancelamento | Concluído (2026-11-30) |
 | A9 | Rotina de retenção + `legal_hold` + descarte aprovado | A fazer |
 | A10 | Endpoints dos cards do Início | A fazer |
 | A11 | Frontend RH (lista, assistente, detalhe por seções) | A fazer |

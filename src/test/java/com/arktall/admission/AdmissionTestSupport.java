@@ -30,6 +30,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Base dos testes de admissão por HTTP: empresa com RH, gestor e departamento; helpers de requisição. */
 abstract class AdmissionTestSupport extends PostgresTestBase {
@@ -172,6 +173,35 @@ abstract class AdmissionTestSupport extends PostgresTestBase {
                 .file(new MockMultipartFile("file", name, "application/octet-stream",
                         content));
         return call(request, admittee, null);
+    }
+
+    /** O admitido preenche todos os itens obrigatórios de um CLT e envia para revisão. */
+    protected void fillAndSubmitClt(Org org, UUID admittee, UUID admissionId) throws Exception {
+        saveForm(org, admittee, admissionId, "PERSONAL_DATA", PERSONAL_FORM).andExpect(status().isOk());
+        saveForm(org, admittee, admissionId, "ESOCIAL_DIVERSITY", SENSITIVE_FORM).andExpect(status().isOk());
+        saveForm(org, admittee, admissionId, "BENEFITS", BENEFITS_FORM).andExpect(status().isOk());
+        saveForm(org, admittee, admissionId, "DEPENDENTS", DEPENDENTS_FORM).andExpect(status().isOk());
+        saveForm(org, admittee, admissionId, "BANK_ACCOUNT", BANK_FORM).andExpect(status().isOk());
+        for (String code : java.util.List.of("ID_DOCUMENT", "PROOF_OF_ADDRESS", "CIVIL_CERTIFICATE", "ASO")) {
+            upload(org, admittee, admissionId, code, code.toLowerCase() + ".pdf", PDF).andExpect(status().isOk());
+        }
+        postAs(admittee, null, "/api/companies/{c}/my-admission/items/{i}/acknowledge", org.companyId(),
+                itemId(org, admissionId, "PRIVACY_NOTICE")).andExpect(status().isOk());
+        postAs(admittee, null, "/api/companies/{c}/my-admission/submit", org.companyId())
+                .andExpect(status().isOk());
+    }
+
+    /** O RH gera os documentos e aprova todos os itens enviados. */
+    protected void generateAndApproveAll(Org org, UUID admissionId) throws Exception {
+        postAs(org.hr(), "{}", "/api/companies/{c}/admissions/{a}/documents/generate", org.companyId(), admissionId)
+                .andExpect(status().isOk());
+        String json = getAs(org.hr(), "/api/companies/{c}/admissions/{a}", org.companyId(), admissionId)
+                .andReturn().getResponse().getContentAsString();
+        java.util.List<String> submitted = JsonPath.read(json, "$.sections[*].items[?(@.status == 'SUBMITTED')].id");
+        for (String id : submitted) {
+            postAs(org.hr(), null, "/api/companies/{c}/admissions/{a}/items/{i}/approve", org.companyId(),
+                    admissionId, id).andExpect(status().isOk());
+        }
     }
 
     protected record Org(UUID companyId, UUID hr, UUID manager, UUID otherManager, UUID member, UUID engineering,
