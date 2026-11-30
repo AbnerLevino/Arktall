@@ -1,0 +1,17 @@
+{
+  "name": "arktall",
+  "private": true,
+  "description": "Arktall One — telas (npm workspaces). O backend Java fica na raiz (pom.xml, src/).",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @arktall/ui",
+    "build": "npm run build -w @arktall/ui",
+    "test": "npm run test -w @arktall/ui",
+    "lint": "npm run lint -w @arktall/ui"
+  }
+}

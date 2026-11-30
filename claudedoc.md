@@ -1,4 +1,4 @@
-# claudedoc.md — Passagem de contexto do Arktall One (atualizado em 2026-11-30)
+# claudedoc.md — Passagem de contexto do Arktall One (atualizado em 2026-11-30, à tarde)
 
 > **Único documento de status do projeto, com dois usos:**
 > 1. **Próxima sessão de trabalho:** leia `CLAUDE.md` inteiro e depois este arquivo. **Ponto exato de retomada: seção 6.**
@@ -10,7 +10,8 @@
 ---
 
 Você vai trabalhar no **Arktall One**, produto da **Arktall**, empresa do fundador, que desenvolve sozinho. O repositório
-é `AbnerLevino/Arktall-RH` (privado), na pasta local `~/Arktall-RH`. Os dois nomes antigos ficam até a P-3.
+é `AbnerLevino/Arktall-RH` (privado), na pasta local `~/Arktall-RH` no Fedora (máquina principal) e
+`C:\Users\abner.levino\dev\Arktall` no Windows (`DEC-RH-62`). O nome do repositório fica até a P-3.
 
 ## 1. Como trabalhar
 
@@ -51,8 +52,10 @@ Projetos, Lousa, área de trabalho completa e BI. A tese: **a empresa usa só o 
 ## 3. Stack e convenções
 
 Java 21, Spring Boot 3.3.4, PostgreSQL 16, Flyway, JJWT, BCrypt. Monólito modular, pacote raiz **`com.arktall`**
-(`identity/`, `platform/`, `company/`, `membership/`, `shared/`, `demo/`). Telas futuras: Tauri 2 + React + TypeScript
-(shadcn/ui, Tailwind), desktop primeiro e web, mesma API. Código e banco em inglês. UUID como PK; `TIMESTAMPTZ` para
+(`identity/`, `platform/`, `company/`, `membership/`, `shared/`, `demo/`). Telas em `apps/ui` (npm workspaces):
+React 19 + TypeScript + Vite, Tailwind 4, Radix, React Router, TanStack Query e MSW (dados simulados enquanto o backend
+das telas não existe — `DEC-RH-59`); Tauri 2 como moldura desktop depois (passo 5), mesma API. Tema escuro com a paleta
+do fundador, fonte Instrument Sans e raios por elemento, tudo em tokens no `apps/ui/src/index.css` (`DEC-RH-61`). Código e banco em inglês. UUID como PK; `TIMESTAMPTZ` para
 instantes e `DATE` para datas; enum como `VARCHAR` + `CHECK`; FKs compostas `(id, company_id)`; **RLS com `FORCE` em toda
 tabela de negócio** como defesa em profundidade; histórico só de acréscimo; regras de Postgres testadas contra Postgres
 real (Testcontainers), nunca H2. Migrations editáveis até o deploy zero. Nas telas: **"colaborador"** como termo geral,
@@ -71,6 +74,14 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
   - **rename** de `com.arktall.rh` para `com.arktall` (artefato e banco `arktall`);
   - comando de retomada `/arktall` (ou a palavra "arktall").
 - **2026-11-30:** `docs/PROMPT-CONTEXTO-IA.md` fundido neste arquivo; "Mapa dos documentos" no `CLAUDE.md`.
+- **2026-11-30, telas adiantadas (`DEC-RH-59`…`62`):** `apps/ui` criado com a **casca da área de trabalho** e dados
+  simulados (MSW). Um **manifesto de apps** (`shell/apps.ts`) monta tudo: barra de apps flutuante (núcleo, "Apps" com RH
+  e Acessos em breve, Painel Arktall para `platform_admin`), que abre com o mouse mostrando os nomes e desfocando o fundo;
+  navegação lateral flutuante com seletor de empresa (só com mais de uma); **Início** com cards de atenção calculados por
+  uma função pura testada (departamento sem gestor, pessoa sem departamento, empresa sem RH); Pessoas, Departamentos,
+  Empresa, visão do RH, Painel e área pessoal. No modo simulado, o avatar troca a pessoa logada (quatro casos de teste).
+  Identidade: tema escuro, paleta do fundador, Instrument Sans, raios por elemento. 5 testes verdes, lint limpo.
+  **Lacunas da API** que a casca mostrou: `GET /api/me`, leitura dos gestores de departamento, nome na lista de membros.
 
 **Achados da análise do código que mudaram o plano** (vale lembrar antes de mexer):
 - **`AFTER_COMMIT` × RLS:** o `CompanyRlsFilter` aplica `app.current_company_id` só dentro da transação da requisição. Um
@@ -98,10 +109,21 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
 - **P-6:** validar a matriz de contratos com contador.
 - **P-7:** confirmar `DEC-RH-56`/`57`.
 - **P-8:** rodada da Fase 2 sobre o `DEC-RH-58`.
+- **P-9 (média):** rodada do **modelo de dados de plataforma**: um banco só, núcleo completo, peças compartilhadas, mapa
+  por módulo e regras de integração (detalhe no `CLAUDE.md`, seção 7). Vem antes de 0.5 e 0.8.
+- Também em aberto: **contraste dos botões** (branco sobre o primary dá 3,6:1, `DEC-RH-61`) e **atualizar o Spring Boot
+  3.3.4**, cuja linha saiu do suporte gratuito (mexe no `pom.xml`).
 
 ## 6. Próximo passo (ponto exato de retomada)
 
 Ao retomar, cumprimente, resuma em poucas linhas onde paramos e o que falta, e siga **explicando antes o quê e o porquê**:
+
+0. **Primeiro, perguntar ao fundador** qual caminho segue: (a) telas pelos **fluxos** (entrar, ativação por código,
+   Primeiros passos, criar departamento), que também servem de material clicável para as conversas da P-5; ou (b) a
+   **rodada da P-9** (modelo de dados de plataforma), que deve vir antes de 0.5 e 0.8. Telas: manter Pessoas e
+   Departamentos simples até a P-9 sair; novo endpoint só entra no mock marcado `PROPOSTA`.
+
+Depois, no backend:
 
 1. **0.6:** `@Transactional` no `MembershipService.changeRole` (duas gravações: o vínculo e o encerramento das gerências)
    e teste. É o menor; bom para aquecer.
@@ -116,6 +138,9 @@ Ao retomar, cumprimente, resuma em poucas linhas onde paramos e o que falta, e s
 ## 7. Ambiente
 
 - Node.js 22 e npm; JDK 21 e Maven em `~/.local/opt`; podman para os testes.
+- Telas: na raiz, `npm install` e `npm run dev` (http://localhost:5173, dados simulados); `npm test`, `npm run lint`,
+  `npm run build`. No Windows, parar o `npm run dev` pode deixar o `node` do Vite órfão segurando a porta 5173: encerrar
+  o processo pelo PID antes de subir de novo.
 - Falta para o Tauri (Fase 1, passo 5): Rust (`rustup`) e `webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel`
   (o fundador roda com `! sudo dnf install ...`).
 - Banco local de desenvolvimento, se for criado: nome `arktall`.

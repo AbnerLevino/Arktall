@@ -61,11 +61,17 @@ com.arktall               (renomeado de com.arktall.rh em 2026-11-29 — DEC-RH-
   shared/        exceções, CompanyContext, autorização por recurso, RLS, CORS
   demo/          dados de demonstração (só com o perfil Spring `demo`; nunca em produção)
 
-apps/            (MVP-1, ainda não criado)
+apps/            (npm workspaces; criado em 2026-11-30 — DEC-RH-59)
   ui/            todas as telas (React); nunca importa Tauri — usa a interface Platform
-  desktop/       moldura Tauri 2
-  web/           mesma ui/ publicada como site
+    src/shell/     casca: manifesto de apps (apps.ts), barra de apps, navegação, seletor de empresa (DEC-RH-60)
+    src/api/       tipos espelhando o Java, consultas (TanStack Query) e mocks/ (MSW, dados simulados)
+    src/platform/  porta Platform + implementação web
+    src/features/  telas por assunto: home, organization, hr, painel, personal
+  desktop/       moldura Tauri 2 (ainda não criado — passo 5)
+  web/           mesma ui/ publicada como site (ainda não criado)
 ```
+
+Telas: `npm install` e `npm run dev` na raiz (http://localhost:5173, dados simulados); `npm test` e `npm run lint`.
 
 ## Mapa dos documentos
 
@@ -247,7 +253,7 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
 ## 6. Decisões existentes mantidas (resumo técnico do repositório) **[E]**
 
 34. Stack: Java 21, Spring Boot 3.3.4, PostgreSQL 16, Flyway, Spring Security Crypto (BCrypt), JJWT. Interface: **Tauri 2 +
-    React + TypeScript** (shadcn/ui + Tailwind, fonte Inter, lucide, React Router, TanStack Query, React Hook Form + Zod) —
+    React + TypeScript** (shadcn/ui + Tailwind, fonte Instrument Sans — `DEC-RH-61`, lucide, React Router, TanStack Query, React Hook Form + Zod) —
     desktop para a empresa, web para candidato e PC fraco, mesmas telas, mesma API (`DEC-RH-26`…`28`). Trocável por Electron
     sem retrabalho via porta `Platform` (`docs/MVP-1-DESENHO-TECNICO.md` §2–4). Nenhum `import '@tauri-apps/...'` fora de
     `apps/desktop/`; nenhuma regra de negócio em Rust; app fala com backend só por HTTP.
@@ -276,13 +282,22 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
 
 > Resolvidas em 2026-11-29: **P-1** (`DEC-RH-54`), **P-2** (`DEC-RH-47`), **P-4** (`DEC-RH-55`).
 
-- **P-3** — Nome final do produto: "Arktall One" (atual) ou só "Arktall". Depois dela: renomear repositório e pasta local.
+- **P-3** — Nome final do produto: "Arktall One" (atual) ou só "Arktall". Depois dela: renomear o repositório no GitHub e a pasta no Fedora (a pasta do Windows já é `Arktall` — `DEC-RH-62`).
 - **P-5** — Validação: conversar com 3–4 software houses sobre como fazem hoje entrada e saída de pessoas e o que mais dói
   (pessoas, suporte ou desenvolvimento). O resultado pode reordenar as fases a partir da Fase 2.
 - **P-6** — Validar com contadores a matriz de contratos e os nomes finais de `employment_type`
   (`docs/CONTRATOS-E-PROCESSOS-DP.md`, `DEC-RH-53`).
 - **P-7** — Confirmar as propostas `DEC-RH-56` (outbox desde o início) e `DEC-RH-57` (API externa fora da transação).
 - **P-8** — Rodada da Fase 2: `DEC-RH-58` (administrador do módulo, catálogo de funções com nível).
+- **P-9** · prioridade **média** — Rodada do **modelo de dados de plataforma** (pedido do fundador em 2026-11-30): um banco só,
+  muitas tabelas penduradas num núcleo comum, deixando prontos os **pontos de encaixe** dos módulos futuros (Desk, TI, BI…) sem
+  construí-los agora. Proposta a discutir, em três camadas: (1) núcleo completo, tabela por tabela (empresa, pessoa interna e
+  externa, vínculo, contrato, departamento, função, alocação em projeto, permissões); (2) peças compartilhadas no conceito
+  (outbox, conversa, tarefa/solicitação, documento e anexo, auditoria); (3) mapa por módulo (entidades principais e onde se
+  penduram no núcleo). Regras de integração a decidir: módulo só referencia o **núcleo** por FK e fala com outro módulo por
+  **evento**; toda tabela tem um módulo dono; toda tabela de negócio com `company_id`, FK composta e RLS; BI nunca lê o banco
+  transacional. Resultado esperado: modelo de dados v3 (plataforma) substituindo o v2 como documento ativo, **antes** dos
+  passos 0.5 e 0.8.
 
 ---
 
@@ -309,7 +324,7 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
 **Pronto quando:** decisões escritas, código renomeado, P-1 implementada, `changeRole` transacional, contrato com vigência no
 lugar, `mvn verify` verde.
 
-## Fase 1 — Base usável (MVP-1 já planejado) · `Em andamento` (passo 1 feito, falta 1b)
+## Fase 1 — Base usável (MVP-1 já planejado) · `Em andamento` (passo 1 feito, falta 1b; telas adiantadas — `DEC-RH-59`)
 
 **Objetivo:** a Arktall cadastra a empresa e gera o código → o cliente ativa e vira `ADMIN` → Primeiros passos → convida o RH
 → o RH monta departamentos e equipe. No app desktop (Fedora e Windows) e na web. **A própria Arktall é a primeira empresa.**
@@ -322,9 +337,9 @@ Detalhe completo em `docs/MVP-1-DESENHO-TECNICO.md`.
 | 2 | Cadastro completo da empresa + CNPJ normalizado alfanumérico com raiz + `activated_at` + código de ativação | `V3__create_company_table.sql`, `company/company/*` (`Company`, `CnpjValidator`, `CompanyService`, `CompanyController`), nova migration `company_activation_code`, novo pacote de ativação, testes | A fazer |
 | 3 | Convite de equipe + Primeiros passos (progresso derivado) | nova migration `company_invite`, novo pacote de convite, `MembershipService` (aceite cria vínculo ou converte candidato via `hireCandidate`), testes | A fazer |
 | 3b | Acesso de suporte + "lembrar de mim" | nova migration `support_access_grant`, `V2__create_session_table.sql` (`remember_me`), `identity/session/*`, `platform/*`, testes | A fazer |
-| 4 | Monorepo de telas | `package.json` (raiz, npm workspaces), `apps/ui/` (tema, componentes, `src/platform/web.ts`, `src/api/`, `src/features/auth`) | A fazer |
+| 4 | Monorepo de telas | `package.json` (raiz, npm workspaces), `apps/ui/` (tema, componentes, `src/platform/web.ts`, `src/api/`, `src/features/auth`) | Em andamento (2026-11-30): workspace, tema, componentes, `Platform` web, API com dados simulados; falta `features/auth` (login) |
 | 5 | App desktop Tauri 2 (pré-requisito: Rust via `rustup` + `sudo dnf install webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel`, rodado pelo fundador) | `apps/desktop/` (config, `src/platform/tauri.ts`), CORS das origens Tauri | A fazer |
-| 6 | Telas do MVP-1, incluindo **Início com "o que precisa da sua atenção"** (embrião da área de trabalho "Hoje") | `apps/ui/src/features/{painel,activation,onboarding,people,departments,company}` | A fazer |
+| 6 | Telas do MVP-1, incluindo **Início com "o que precisa da sua atenção"** (embrião da área de trabalho "Hoje") | `apps/ui/src/features/{painel,activation,onboarding,people,departments,company}` | Em andamento (2026-11-30): casca + Início com cards, listas de Organização, Painel e área pessoal, com dados simulados; faltam ativação, Primeiros passos e as ações |
 | 7 | Qualidade: Playwright (Chromium + WebKit), CI com build Windows, roteiro manual Windows | `.github/workflows/`, `apps/ui` (testes e2e), `.gitattributes` | A fazer |
 
 **Em paralelo:** P-5 (conversas de validação com software houses).
@@ -463,6 +478,12 @@ segmentos via pacotes de configuração.
 ## Onde paramos
 
 - **Fase atual:** Fase 0 em andamento — 0.1, 0.2, 0.3, 0.4 (rename) e 0.7 concluídos em 2026-11-29. Faltam 0.5, 0.6 e 0.8.
-- **Próximo passo:** 0.6 (`@Transactional` no `changeRole`, o menor) → 0.5 (P-1 por função do banco) → rodada curta do 0.8 →
-  0.8 (`employment_contract`). Depois, Fase 1 no passo 1b.
-- **Testes:** `systemctl --user start podman.socket` e `mvn verify` (71 verdes em 2026-11-29, depois do rename).
+  **Em 2026-11-30 as telas foram adiantadas (`DEC-RH-59`):** casca da área de trabalho com dados simulados (barra de apps,
+  navegação, seletor de empresa, Início com cards de atenção, Organização, RH, Painel, área pessoal) e identidade visual
+  (`DEC-RH-60`, `DEC-RH-61`). Passos 4 e 6 da Fase 1 em andamento.
+- **Próximo passo:** escolher entre (a) seguir nas telas pelos **fluxos** (entrar, ativação, Primeiros passos, criar
+  departamento), úteis também para as conversas da P-5; ou (b) a rodada da **P-9** (modelo de dados de plataforma), que
+  vem antes de 0.5 e 0.8. Depois: 0.6 → 0.5 → rodada do 0.8 → 0.8 → 1b. Pendências novas: contraste dos botões
+  (`DEC-RH-61`) e atualizar o Spring Boot 3.3.4.
+- **Testes:** backend: `systemctl --user start podman.socket` e `mvn verify` (71 verdes em 2026-11-29, depois do rename).
+  Telas: `npm test` (5 verdes em 2026-11-30), `npm run lint`, `npm run build`.

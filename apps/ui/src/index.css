@@ -1,0 +1,88 @@
+@import 'tailwindcss';
+/* Instrument Sans (OFL-1.1), empacotada no app: o layout não depende de fonte instalada (MVP-1 §4). Peso 400 a 700. */
+@import '@fontsource-variable/instrument-sans';
+
+/* Paleta do Arktall One (tema escuro). As telas usam só os nomes (bg-surface, text-muted...), nunca o hexadecimal. */
+:root {
+  /* Superfícies */
+  --bg: #0d1020; /* fundo da área de trabalho e da barra de apps */
+  --surface: #151a2d; /* cards, navegação lateral */
+  --elevated: #1b2239; /* menus, itens sob o mouse, o que flutua sobre a surface */
+
+  /* Identidade e interação */
+  --brand: #657bff; /* primary: botões, item ativo da barra */
+  --brand-light: #91a4ff; /* primary soft: texto e ícone de destaque sobre o escuro */
+  --brand-soft: rgb(101 123 255 / 0.14); /* derivado: fundo suave de ícone e item ativo */
+  --brand-fg: #ffffff;
+  --border: #242c45; /* derivado: borda de repouso */
+  --border-active: #33436c; /* borda de campo em foco, de item sob o mouse */
+
+  /* Tipografia */
+  --text: #f1f3fa;
+  --muted: #9aa6c2;
+
+  /* Barra de apps */
+  --rail: var(--surface); /* flutua sobre o fundo */
+  --rail-fg: var(--muted);
+  --rail-hover: var(--border); /* divisória */
+  --select-hover: #0e1442; /* hover de tudo que se seleciona: azul-marinho bem escuro, "afunda" o item */
+  --select-active: #1e2a78; /* item ativo (onde estou): azul escuro profundo, mais claro que o hover */
+  --rail-item-hover: var(--select-hover);
+
+  /* Estados */
+  --warning: #ffb547;
+  --warning-soft: rgb(255 181 71 / 0.12);
+  --ok: #4cd394;
+  --ok-soft: rgb(76 211 148 / 0.12);
+
+  color-scheme: dark;
+}
+
+/* Raios por elemento (rounded-card, rounded-button...). Telas usam o nome do elemento, nunca um tamanho solto. */
+@theme {
+  --radius-card: 12px; /* cards principais */
+  --radius-button: 8px; /* botões */
+  --radius-field: 8px; /* campos de formulário e listas dentro de cards */
+  --radius-menu: 8px; /* menus, itens de navegação e da barra de apps */
+  --radius-item: 6px; /* itens dentro de um menu (o menu tem 4px de respiro) */
+  --radius-badge: 6px; /* badges */
+  --radius-icon: 8px; /* quadrados de ícone e marca da empresa */
+}
+
+@theme inline {
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-rail: var(--rail);
+  --color-rail-fg: var(--rail-fg);
+  --color-rail-hover: var(--rail-hover);
+  --color-rail-item-hover: var(--rail-item-hover);
+  --color-select-hover: var(--select-hover);
+  --color-select-active: var(--select-active);
+  --color-border: var(--border);
+  --color-border-active: var(--border-active);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-light: var(--brand-light);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}

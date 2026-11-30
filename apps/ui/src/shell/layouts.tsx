@@ -1,0 +1,102 @@
+// Layouts de rota: decidem em que contexto a pessoa está (empresa, Painel, área pessoal) e montam a casca.
+
+import { Loader2 } from 'lucide-react';
+import { useEffect, type ReactNode } from 'react';
+import { Navigate, Outlet, useLocation, useParams } from 'react-router';
+import { useMe } from '@/api/queries';
+import type { MeResponse } from '@/api/types';
+import { companyApps, platformApps, visibleNav, type AppDef } from './apps';
+import { AppRail } from './AppRail';
+import { AppSidebar } from './AppSidebar';
+import { lastCompany, rememberCompany, WorkspaceContext, type Workspace } from './workspace';
+
+function FullScreen({ children }: { children: ReactNode }) {
+  return <div className="flex h-full items-center justify-center p-6 text-sm text-muted">{children}</div>;
+}
+
+/** Carrega o GET /api/me antes de qualquer tela logada. */
+function WithMe({ children }: { children: (me: MeResponse) => ReactNode }) {
+  const { data: me, isPending, isError, error } = useMe();
+  if (isPending)
+    return (
+      <FullScreen>
+        <Loader2 className="mr-2 size-4 animate-spin" /> Abrindo o Arktall…
+      </FullScreen>
+    );
+  if (isError) return <FullScreen>Não foi possível carregar sua conta: {error.message}</FullScreen>;
+  return <>{children(me)}</>;
+}
+
+function Shell({ workspace, app }: { workspace: Workspace; app: AppDef | null }) {
+  return (
+    <WorkspaceContext.Provider value={workspace}>
+      <div className="flex h-full">
+        <AppRail activeAppId={app?.id ?? null} />
+        {app && <AppSidebar app={app} />}
+        <main className="min-w-0 flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-5xl px-8 py-8">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </WorkspaceContext.Provider>
+  );
+}
+
+/** "/" → para onde a pessoa vai depois de entrar (MVP-1 §6). */
+export function RootRedirect() {
+  return (
+    <WithMe>
+      {(me) => {
+        const company = lastCompany(me);
+        if (company) return <Navigate to={`/c/${company.companyId}/inicio`} replace />;
+        if (me.platformAdmin) return <Navigate to="/painel" replace />;
+        return <Navigate to="/pessoal" replace />;
+      }}
+    </WithMe>
+  );
+}
+
+export function CompanyLayout() {
+  return <WithMe>{(me) => <CompanyShell me={me} />}</WithMe>;
+}
+
+function CompanyShell({ me }: { me: MeResponse }) {
+  const { companyId } = useParams();
+  const { pathname } = useLocation();
+  const company = me.companies.find((c) => c.companyId === companyId) ?? null;
+
+  useEffect(() => {
+    if (company) rememberCompany(company.companyId);
+  }, [company]);
+
+  if (!company) return <Navigate to="/" replace />;
+
+  const appId = pathname.split('/')[3];
+  const app = companyApps(company.role).find((a) => a.id === appId);
+  // App que a pessoa não pode ver nesta empresa (ex.: trocou para uma empresa onde é colaboradora): volta ao Início.
+  if (!app || app.status !== 'ready') return <Navigate to={`/c/${company.companyId}/inicio`} replace />;
+  // Página do app que o papel não vê (ex.: Pessoas para colaborador, aberta pelo endereço): volta à base do app.
+  const page = app.nav.find((n) => n.path === (pathname.split('/')[4] ?? ''));
+  if (page && !visibleNav(app, company.role).includes(page)) {
+    return <Navigate to={`/c/${company.companyId}/${app.id}`} replace />;
+  }
+
+  return <Shell workspace={{ me, company, role: company.role }} app={app} />;
+}
+
+export function PlatformLayout() {
+  return (
+    <WithMe>
+      {(me) => {
+        const painel = platformApps(me)[0];
+        if (!painel) return <Navigate to="/" replace />;
+        return <Shell workspace={{ me, company: null, role: null }} app={painel} />;
+      }}
+    </WithMe>
+  );
+}
+
+export function PersonalLayout() {
+  return <WithMe>{(me) => <Shell workspace={{ me, company: null, role: null }} app={null} />}</WithMe>;
+}

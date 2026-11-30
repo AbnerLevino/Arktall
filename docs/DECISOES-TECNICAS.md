@@ -740,3 +740,62 @@ ao entrar** (camada 2: times do GitHub, equipamentos, pedidos).
 - **P-5** — Conversar com 3–4 software houses sobre entrada e saída de pessoas e o que mais dói.
 - **Matriz de contratos** (`DEC-RH-53`) — validar com contadores; nomes finais de `employment_type`.
 - **`DEC-RH-56`/`57`/`58`** — aguardam confirmação do fundador (58 na rodada da Fase 2, com o catálogo de funções).
+
+### Rodada do front — 2026-11-30
+
+### DEC-RH-59 — Front antes do backend, com dados simulados · `DECIDIDO` (2026-11-30)
+O fundador decidiu começar as telas agora, antes de terminar a Fase 0 e os passos 1b–3b do backend: "não adianta
+construir só lógica e back; é assim que o Arktall vai nascer". O passo 4 da Fase 1 (monorepo de telas) e parte do passo 6
+(casca e Início) vêm antes. **Como:** `apps/ui` com Vite + React 19 + TypeScript, Tailwind 4, Radix, React Router 7,
+TanStack Query 5 e **MSW 2** (intercepta as requisições no navegador e responde com dados simulados). A stack do
+`DEC-RH-27` fica igual; só a moldura Tauri (passo 5) espera, porque a casca não usa nada do computador e este Windows não
+tem Rust. Node fixado em 22 (`.nvmrc`, `engines >=22`) para as duas máquinas não divergirem.
+**Regras dos dados simulados:** os tipos (`apps/ui/src/api/types.ts`) espelham os records Java; o que não existe no
+backend é marcado `PROPOSTA`; cada handler imita a regra de acesso do controller real; quando o endpoint real existir, o
+mock dele sai. Para apontar para o backend real: `VITE_USE_MOCKS=false` e `VITE_API_URL`.
+**Lacunas da API encontradas pela casca** (viram tarefa do backend): `GET /api/me` (passo 1b, depende do 0.5); leitura
+dos gestores de departamento (hoje só atribuir/remover); o nome da pessoa na lista de membros (hoje só o e-mail).
+**Riscos aceitos:** mocks virarem um backend paralelo (mitigado pelas regras acima; gerar tipos por OpenAPI quando o
+backend existir); telas do núcleo podem mudar com a P-9 (manter Pessoas e Departamentos simples até lá).
+
+### DEC-RH-60 — Barra única de apps e casca da área de trabalho · `DECIDIDO` (2026-11-30)
+Um **manifesto de apps** (`apps/ui/src/shell/apps.ts`) é a única lista do que aparece no produto; a casca é montada a
+partir dele (semente do "manifesto de apps" da decisão 25 do `CLAUDE.md`). O fundador rejeitou "Início e RH" soltos e
+pediu **um seletor único que agrupe todos os apps**, respeitando o `DEC-RH-51`:
+- **Barra de apps** flutuante à esquerda: núcleo no topo (Início, Organização: pessoas, departamentos, empresa — não é
+  módulo), módulos agrupados em "Apps" (RH; Acessos "em breve"), Painel Arktall no rodapé só para `platform_admin` (roda
+  fora de qualquer empresa) e a conta. Em repouso só ícones; com o mouse ou o foco do teclado ela cresce por cima da tela,
+  mostra os nomes e desfoca o fundo, com a mesma animação ao abrir e fechar.
+- **Navegação lateral** do app aberto, também flutuante, com o **seletor de empresa** no topo, que só vira menu para quem
+  tem mais de uma (`DEC-RH-35`, princípio 6).
+- **Início** com cards de atenção calculados no front por uma função pura (`features/home/attention.ts`, com testes):
+  departamento sem gestor, pessoa sem departamento, empresa sem RH (só para o `ADMIN`). Só `HR`/`ADMIN` recebem cards;
+  quem não tem o que resolver vê "Tudo em dia". Embrião do "Hoje".
+- Rotas: empresa em `/c/:companyId/<app>`, Painel em `/painel`, área pessoal (sem empresa) em `/pessoal`. App ou página
+  que o papel não vê redireciona, em vez de mostrar tela quebrada.
+
+### DEC-RH-61 — Identidade visual: tema escuro, paleta, Instrument Sans e raios · `DECIDIDO` (2026-11-30)
+- **Tema só escuro** por enquanto, com a paleta do fundador: fundo `#0D1020`, surface `#151A2D`, elevated `#1B2239`,
+  primary `#657BFF`, primary soft `#91A4FF` (texto e ícone de destaque), borda ativa `#33436C`, texto `#F1F3FA`,
+  secundário `#9AA6C2`. Derivadas: borda de repouso `#242C45`, fundo suave do primary a 14%, hover de seleção
+  `#0E1442` (azul-marinho bem escuro), item ativo `#1E2A78` com contorno no primary. Tema claro, se vier, é paleta própria.
+- **Fonte: Instrument Sans** (OFL-1.1, empacotada) no lugar da **Inter** — **revisa o `docs/MVP-1-DESENHO-TECNICO.md`
+  §2**. Pesos de 400 a 700: a família **não tem thin**; o "leve" é feito com a cor secundária.
+- **Raios por elemento** como tokens (`rounded-card` 12, `rounded-button` 8, `rounded-field` 8, `rounded-menu` 8,
+  `rounded-item` 6, `rounded-badge` 6, `rounded-icon` 8, avatar 50%). Telas usam o nome do elemento, nunca um número.
+- Tudo em `apps/ui/src/index.css`; nenhuma tela usa cor em hexadecimal.
+- **Em aberto:** texto branco sobre o primary nos botões tem contraste 3,6:1 (abaixo de 4,5:1, WCAG AA). Opções: texto
+  escuro no botão ou fundo do botão mais escuro (`#5068F0`).
+
+### DEC-RH-62 — Pasta local renomeada para `Arktall` antes da P-3 · `DECIDIDO` (2026-11-30)
+A pedido do fundador, a pasta local no Windows passou de `arktall-rh` para `Arktall`. Serve tanto para "Arktall One"
+quanto para só "Arktall". Revisa em parte o `DEC-RH-55`: o **repositório no GitHub** (`Arktall-RH`) e a pasta no
+Fedora (`~/Arktall-RH`) continuam com o nome antigo até o fundador renomear.
+
+### Pendências registradas em 2026-11-30 · `EM ABERTO`
+- **P-9** (prioridade média) — Rodada do modelo de dados de plataforma: núcleo completo, peças compartilhadas, mapa por
+  módulo e regras de integração (FK só para o núcleo, módulos falam por evento, toda tabela com um módulo dono, BI fora do
+  banco transacional). Detalhe no `CLAUDE.md`, seção 7. Antes dos passos 0.5 e 0.8.
+- **Spring Boot 3.3.4** — a linha 3.3 saiu do suporte gratuito; atualizar para a versão suportada antes do deploy zero
+  (mexe no `pom.xml`, pedir ok do fundador).
+- **Contraste dos botões** (`DEC-RH-61`).
