@@ -109,7 +109,8 @@ function FileItem({ item, companyId, canAct, busy, error, onUpload }: { item: Ad
   const current = currentDocument(item);
 
   useEffect(() => {
-    if (!picked || !picked.type.startsWith('image/')) return setPreview(null);
+    // Prévia só do que o navegador renderiza (HEIC, por exemplo, não): os outros mostram nome e tamanho.
+    if (!picked || !['image/jpeg', 'image/png'].includes(picked.type)) return setPreview(null);
     const url = URL.createObjectURL(picked);
     setPreview(url);
     return () => URL.revokeObjectURL(url);

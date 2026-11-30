@@ -10,3 +10,7 @@ dist/
 
 # Armazenamento local de arquivos (DA-08, v1) — nunca no repositório
 /data/
+
+# Playwright
+/apps/ui/test-results/
+/apps/ui/playwright-report/
