@@ -40,4 +40,8 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Company c where c.id = :id")
     Optional<Company> findByIdForUpdate(@Param("id") UUID id);
+
+    /** Ids de todas as empresas, para rotinas que rodam empresa por empresa (CompanyScopedRunner, DEC-RH-68). */
+    @Query("select c.id from Company c order by c.createdAt")
+    List<UUID> findAllIds();
 }

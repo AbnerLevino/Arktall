@@ -34,7 +34,15 @@ class MembershipServiceTest {
     private final ContractService contractService = mock(ContractService.class);
     private final MembershipService membershipService = new MembershipService(
             membershipRepository, membershipAssignmentRepository, departmentManagerRepository, departmentService,
-            contractService);
+            contractService, mock(com.arktall.shared.events.DomainEventPublisher.class));
+
+    @org.junit.jupiter.api.BeforeEach
+    void contractServiceOpensWhatItReceives() {
+        when(contractService.open(any(), any(), any(), any(), any())).thenAnswer(invocation ->
+                new com.arktall.membership.contract.EmploymentContract(UUID.randomUUID(), invocation.getArgument(0),
+                        invocation.getArgument(1), invocation.getArgument(2), invocation.getArgument(3),
+                        invocation.getArgument(4), Instant.now()));
+    }
 
     @Test
     void hiresEmployeeAndOpensInitialAssignment() {
@@ -215,7 +223,8 @@ class MembershipServiceTest {
     @Test
     void everyWritingOperationIsTransactional() {
         java.util.Set<String> writing = java.util.Set.of("registerCandidate", "hireEmployee", "hireCandidate",
-                "changeRole", "transfer", "terminate", "assignManager", "unassignManager", "changeContract");
+                "changeRole", "transfer", "terminate", "assignManager", "unassignManager", "changeContract",
+                "closeCandidacy");
         java.util.List<String> missing = java.util.Arrays.stream(MembershipService.class.getDeclaredMethods())
                 .filter(method -> writing.contains(method.getName()))
                 .filter(method -> !method.isAnnotationPresent(

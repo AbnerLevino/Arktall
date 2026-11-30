@@ -64,7 +64,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * do {@code application.yml} principal também garante, só de o contexto subir, que as entidades JPA (bloco 2)
  * batem exatamente com o schema das migrations.
  */
-@SpringBootTest
+@SpringBootTest(properties = "arktall.jobs.enabled=false")
 @AutoConfigureMockMvc
 @Testcontainers
 class PostgresIntegrationTest {

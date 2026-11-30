@@ -8,11 +8,14 @@ import com.arktall.membership.contract.ContractService;
 import com.arktall.membership.contract.ContractTerms;
 import com.arktall.membership.contract.EmploymentContract;
 import com.arktall.membership.assignment.MembershipAssignmentRepository;
+import com.arktall.shared.events.DomainEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -24,17 +27,20 @@ public class MembershipService {
     private final DepartmentManagerRepository departmentManagerRepository;
     private final DepartmentService departmentService;
     private final ContractService contractService;
+    private final DomainEventPublisher events;
 
     public MembershipService(MembershipRepository membershipRepository,
                               MembershipAssignmentRepository membershipAssignmentRepository,
                               DepartmentManagerRepository departmentManagerRepository,
                               DepartmentService departmentService,
-                              ContractService contractService) {
+                              ContractService contractService,
+                              DomainEventPublisher events) {
         this.membershipRepository = membershipRepository;
         this.membershipAssignmentRepository = membershipAssignmentRepository;
         this.departmentManagerRepository = departmentManagerRepository;
         this.departmentService = departmentService;
         this.contractService = contractService;
+        this.events = events;
     }
 
     @Transactional
@@ -57,7 +63,9 @@ public class MembershipService {
                 role, departmentId, terms.jobTitle(), startDate, now);
         membership = membershipRepository.save(membership);
         openAssignment(membership, departmentId, terms.jobTitle(), now);
-        contractService.open(companyId, membership.getId(), terms, startDate, actorMembershipId);
+        EmploymentContract contract = contractService.open(companyId, membership.getId(), terms, startDate,
+                actorMembershipId);
+        publishHired(membership, contract);
         return membership;
     }
 
@@ -74,7 +82,9 @@ public class MembershipService {
         membership.hire(role, departmentId, terms.jobTitle(), startDate, now);
         membership = membershipRepository.save(membership);
         openAssignment(membership, departmentId, terms.jobTitle(), now);
-        contractService.open(companyId, membership.getId(), terms, startDate, actorMembershipId);
+        EmploymentContract contract = contractService.open(companyId, membership.getId(), terms, startDate,
+                actorMembershipId);
+        publishHired(membership, contract);
         return membership;
     }
 
@@ -95,6 +105,9 @@ public class MembershipService {
             membershipRepository.save(membership);
             openAssignment(membership, membership.getDepartmentId(), terms.jobTitle(), now);
         }
+        publish(membership, MembershipEvents.CONTRACT_CHANGED, payload(membership,
+                "contractId", contract.getId(), "employmentType", contract.getEmploymentType(),
+                "effectiveDate", contract.getValidFrom(), "plannedEndDate", contract.getPlannedEndDate()));
         return contract;
     }
 
@@ -108,6 +121,7 @@ public class MembershipService {
         if (wasManager && newRole != MembershipRole.MANAGER) {
             closeActiveManagerAssignments(membershipId, now);
         }
+        publish(membership, MembershipEvents.ROLE_CHANGED, payload(membership, "role", newRole));
         return membership;
     }
 
@@ -129,6 +143,8 @@ public class MembershipService {
         membership.assignTo(newDepartmentId, jobTitle, now);
         membership = membershipRepository.save(membership);
         openAssignment(membership, newDepartmentId, jobTitle, now);
+        publish(membership, MembershipEvents.PERSON_TRANSFERRED, payload(membership,
+                "departmentId", newDepartmentId, "jobTitle", jobTitle));
         return membership;
     }
 
@@ -141,6 +157,8 @@ public class MembershipService {
         membership = membershipRepository.save(membership);
         closeActiveAssignment(membershipId, now);
         closeActiveManagerAssignments(membershipId, now);
+        publish(membership, MembershipEvents.PERSON_TERMINATED, payload(membership, "endDate", endDate,
+                "endReason", endReason));
         return membership;
     }
 
@@ -168,6 +186,22 @@ public class MembershipService {
                 .orElseThrow(() -> new DepartmentManagerAssignmentNotFoundException(departmentId, membershipId));
         departmentManager.close(Instant.now());
         departmentManagerRepository.save(departmentManager);
+    }
+
+    /**
+     * Encerra um vínculo de candidato sem contratar (ex.: admissão cancelada, DEC-RH-69). Não apaga: grava a data de
+     * fim; o motivo fica com quem pediu o encerramento (a admissão guarda o seu).
+     */
+    @Transactional
+    public Membership closeCandidacy(UUID companyId, UUID membershipId, LocalDate endDate) {
+        Membership membership = activeMembershipFor(companyId, membershipId);
+        if (membership.isEmployee()) {
+            throw new MembershipTypeException(membershipId, "candidate membership expected");
+        }
+        membership.terminate(endDate, Instant.now());
+        membership = membershipRepository.save(membership);
+        publish(membership, MembershipEvents.CANDIDACY_CLOSED, payload(membership, "endDate", endDate));
+        return membership;
     }
 
     public Membership findById(UUID membershipId) {
@@ -236,5 +270,34 @@ public class MembershipService {
                     departmentManager.close(now);
                     departmentManagerRepository.save(departmentManager);
                 });
+    }
+
+    private void publishHired(Membership membership, EmploymentContract contract) {
+        LocalDate start = membership.getStartDate();
+        publish(membership, MembershipEvents.PERSON_HIRED, payload(membership,
+                "role", membership.getRole(), "departmentId", membership.getDepartmentId(),
+                "jobTitle", membership.getJobTitle(), "startDate", start,
+                // Acessos: tarefas de acesso nascem com prazo = um dia antes do início (ADMISSAO-TECNICO §4.1)
+                "accessDueDate", start.minusDays(1),
+                "contractId", contract.getId(), "employmentType", contract.getEmploymentType(),
+                "plannedEndDate", contract.getPlannedEndDate()));
+    }
+
+    private void publish(Membership membership, String eventType, Map<String, Object> payload) {
+        events.publish(membership.getCompanyId(), eventType, MembershipEvents.AGGREGATE, membership.getId(),
+                payload);
+    }
+
+    /** Payload só com ids, datas e códigos (texto), sem dado pessoal; valores nulos ficam de fora. */
+    private static Map<String, Object> payload(Membership membership, Object... keyValues) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("membershipId", membership.getId().toString());
+        payload.put("personId", membership.getPersonId().toString());
+        for (int i = 0; i < keyValues.length; i += 2) {
+            if (keyValues[i + 1] != null) {
+                payload.put((String) keyValues[i], keyValues[i + 1].toString());
+            }
+        }
+        return payload;
     }
 }

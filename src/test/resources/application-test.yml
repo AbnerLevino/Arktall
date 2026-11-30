@@ -10,6 +10,8 @@ spring:
     enabled: false
 
 arktall:
+  jobs:
+    enabled: false
   app:
     base-url: http://localhost:5173
   jwt:
