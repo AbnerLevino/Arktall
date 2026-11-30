@@ -30,7 +30,7 @@ export function peopleTable(members: MemberResponse[], departments: DepartmentRe
         m.email,
         m.membership.jobTitle,
         m.membership.departmentId ? (deptName.get(m.membership.departmentId) ?? null) : null,
-        roleLabel[m.membership.role],
+        m.membership.role ? roleLabel[m.membership.role] : 'Candidato',
         civilDate(m.membership.startDate),
       ]),
   };

@@ -5,16 +5,19 @@ import { http, HttpResponse, delay } from 'msw';
 import type { MeResponse, MembershipRole } from '@/api/types';
 import { companies, departmentManagers, departments, members, personas, platformAdmins } from './data';
 import { currentPersonaId } from './persona';
+import { admissionHandlers } from './admissionHandlers';
 
 function roleIn(companyId: string): MembershipRole | null {
   const personId = currentPersonaId();
   const m = members.find((x) => x.membership.personId === personId && x.membership.companyId === companyId);
-  return m && m.membership.endDate === null ? m.membership.role : null;
+  return m && m.membership.endDate === null && m.membership.type === 'EMPLOYEE' ? m.membership.role : null;
 }
 
 const forbidden = () => HttpResponse.json({ message: 'Sem permissão nesta empresa.' }, { status: 403 });
 
 export const handlers = [
+  ...admissionHandlers,
+
   // PROPOSTA (passo 1b)
   http.get('/api/me', async () => {
     await delay(150);
@@ -32,6 +35,7 @@ export const handlers = [
             legalName: c.legalName,
             tradeName: c.tradeName,
             status: c.status,
+            membershipId: m.membership.id,
             membershipType: m.membership.type,
             role: m.membership.role,
           };

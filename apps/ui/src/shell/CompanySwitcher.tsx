@@ -24,7 +24,7 @@ function CompanyLabel({ company }: { company: MyCompany }) {
   return (
     <span className="min-w-0 text-left">
       <span className="block truncate text-sm font-semibold">{companyName(company)}</span>
-      <span className="block truncate text-xs text-muted">{roleLabel[company.role]}</span>
+      <span className="block truncate text-xs text-muted">{company.role ? roleLabel[company.role] : 'Admissão em andamento'}</span>
     </span>
   );
 }

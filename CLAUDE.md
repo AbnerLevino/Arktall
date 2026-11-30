@@ -369,8 +369,8 @@ orientação jurídica (dados de demonstração até lá).
 | A8 | Exportação ZIP + conclusão + cancelamento | Concluído (2026-11-30) |
 | A9 | Rotina de retenção + `legal_hold` + descarte aprovado | Concluído (2026-11-30) |
 | A10 | Endpoints dos cards do Início | Concluído (2026-11-30) |
-| A11 | Frontend RH (lista, assistente, detalhe por seções) | A fazer |
-| A12 | Frontend do admitido (mobile first) | A fazer |
+| A11 | Frontend RH (lista, assistente, detalhe por seções) | Concluído (2026-11-30) |
+| A12 | Frontend do admitido (mobile first) | Concluído (2026-11-30) |
 | A13 | Playwright: história completa sobre os mocks MSW | A fazer |
 
 ## Fase 2 — Acessos v1, manual e custo zero · `A fazer` (vem logo depois da Fase 1 — `DEC-RH-47`)

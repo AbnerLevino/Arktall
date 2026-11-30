@@ -4,13 +4,15 @@
 export type CompanyStatus = 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
 export type MembershipType = 'CANDIDATE' | 'EMPLOYEE';
 export type MembershipRole = 'MEMBER' | 'MANAGER' | 'HR' | 'ADMIN';
-export type EndReason =
-  | 'RESIGNATION'
-  | 'DISMISSAL_WITH_CAUSE'
-  | 'DISMISSAL_WITHOUT_CAUSE'
-  | 'RETIREMENT'
-  | 'CONTRACT_END'
-  | 'MUTUAL_AGREEMENT';
+/** Tipo de contrato (DEC-RH-53/66) — o motivo de término mora no contrato, não no vínculo. */
+export type EmploymentType =
+  | 'CLT'
+  | 'CLT_TRIAL'
+  | 'CLT_FIXED_TERM'
+  | 'APPRENTICE'
+  | 'INTERN'
+  | 'TEMPORARY'
+  | 'CONTRACTOR';
 
 /** UUID serializado. */
 export type Id = string;
@@ -44,12 +46,12 @@ export interface MembershipResponse {
   personId: Id;
   companyId: Id;
   type: MembershipType;
-  role: MembershipRole;
+  /** Vazio para candidato (RI-01). */
+  role: MembershipRole | null;
   departmentId: Id | null;
   jobTitle: string | null;
   startDate: IsoDate | null;
   endDate: IsoDate | null;
-  endReason: EndReason | null;
 }
 
 /** MembershipController.MemberResponse */
@@ -60,9 +62,10 @@ export interface MemberResponse {
   name: string;
 }
 
-/** PROPOSTA (passo 1b, MVP-1 §5.3): `GET /api/me`. Depende da função do banco do passo 0.5. */
+/** MeController.MeResponse — `GET /api/me` (passo 1b, pela função do banco do passo 0.5). */
 export interface MeResponse {
-  person: { id: Id; name: string; email: string };
+  /** `name` é opcional na conta; as telas caem no e-mail quando faltar. */
+  person: { id: Id; name: string | null; email: string };
   platformAdmin: boolean;
   companies: MyCompany[];
 }
@@ -72,8 +75,10 @@ export interface MyCompany {
   legalName: string;
   tradeName: string | null;
   status: CompanyStatus;
+  membershipId: Id;
   membershipType: MembershipType;
-  role: MembershipRole;
+  /** Vazio para candidato (RI-01): o admitido entra sem papel. */
+  role: MembershipRole | null;
 }
 
 /** PROPOSTA: `GET /api/companies/{id}/department-managers`. Hoje `department_manager` só tem atribuir/remover. */

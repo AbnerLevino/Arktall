@@ -75,7 +75,6 @@ function member(s: Seed): MemberResponse {
       jobTitle: s.jobTitle,
       startDate: s.startDate,
       endDate: null,
-      endReason: null,
     },
   };
 }
@@ -109,5 +108,8 @@ export const personas = [
   { personId: 'p-marina', name: 'Marina Costa', email: 'marina@arktall.com.br', hint: 'platform_admin, duas empresas' },
   { personId: 'p-rafael', name: 'Rafael Lima', email: 'rafael@nimbus.dev', hint: 'RH, uma empresa' },
   { personId: 'p-julia', name: 'Júlia Souza', email: 'julia@arktall.com.br', hint: 'colaboradora (MEMBER)' },
+  { personId: 'p-pedro', name: 'Pedro Henrique', email: 'pedro@arktall.com.br', hint: 'gestor (MANAGER)' },
+  { personId: 'p-beatriz', name: 'Beatriz Souza', email: 'beatriz.souza@gmail.com', hint: 'convidada para admissão' },
+  { personId: 'p-carla', name: 'Carla Mendes', email: 'carla.mendes@gmail.com', hint: 'admitida, em revisão' },
   { personId: 'p-diego', name: 'Diego Alves', email: 'diego@gmail.com', hint: 'sem empresa' },
 ] as const;

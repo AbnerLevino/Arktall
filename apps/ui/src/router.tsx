@@ -1,12 +1,17 @@
 import { createBrowserRouter, Navigate } from 'react-router';
+import { AdmissionDetailPage } from '@/features/admission/AdmissionDetailPage';
+import { AdmissionsPage } from '@/features/admission/AdmissionsPage';
+import { NewAdmissionPage } from '@/features/admission/NewAdmissionPage';
+import { WelcomePage } from '@/features/admission/admittee/WelcomePage';
 import { HomePage } from '@/features/home/HomePage';
+import { InvitePage } from '@/features/invite/InvitePage';
 import { HrOverviewPage } from '@/features/hr/HrOverviewPage';
 import { CompanyPage } from '@/features/organization/CompanyPage';
 import { DepartmentsPage } from '@/features/organization/DepartmentsPage';
 import { PeoplePage } from '@/features/organization/PeoplePage';
 import { CompaniesPage } from '@/features/painel/CompaniesPage';
 import { PersonalPage } from '@/features/personal/PersonalPage';
-import { CompanyLayout, PersonalLayout, PlatformLayout, RootRedirect } from '@/shell/layouts';
+import { AdmitteeLayout, CompanyLayout, PersonalLayout, PlatformLayout, RootRedirect } from '@/shell/layouts';
 
 // Os segmentos de URL batem com os ids e caminhos do manifesto (shell/apps.ts).
 export const router = createBrowserRouter([
@@ -22,8 +27,18 @@ export const router = createBrowserRouter([
       { path: 'organizacao/departamentos', element: <DepartmentsPage /> },
       { path: 'organizacao/empresa', element: <CompanyPage /> },
       { path: 'rh', element: <HrOverviewPage /> },
+      { path: 'rh/admissoes', element: <AdmissionsPage /> },
+      { path: 'rh/admissoes/nova', element: <NewAdmissionPage /> },
+      { path: 'rh/admissoes/:admissionId', element: <AdmissionDetailPage /> },
     ],
   },
+  // O admitido (ainda candidato) não entra na casca da área de trabalho: tem a sua própria tela (§5.2).
+  {
+    path: '/c/:companyId/admissao',
+    element: <AdmitteeLayout />,
+    children: [{ index: true, element: <WelcomePage /> }],
+  },
+  { path: '/convite/:token', element: <InvitePage /> },
   {
     path: '/painel',
     element: <PlatformLayout />,

@@ -80,7 +80,7 @@ export const apps: AppDef[] = [
     roles: HR_ADMIN,
     nav: [
       { label: 'Visão geral', path: '', icon: Sparkles },
-      { label: 'Admissões', path: 'admissoes', icon: UserPlus, soon: true },
+      { label: 'Admissões', path: 'admissoes', icon: UserPlus },
       { label: 'Contratos', path: 'contratos', icon: FileText, soon: true },
       { label: 'Desligamentos', path: 'desligamentos', icon: UserMinus, soon: true },
     ],

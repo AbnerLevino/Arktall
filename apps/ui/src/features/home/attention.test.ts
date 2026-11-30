@@ -22,7 +22,6 @@ const member = (id: string, role: MembershipRole, departmentId: string | null, e
     jobTitle: null,
     startDate: '2026-11-01',
     endDate,
-    endReason: endDate ? 'RESIGNATION' : null,
   },
 });
 
@@ -66,7 +65,7 @@ describe('computeAttention', () => {
 
   it('empresa arrumada não gera card', () => {
     const allManaged = departments.map((d) => ({ departmentId: d.id, membershipId: 'ana', since: '2026-11-01' }));
-    const placed = members.map((m) => (m.membership.departmentId ? m : member(m.membership.id, m.membership.role, 'dev')));
+    const placed = members.map((m) => (m.membership.departmentId ? m : member(m.membership.id, m.membership.role ?? 'MEMBER', 'dev')));
     expect(computeAttention({ role: 'ADMIN', departments, managers: allManaged, members: placed })).toEqual([]);
   });
 });

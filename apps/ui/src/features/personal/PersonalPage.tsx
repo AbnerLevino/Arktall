@@ -1,14 +1,14 @@
 import { KeyRound } from 'lucide-react';
 import { EmptyState } from '@/components/EmptyState';
 import { Button } from '@/components/ui/button';
-import { useWorkspace } from '@/shell/workspace';
+import { useWorkspace, displayName } from '@/shell/workspace';
 
 /** Quem ainda não está em nenhuma empresa (MVP-1 §6). Vagas e candidaturas chegam depois (DEC-RH-47). */
 export function PersonalPage() {
   const { me } = useWorkspace();
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Olá, {me.person.name.split(' ')[0]}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Olá, {displayName(me.person).split(' ')[0]}</h1>
       <p className="mt-1 mb-8 text-sm text-muted">Sua conta é sua: vale para qualquer empresa que usa o Arktall.</p>
       <EmptyState
         icon={KeyRound}

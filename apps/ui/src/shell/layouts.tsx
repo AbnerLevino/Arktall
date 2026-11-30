@@ -55,6 +55,7 @@ export function RootRedirect() {
     <WithMe>
       {(me) => {
         const company = lastCompany(me);
+        if (company?.membershipType === 'CANDIDATE') return <Navigate to={`/c/${company.companyId}/admissao`} replace />;
         if (company) return <Navigate to={`/c/${company.companyId}/inicio`} replace />;
         if (me.platformAdmin) return <Navigate to="/painel" replace />;
         return <Navigate to="/pessoal" replace />;
@@ -77,6 +78,8 @@ function CompanyShell({ me }: { me: MeResponse }) {
   }, [company]);
 
   if (!company) return <Navigate to="/" replace />;
+  // Candidato (admissão em andamento) não vê os apps da empresa: vai para a tela da própria admissão.
+  if (company.membershipType === 'CANDIDATE') return <Navigate to={`/c/${company.companyId}/admissao`} replace />;
 
   const appId = pathname.split('/')[3];
   const app = companyApps(company.role).find((a) => a.id === appId);
@@ -89,6 +92,22 @@ function CompanyShell({ me }: { me: MeResponse }) {
   }
 
   return <Shell workspace={{ me, company, role: company.role }} app={app} />;
+}
+
+/** Tela do admitido: sem barra de apps, só a admissão dele (mobile first). */
+export function AdmitteeLayout() {
+  return <WithMe>{(me) => <AdmitteeShell me={me} />}</WithMe>;
+}
+
+function AdmitteeShell({ me }: { me: MeResponse }) {
+  const { companyId } = useParams();
+  const company = me.companies.find((c) => c.companyId === companyId) ?? null;
+  if (!company) return <Navigate to="/" replace />;
+  return (
+    <WorkspaceContext.Provider value={{ me, company, role: company.role }}>
+      <Outlet />
+    </WorkspaceContext.Provider>
+  );
 }
 
 export function PlatformLayout() {

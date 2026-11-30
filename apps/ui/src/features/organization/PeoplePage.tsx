@@ -58,7 +58,7 @@ export function PeoplePage() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge tone={m.membership.role === 'MEMBER' ? 'neutral' : 'brand'}>{roleLabel[m.membership.role]}</Badge>
+                    <Badge tone={m.membership.role === 'MEMBER' ? 'neutral' : 'brand'}>{m.membership.role ? roleLabel[m.membership.role] : 'Em admissão'}</Badge>
                   </td>
                 </tr>
               ))}

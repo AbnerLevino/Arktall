@@ -55,3 +55,8 @@ export const roleLabel: Record<MembershipRole, string> = {
   MANAGER: 'Gestor',
   MEMBER: 'Colaborador',
 };
+
+/** Nome para a tela: o nome da conta, ou o e-mail quando a pessoa ainda não informou o nome. */
+export function displayName(person: { name: string | null; email: string }) {
+  return person.name?.trim() || person.email;
+}

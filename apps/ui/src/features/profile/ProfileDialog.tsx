@@ -3,7 +3,7 @@ import { Avatar } from '@/components/Avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DialogContent } from '@/components/ui/dialog';
-import { companyName, roleLabel, useWorkspace } from '@/shell/workspace';
+import { companyName, roleLabel, useWorkspace, displayName } from '@/shell/workspace';
 
 const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -32,9 +32,9 @@ export function ProfileDialog() {
   return (
     <DialogContent title="Perfil">
       <div className="flex items-center gap-4">
-        <Avatar name={me.person.name} size="lg" />
+        <Avatar name={displayName(me.person)} size="lg" />
         <div className="min-w-0">
-          <p className="truncate text-lg font-semibold">{me.person.name}</p>
+          <p className="truncate text-lg font-semibold">{displayName(me.person)}</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {role && <Badge tone="brand">{roleLabel[role]}</Badge>}
             {me.platformAdmin && <Badge>Equipe Arktall</Badge>}

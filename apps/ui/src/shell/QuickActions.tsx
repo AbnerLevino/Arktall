@@ -6,7 +6,7 @@ import { ExportDialog } from '@/features/export/ExportDialog';
 import { ProfileDialog } from '@/features/profile/ProfileDialog';
 import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { cn } from '@/lib/cn';
-import { useWorkspace } from './workspace';
+import { useWorkspace, displayName } from './workspace';
 
 const iconButton =
   'flex items-center justify-center rounded-full text-muted outline-none transition-colors hover:bg-select-hover hover:text-text focus-visible:ring-2 focus-visible:ring-brand';
@@ -77,7 +77,7 @@ export function QuickActions({ className }: { className?: string }) {
 
       <Dialog {...bind('profile')}>
         <DialogTrigger aria-label="Ver perfil" title="Ver perfil" className={cn(iconButton, 'size-8')}>
-          <Avatar name={me.person.name} />
+          <Avatar name={displayName(me.person)} />
         </DialogTrigger>
         {open === 'profile' && <ProfileDialog />}
       </Dialog>

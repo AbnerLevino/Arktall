@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/cn';
 import { railHover, railLabel } from './rail';
-import { useWorkspace } from './workspace';
+import { useWorkspace, displayName } from './workspace';
 
 export function UserMenu() {
   const { me } = useWorkspace();
@@ -31,16 +31,16 @@ export function UserMenu() {
         className={cn('mt-2 flex h-11 items-center gap-3 rounded-menu text-left outline-none focus-visible:ring-2 focus-visible:ring-white/40', railHover)}
       >
         <span className="flex size-11 shrink-0 items-center justify-center">
-          <Avatar name={me.person.name} />
+          <Avatar name={displayName(me.person)} />
         </span>
         <span className={cn(railLabel, 'min-w-0')}>
-          <span className="block truncate text-sm font-medium text-white">{me.person.name}</span>
+          <span className="block truncate text-sm font-medium text-white">{displayName(me.person)}</span>
           <span className="block truncate text-xs text-rail-fg">{me.person.email}</span>
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="right" align="end">
         <DropdownMenuLabel className="text-text">
-          <span className="block text-sm font-semibold">{me.person.name}</span>
+          <span className="block text-sm font-semibold">{displayName(me.person)}</span>
           <span className="block font-normal text-muted">{me.person.email}</span>
         </DropdownMenuLabel>
         {MOCKS_ENABLED && (

@@ -4,7 +4,9 @@ import { useDepartmentManagers, useDepartments, useMembers } from '@/api/queries
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { companyName, useCompanyWorkspace } from '@/shell/workspace';
+import { companyName, useCompanyWorkspace, displayName } from '@/shell/workspace';
+import { useAdmissionHome } from '@/features/admission/api';
+import { admissionHomeCards } from '@/features/admission/HomeCards';
 import { computeAttention, type AttentionCard } from './attention';
 
 function greeting(date = new Date()) {
@@ -18,6 +20,8 @@ export function HomePage() {
   const departments = useDepartments(company.companyId);
   const managers = useDepartmentManagers(company.companyId);
   const members = useMembers(company.companyId, canSeePeople);
+  const admissionHome = useAdmissionHome(company.companyId, role === 'HR' || role === 'ADMIN' || role === 'MANAGER');
+  const admissionCards = admissionHomeCards(admissionHome.data, company.companyId, canSeePeople);
 
   const loading = departments.isPending || managers.isPending || (canSeePeople && members.isPending);
   const failed = departments.isError || managers.isError || members.isError;
@@ -34,7 +38,7 @@ export function HomePage() {
   return (
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">
-        {greeting()}, {me.person.name.split(' ')[0]}
+        {greeting()}, {displayName(me.person).split(' ')[0]}
       </h1>
       <p className="mt-1 text-sm text-muted">Isto é o que precisa da sua atenção em {companyName(company)}.</p>
 
@@ -45,9 +49,10 @@ export function HomePage() {
           </p>
         )}
         {failed && <p className="text-sm text-muted">Não foi possível verificar a empresa agora. Tente de novo em instantes.</p>}
-        {!loading && !failed && cards.length === 0 && <AllClear />}
-        {cards.length > 0 && (
+        {!loading && !failed && cards.length === 0 && admissionCards.length === 0 && <AllClear />}
+        {(cards.length > 0 || admissionCards.length > 0) && (
           <div className="grid gap-4 md:grid-cols-2">
+            {admissionCards}
             {cards.map((card) => (
               <AttentionCardView key={card.id} card={card} companyId={company.companyId} />
             ))}
