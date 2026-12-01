@@ -1,5 +1,6 @@
 package com.arktall.identity.session;
 
+import com.arktall.identity.session.exception.InvalidSessionException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

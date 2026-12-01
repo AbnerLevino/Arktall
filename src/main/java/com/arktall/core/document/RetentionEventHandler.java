@@ -1,6 +1,6 @@
 package com.arktall.core.document;
 
-import com.arktall.membership.membership.MembershipEvents;
+import com.arktall.membership.MembershipEvents;
 import com.arktall.shared.events.DomainEventHandler;
 import com.arktall.shared.events.OutboxEvent;
 import org.springframework.stereotype.Component;

@@ -1,5 +1,7 @@
 package com.arktall.company.department;
 
+import com.arktall.company.department.exception.DepartmentCycleException;
+import com.arktall.company.department.exception.DepartmentNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

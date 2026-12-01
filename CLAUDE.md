@@ -53,17 +53,22 @@ do MVP-1 (`docs/MVP-1-DESENHO-TECNICO.md`), o MVP-2/3/4, o Portal do contador e 
 ## Organização atual dos módulos (pacotes)
 
 ```
-com.arktall               (renomeado de com.arktall.rh em 2026-11-29 — DEC-RH-55)
-  identity/      pessoa, sessão/refresh token, autenticação
+com.arktall               (renomeado de com.arktall.rh em 2026-11-29 — DEC-RH-55; reorganizado em 2026-11-30 — DEC-RH-73)
+  identity/      pessoa (person/), sessão (session/), autenticação, "quem sou eu" (me/)
   platform/      platform_admin — administração das empresas clientes
-  company/       company, department, department_manager
-  membership/    membership, membership_assignment
-  shared/        exceções, CompanyContext, autorização por recurso, RLS, CORS
-  core/          peças compartilhadas do núcleo: arquivo (file/), auditoria (audit/), documento e retenção (document/)
-  admission/     módulo de Admissão (DEC-RH-65…71)
-  shared/events  outbox de eventos (DEC-RH-68); shared/tenancy: rotinas empresa por empresa
+  company/       empresa (raiz) e department/
+  membership/    vínculo (raiz), assignment/, contract/ (employment_contract), invite/ (convite), record/ (ficha)
+  core/          peças compartilhadas: file/ (arquivo), audit/ (auditoria), document/ (documento, modelo, retenção)
+  admission/     módulo de Admissão (raiz) e requirement/ (catálogo) — DEC-RH-65…71
+  shared/        authorization/ (contextos, RLS), web/ (ApiException, handler, CORS), events/ (outbox), tenancy/
   demo/          dados de demonstração (só com o perfil Spring `demo`; nunca em produção)
 
+Dentro de cada assunto (DEC-RH-73, verificado pelo ArchitectureTest no build):
+  (raiz)       domínio: entidades, serviços, repositórios, máquina de estados — o que é de pacote fica protegido
+  web/         borda HTTP: controllers e montadores de resposta; web/dto/ = um record por arquivo
+  exception/   exceções do assunto (estendem shared/web/ApiException)
+Regras: controller só em web/; web/ nunca usa repository; o domínio nunca depende de web/; o núcleo nunca depende de
+admission/ (módulo se pendura no núcleo e fala por evento).
 apps/            (npm workspaces; criado em 2026-11-30 — DEC-RH-59)
   ui/            todas as telas (React); nunca importa Tauri — usa a interface Platform
     src/shell/     casca: manifesto de apps (apps.ts), barra de apps, navegação, seletor de empresa (DEC-RH-60)
@@ -512,5 +517,5 @@ segmentos via pacotes de configuração.
   nas telas para ligar no backend real, portão do dado real (criptografia + contador/jurídico), Acessos v1 ou mural.
   Fase 0 ainda tem pendente só a P-9 (adiada) — 0.5, 0.6 e 0.8 estão feitos.
 - **Testes:** backend com o **JDK 21** (`~/.local/opt/jdk-21.0.13.1+2`; o `java` 25 do Fedora quebra o Mockito):
-  `systemctl --user start podman.socket` e `mvn verify` (**123 verdes** em 2026-11-30). Telas: `npm test` (19),
+  `systemctl --user start podman.socket` e `mvn verify` (**131 verdes** em 2026-11-30, com as 8 regras do ArchUnit). Telas: `npm test` (19),
   `npm run lint`, `npm run build`; E2E `cd apps/ui && npm run e2e` (5 verdes, Chromium; WebKit só fora do Fedora).

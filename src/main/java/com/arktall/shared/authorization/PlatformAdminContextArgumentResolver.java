@@ -2,6 +2,7 @@ package com.arktall.shared.authorization;
 
 import com.arktall.identity.session.AccessTokenService;
 import com.arktall.platform.PlatformAdminService;
+import com.arktall.shared.authorization.exception.NotAuthorizedAsPlatformAdminException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.MethodParameter;
 import org.springframework.stereotype.Component;

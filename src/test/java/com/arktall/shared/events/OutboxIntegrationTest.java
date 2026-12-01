@@ -1,15 +1,15 @@
 package com.arktall.shared.events;
 
-import com.arktall.company.company.Company;
-import com.arktall.company.company.CompanyRepository;
+import com.arktall.company.Company;
+import com.arktall.company.CompanyRepository;
 import com.arktall.identity.person.Person;
 import com.arktall.identity.person.PersonRepository;
+import com.arktall.membership.EndReason;
+import com.arktall.membership.Membership;
+import com.arktall.membership.MembershipEvents;
+import com.arktall.membership.MembershipRole;
+import com.arktall.membership.MembershipService;
 import com.arktall.membership.contract.ContractTerms;
-import com.arktall.membership.membership.EndReason;
-import com.arktall.membership.membership.Membership;
-import com.arktall.membership.membership.MembershipEvents;
-import com.arktall.membership.membership.MembershipRole;
-import com.arktall.membership.membership.MembershipService;
 import com.arktall.support.PostgresTestBase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

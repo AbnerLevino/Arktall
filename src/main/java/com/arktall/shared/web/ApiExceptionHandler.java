@@ -1,29 +1,30 @@
 package com.arktall.shared.web;
 
-import com.arktall.company.company.CompanyClosedException;
-import com.arktall.company.company.CompanyNotFoundException;
-import com.arktall.company.company.CompanySearchTooShortException;
-import com.arktall.company.company.CompanyStatusUnchangedException;
-import com.arktall.company.company.InvalidTaxIdException;
-import com.arktall.company.company.TaxIdAlreadyInUseException;
-import com.arktall.company.department.DepartmentCycleException;
-import com.arktall.company.department.DepartmentNotFoundException;
-import com.arktall.identity.authentication.InvalidCredentialsException;
-import com.arktall.identity.person.EmailAlreadyInUseException;
-import com.arktall.identity.session.InvalidSessionException;
-import com.arktall.membership.membership.DepartmentManagerAlreadyAssignedException;
-import com.arktall.membership.membership.DepartmentManagerAssignmentNotFoundException;
-import com.arktall.membership.membership.InactiveMembershipException;
-import com.arktall.membership.membership.ManagerRoleRequiredException;
-import com.arktall.membership.membership.MembershipAlreadyOpenException;
-import com.arktall.membership.membership.MembershipNotFoundException;
-import com.arktall.membership.membership.MembershipTypeException;
-import com.arktall.platform.PersonAlreadyPlatformAdminException;
-import com.arktall.platform.PlatformAdminNotFoundException;
-import com.arktall.shared.authorization.CompanyNotActiveException;
-import com.arktall.shared.authorization.MissingOrInvalidAccessTokenException;
-import com.arktall.shared.authorization.NotAuthorizedAsPlatformAdminException;
-import com.arktall.shared.authorization.NotAuthorizedForCompanyException;
+import com.arktall.company.department.exception.DepartmentCycleException;
+import com.arktall.company.department.exception.DepartmentNotFoundException;
+import com.arktall.company.exception.CompanyClosedException;
+import com.arktall.company.exception.CompanyNotFoundException;
+import com.arktall.company.exception.CompanySearchTooShortException;
+import com.arktall.company.exception.CompanyStatusUnchangedException;
+import com.arktall.company.exception.InvalidTaxIdException;
+import com.arktall.company.exception.TaxIdAlreadyInUseException;
+import com.arktall.identity.authentication.exception.InvalidCredentialsException;
+import com.arktall.identity.person.exception.EmailAlreadyInUseException;
+import com.arktall.identity.session.exception.InvalidSessionException;
+import com.arktall.membership.exception.DepartmentManagerAlreadyAssignedException;
+import com.arktall.membership.exception.DepartmentManagerAssignmentNotFoundException;
+import com.arktall.membership.exception.InactiveMembershipException;
+import com.arktall.membership.exception.ManagerRoleRequiredException;
+import com.arktall.membership.exception.MembershipAlreadyOpenException;
+import com.arktall.membership.exception.MembershipNotFoundException;
+import com.arktall.membership.exception.MembershipTypeException;
+import com.arktall.platform.exception.PersonAlreadyPlatformAdminException;
+import com.arktall.platform.exception.PlatformAdminNotFoundException;
+import com.arktall.shared.authorization.exception.CompanyNotActiveException;
+import com.arktall.shared.authorization.exception.MissingOrInvalidAccessTokenException;
+import com.arktall.shared.authorization.exception.NotAuthorizedAsPlatformAdminException;
+import com.arktall.shared.authorization.exception.NotAuthorizedForCompanyException;
+import com.arktall.shared.web.dto.ApiError;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -171,8 +172,5 @@ public class ApiExceptionHandler {
 
     private ResponseEntity<ApiError> error(HttpStatus status, String message) {
         return ResponseEntity.status(status).body(new ApiError(status.value(), message, Instant.now()));
-    }
-
-    public record ApiError(int status, String message, Instant timestamp) {
     }
 }

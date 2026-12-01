@@ -1,7 +1,7 @@
 package com.arktall.admission;
 
-import com.arktall.company.company.Company;
-import com.arktall.company.company.CompanyRepository;
+import com.arktall.company.Company;
+import com.arktall.company.CompanyRepository;
 import com.arktall.company.department.Department;
 import com.arktall.company.department.DepartmentManager;
 import com.arktall.company.department.DepartmentManagerRepository;
@@ -9,10 +9,10 @@ import com.arktall.company.department.DepartmentRepository;
 import com.arktall.identity.person.Person;
 import com.arktall.identity.person.PersonRepository;
 import com.arktall.identity.session.AccessTokenService;
+import com.arktall.membership.Membership;
+import com.arktall.membership.MembershipRole;
+import com.arktall.membership.MembershipService;
 import com.arktall.membership.contract.ContractTerms;
-import com.arktall.membership.membership.Membership;
-import com.arktall.membership.membership.MembershipRole;
-import com.arktall.membership.membership.MembershipService;
 import com.arktall.support.PostgresTestBase;
 import com.jayway.jsonpath.JsonPath;
 import org.springframework.beans.factory.annotation.Autowired;

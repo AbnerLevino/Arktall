@@ -1,6 +1,6 @@
 package com.arktall.shared.tenancy;
 
-import com.arktall.company.company.CompanyRepository;
+import com.arktall.company.CompanyRepository;
 import com.arktall.shared.authorization.CompanyRlsContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

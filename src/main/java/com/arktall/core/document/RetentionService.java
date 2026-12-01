@@ -3,9 +3,9 @@ package com.arktall.core.document;
 import com.arktall.core.audit.Actor;
 import com.arktall.core.audit.AuditAction;
 import com.arktall.core.audit.AuditService;
+import com.arktall.core.document.exception.DocumentNotFoundException;
+import com.arktall.core.document.exception.RetentionException;
 import com.arktall.core.file.FileService;
-import com.arktall.shared.web.ApiException;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -98,11 +98,5 @@ public class RetentionService {
     private Document find(UUID companyId, UUID documentId) {
         return repository.findById(documentId).filter(d -> d.getCompanyId().equals(companyId))
                 .orElseThrow(DocumentNotFoundException::new);
-    }
-
-    public static class RetentionException extends ApiException {
-        public RetentionException(String message) {
-            super(HttpStatus.CONFLICT, message);
-        }
     }
 }

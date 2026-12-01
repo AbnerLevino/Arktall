@@ -1,6 +1,6 @@
 package com.arktall.shared.authorization;
 
-import com.arktall.membership.membership.MembershipRole;
+import com.arktall.membership.MembershipRole;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

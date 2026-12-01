@@ -1,5 +1,6 @@
 package com.arktall.identity.person;
 
+import com.arktall.identity.person.exception.EmailAlreadyInUseException;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 

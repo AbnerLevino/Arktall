@@ -1,6 +1,6 @@
 package com.arktall.membership.invite;
 
-import com.arktall.membership.membership.Membership;
+import com.arktall.membership.Membership;
 
 /**
  * Ponto de encaixe para um módulo reagir ao aceite de um convite da sua finalidade, na mesma transação (ex.: a

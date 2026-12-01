@@ -1,5 +1,7 @@
 package com.arktall.platform;
 
+import com.arktall.platform.exception.PersonAlreadyPlatformAdminException;
+import com.arktall.platform.exception.PlatformAdminNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

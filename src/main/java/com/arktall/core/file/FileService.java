@@ -3,7 +3,9 @@ package com.arktall.core.file;
 import com.arktall.core.audit.Actor;
 import com.arktall.core.audit.AuditAction;
 import com.arktall.core.audit.AuditService;
-import com.arktall.membership.membership.MembershipRole;
+import com.arktall.core.file.exception.FileNotFoundException;
+import com.arktall.core.file.exception.FileRejectedException;
+import com.arktall.membership.MembershipRole;
 import com.arktall.shared.authorization.MemberContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -13,6 +15,7 @@ import java.io.InputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -69,6 +72,14 @@ public class FileService {
         return repository.findById(fileId)
                 .filter(file -> file.getCompanyId().equals(companyId))
                 .orElseThrow(FileNotFoundException::new);
+    }
+
+    /** Metadados de vários arquivos da empresa (para montar listas na tela); conteúdo não é lido. */
+    @Transactional(readOnly = true)
+    public List<StoredFile> findAll(UUID companyId, Collection<UUID> fileIds) {
+        return repository.findAllById(fileIds).stream()
+                .filter(file -> file.getCompanyId().equals(companyId))
+                .toList();
     }
 
     /**

@@ -1,6 +1,8 @@
 package com.arktall.membership.contract;
 
-import com.arktall.membership.membership.EndReason;
+import com.arktall.membership.EndReason;
+import com.arktall.membership.contract.exception.ContractNotFoundException;
+import com.arktall.membership.contract.exception.InvalidContractException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,5 +1,6 @@
 package com.arktall.identity.authentication;
 
+import com.arktall.identity.authentication.exception.InvalidCredentialsException;
 import com.arktall.identity.person.Person;
 import com.arktall.identity.person.PersonRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;

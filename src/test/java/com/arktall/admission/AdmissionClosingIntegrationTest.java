@@ -1,10 +1,10 @@
 package com.arktall.admission;
 
+import com.arktall.membership.Membership;
+import com.arktall.membership.MembershipType;
 import com.arktall.membership.contract.ContractService;
 import com.arktall.membership.contract.EmploymentContract;
 import com.arktall.membership.contract.EmploymentType;
-import com.arktall.membership.membership.Membership;
-import com.arktall.membership.membership.MembershipType;
 import com.arktall.shared.events.OutboxEvent;
 import com.arktall.shared.events.OutboxEventRepository;
 import com.arktall.shared.events.OutboxProcessor;

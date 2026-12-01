@@ -1,11 +1,11 @@
 package com.arktall.identity.me;
 
-import com.arktall.company.company.Company;
-import com.arktall.company.company.CompanyRepository;
+import com.arktall.company.Company;
+import com.arktall.company.CompanyRepository;
 import com.arktall.identity.person.Person;
 import com.arktall.identity.person.PersonDirectory;
-import com.arktall.membership.membership.Membership;
-import com.arktall.membership.membership.MembershipRepository;
+import com.arktall.membership.Membership;
+import com.arktall.membership.MembershipRepository;
 import com.arktall.platform.PlatformAdminService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

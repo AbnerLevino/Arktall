@@ -1,6 +1,7 @@
 package com.arktall.membership.contract;
 
-import com.arktall.membership.membership.EndReason;
+import com.arktall.membership.EndReason;
+import com.arktall.membership.contract.exception.InvalidContractException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

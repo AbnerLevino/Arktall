@@ -101,6 +101,9 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
     Início; mocks MSW com estado no formato exato da API; Playwright com a história completa (Chromium desktop e celular).
   - **Corrigido no caminho:** o `CompanyRlsFilter` transformava qualquer erro de serviço transacional em 500
     (`UnexpectedRollbackException`); agora desfaz limpo e devolve o status certo.
+  - **Reorganização dos pacotes (`DEC-RH-73`):** em cada assunto, `web/` (controllers), `web/dto/` (um record por
+    arquivo), `exception/`, e o domínio na raiz; `X/X` virou `X`; **ArchUnit** trava as regras no build
+    (`ArchitectureTest`, 8 regras). **131 testes de backend.**
   - **Ajustes depois do uso pelo fundador (mesma noite):** convite no modo simulado travava com 403 "outro e-mail"
     (a página do convite não tem o menu de pessoas): agora oferece "entrar como a pessoa convidada" (`590d9f5`);
     tela do admitido no computador com painel de progresso fixo à direita, na linha da primeira seção, campos em duas

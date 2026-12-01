@@ -1,26 +1,22 @@
 package com.arktall.admission;
 
-import com.arktall.admission.admission.AdmissionAction;
-import com.arktall.admission.admission.AdmissionStateMachine;
-import com.arktall.admission.admission.AdmissionStatus;
-import com.arktall.admission.admission.InvalidTransitionException;
-import com.arktall.admission.admission.ItemStatus;
+import com.arktall.admission.exception.InvalidTransitionException;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
-import static com.arktall.admission.admission.AdmissionAction.CANCEL;
-import static com.arktall.admission.admission.AdmissionAction.CONCLUDE;
-import static com.arktall.admission.admission.AdmissionAction.EXPORT;
-import static com.arktall.admission.admission.AdmissionAction.REOPEN;
-import static com.arktall.admission.admission.AdmissionAction.RETURN_ITEM;
-import static com.arktall.admission.admission.AdmissionAction.SUBMIT;
-import static com.arktall.admission.admission.AdmissionStatus.AWAITING_ADMITTEE;
-import static com.arktall.admission.admission.AdmissionStatus.CANCELLED;
-import static com.arktall.admission.admission.AdmissionStatus.CONCLUDED;
-import static com.arktall.admission.admission.AdmissionStatus.IN_REVIEW;
-import static com.arktall.admission.admission.AdmissionStatus.RETURNED;
-import static com.arktall.admission.admission.AdmissionStatus.WITH_ACCOUNTANT;
+import static com.arktall.admission.AdmissionAction.CANCEL;
+import static com.arktall.admission.AdmissionAction.CONCLUDE;
+import static com.arktall.admission.AdmissionAction.EXPORT;
+import static com.arktall.admission.AdmissionAction.REOPEN;
+import static com.arktall.admission.AdmissionAction.RETURN_ITEM;
+import static com.arktall.admission.AdmissionAction.SUBMIT;
+import static com.arktall.admission.AdmissionStatus.AWAITING_ADMITTEE;
+import static com.arktall.admission.AdmissionStatus.CANCELLED;
+import static com.arktall.admission.AdmissionStatus.CONCLUDED;
+import static com.arktall.admission.AdmissionStatus.IN_REVIEW;
+import static com.arktall.admission.AdmissionStatus.RETURNED;
+import static com.arktall.admission.AdmissionStatus.WITH_ACCOUNTANT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

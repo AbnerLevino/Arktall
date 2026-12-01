@@ -20,6 +20,7 @@
     <properties>
         <java.version>21</java.version>
         <openhtmltopdf.version>1.2.1</openhtmltopdf.version>
+        <archunit.version>1.5.1</archunit.version>
         <jjwt.version>0.12.6</jjwt.version>
     </properties>
 
@@ -86,6 +87,13 @@
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- DEC-RH-73: regras de arquitetura verificadas no build (Apache 2.0, só em teste). -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>

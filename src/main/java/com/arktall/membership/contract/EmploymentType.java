@@ -1,6 +1,6 @@
 package com.arktall.membership.contract;
 
-import com.arktall.membership.membership.EndReason;
+import com.arktall.membership.EndReason;
 
 import java.util.EnumSet;
 import java.util.Set;

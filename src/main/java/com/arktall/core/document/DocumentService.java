@@ -1,5 +1,6 @@
 package com.arktall.core.document;
 
+import com.arktall.core.document.exception.DocumentNotFoundException;
 import com.arktall.core.file.StoredFile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;

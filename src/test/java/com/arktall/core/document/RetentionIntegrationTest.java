@@ -1,16 +1,16 @@
 package com.arktall.core.document;
 
-import com.arktall.company.company.Company;
-import com.arktall.company.company.CompanyRepository;
+import com.arktall.company.Company;
+import com.arktall.company.CompanyRepository;
 import com.arktall.core.file.FileService;
 import com.arktall.core.file.StoredFile;
 import com.arktall.identity.person.Person;
 import com.arktall.identity.person.PersonRepository;
 import com.arktall.identity.session.AccessTokenService;
+import com.arktall.membership.Membership;
+import com.arktall.membership.MembershipRole;
+import com.arktall.membership.MembershipService;
 import com.arktall.membership.contract.ContractTerms;
-import com.arktall.membership.membership.Membership;
-import com.arktall.membership.membership.MembershipRole;
-import com.arktall.membership.membership.MembershipService;
 import com.arktall.shared.tenancy.CompanyScopedRunner;
 import com.arktall.support.PostgresTestBase;
 import org.junit.jupiter.api.Test;

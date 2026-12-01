@@ -1,6 +1,6 @@
 package com.arktall.demo;
 
-import com.arktall.company.company.CompanyService;
+import com.arktall.company.CompanyService;
 import com.arktall.identity.person.Person;
 import com.arktall.identity.person.PersonDirectory;
 import com.arktall.identity.person.RegistrationService;

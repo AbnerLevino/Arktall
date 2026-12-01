@@ -1,18 +1,20 @@
 package com.arktall.core;
 
-import com.arktall.company.company.Company;
-import com.arktall.company.company.CompanyRepository;
+import com.arktall.company.Company;
+import com.arktall.company.CompanyRepository;
 import com.arktall.core.audit.AuditEntry;
 import com.arktall.core.audit.AuditService;
-import com.arktall.core.file.FileRejectedException;
 import com.arktall.core.file.FileService;
 import com.arktall.core.file.StoredFile;
+import com.arktall.core.file.exception.FileRejectedException;
 import com.arktall.identity.person.Person;
 import com.arktall.identity.person.PersonRepository;
 import com.arktall.identity.session.AccessTokenService;
+import com.arktall.membership.Membership;
+import com.arktall.membership.MembershipRole;
+import com.arktall.membership.MembershipService;
 import com.arktall.membership.contract.ContractTerms;
-import com.arktall.membership.membership.MembershipRole;
-import com.arktall.membership.membership.MembershipService;
+import com.arktall.shared.authorization.MemberContext;
 import com.arktall.support.PostgresTestBase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -125,7 +127,7 @@ class FileAndAuditIntegrationTest extends PostgresTestBase {
     private com.arktall.shared.authorization.MemberContext context(Org org, UUID personId) {
         return new com.arktall.shared.authorization.MemberContext(personId, org.companyId,
                 entityManager.createQuery("select m from Membership m where m.personId = :p",
-                        com.arktall.membership.membership.Membership.class)
+                        com.arktall.membership.Membership.class)
                         .setParameter("p", personId).getSingleResult());
     }
 

@@ -1,6 +1,7 @@
 package com.arktall.shared.authorization;
 
 import com.arktall.identity.session.AccessTokenService;
+import com.arktall.shared.authorization.exception.MissingOrInvalidAccessTokenException;
 import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.UUID;

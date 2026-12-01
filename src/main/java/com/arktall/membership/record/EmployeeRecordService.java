@@ -1,5 +1,6 @@
 package com.arktall.membership.record;
 
+import com.arktall.membership.record.exception.InvalidRecordException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;

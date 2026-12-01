@@ -932,3 +932,21 @@ Consequências: repositório renomeado no GitHub para `AbnerLevino/Arktall` (rem
 Windows já é `Arktall` (`DEC-RH-62`); falta renomear a pasta do Fedora (`~/Arktall-RH` → `~/Arktall`). Pacote, artefato e
 banco já eram `arktall` (`DEC-RH-55`). Antes de divulgar continua valendo a recomendação de garantir domínios, perfis e
 registro no INPI (decisão 3 do `CLAUDE.md`).
+
+### DEC-RH-73 — Pacotes por assunto com web/, web/dto/ e exception/, travados por ArchUnit · `DECIDIDO` (2026-11-30)
+Pergunta do fundador: separar controller, DTO, entidade etc. em subpastas dentro de cada assunto, para ter coerência.
+- **Escolhido (a), o meio-termo:** cada assunto continua um pacote (organização por assunto, `DM-01`), com a borda HTTP
+  em `web/` (controllers e montadores de resposta), os DTOs em `web/dto/` (um `record` por arquivo — antes eram 46
+  records aninhados nos controllers) e as exceções em `exception/`. Entidades, serviços, repositórios e máquina de
+  estados ficam juntos na raiz do assunto. Nomes repetidos saíram: `admission/admission`, `membership/membership` e
+  `company/company` viraram a raiz do assunto.
+- **Descartado (b), subpastas completas por camada** (`entity/`, `service/`, `repository/`): obrigaria a tornar públicos
+  87 métodos hoje visíveis só no pacote (ex.: `Admission.apply`, que só a máquina de estados deve chamar;
+  `StoredFile.getStorageKey`), trocando uma trava do compilador por disciplina. Não muda o que o sistema faz; enfraquece
+  a proteção contra erros futuros.
+- **ArchUnit** (`com.tngtech.archunit:archunit-junit5` 1.5.1, Apache 2.0, só em teste) verifica no build: controller só em
+  `web/`; `web/dto/` só com records; `web/` nunca usa repository; o domínio nunca depende de `web/`; exceções em
+  `exception/`; o núcleo nunca depende de `admission/`. Já pegou uma violação real na mudança: `AdmissionViews` lia o
+  `StoredFileRepository` direto (passou a usar `FileService.findAll`). A `RetentionException` aninhada no serviço foi para
+  `core/document/exception/`.
+- Mudança só de lugar: nenhum comportamento mudou (123 testes de antes verdes, mais 8 regras de arquitetura).

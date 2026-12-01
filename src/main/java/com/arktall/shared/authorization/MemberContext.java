@@ -1,6 +1,6 @@
 package com.arktall.shared.authorization;
 
-import com.arktall.membership.membership.Membership;
+import com.arktall.membership.Membership;
 
 import java.util.UUID;
 

@@ -1,5 +1,6 @@
 package com.arktall.identity.session;
 
+import com.arktall.identity.session.exception.InvalidSessionException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
