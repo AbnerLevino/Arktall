@@ -3,6 +3,7 @@
 // Em repouso mostra só ícones; com o mouse (ou o foco do teclado) cresce por cima da navegação e mostra os nomes.
 
 import { Link } from 'react-router';
+import { ArktallMark } from '@/components/ArktallMark';
 import { cn } from '@/lib/cn';
 import { appPath, companyApps, platformApps, type AppDef } from './apps';
 import { lastCompany, useWorkspace } from './workspace';
@@ -31,9 +32,16 @@ export function AppRail({ activeAppId }: { activeAppId: string | null }) {
         aria-label="Apps"
         className="peer/rail group/rail absolute bottom-2 left-2 top-2 z-40 flex w-16 flex-col gap-1 overflow-hidden rounded-card border border-border bg-rail px-2.5 py-3 shadow-lg shadow-black/30 transition-[width,box-shadow] duration-200 ease-out hover:w-56 hover:shadow-2xl hover:shadow-black/50 focus-within:w-56 focus-within:shadow-2xl focus-within:shadow-black/50"
       >
-        <Link to="/" className="mb-3 flex items-center gap-3 rounded-menu">
-          <img src="/arktall.svg" alt="" className="size-11 shrink-0 p-1" />
-          <span className={cn(railLabel, 'text-sm font-semibold text-white')}>Arktall</span>
+        {/* Fechada: só o símbolo. Aberta: símbolo + nome com a fonte do logo (public/brand), como no logo original. */}
+        <Link to="/" className="mb-3 flex items-center gap-3 rounded-menu text-white">
+          <span className="flex size-11 shrink-0 items-center justify-center">
+            <ArktallMark className="size-7" />
+          </span>
+          {/* Nome como no logo: ARKTALL e, embaixo, SOFTWARE alinhado à direita (proporções do logo de referência). */}
+          <span className={cn(railLabel, 'flex w-28 flex-col items-end gap-[3px]')}>
+            <img src="/brand/arktall-nome-branco.png" alt="Arktall Software" className="w-full" />
+            <img src="/brand/arktall-software-branco.png" alt="" className="w-[50.5%]" />
+          </span>
         </Link>
 
         {core.map(item)}
