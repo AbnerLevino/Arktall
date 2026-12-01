@@ -40,11 +40,18 @@ export function ItemCard({
   const busy = actions.pendingItemId === item.id;
   const error = actions.errorItemId === item.id ? actions.error : null;
   const done = item.status === 'APPROVED' || item.status === 'WAIVED' || item.status === 'SUBMITTED';
+  const saved = actions.savedItemId === item.id;
+
+  // Salvou, enviou ou deu ciência com sucesso: o item fecha sozinho (DEC-RH-74). Roda depois dos efeitos dos filhos,
+  // então o formulário já limpou o rascunho local antes de sair da tela. Com erro, continua aberto.
+  useEffect(() => {
+    if (saved) setOpen(false);
+  }, [saved]);
 
   return (
     <li
       data-testid={`item-${item.code}`}
-      className={cn('rounded-field border bg-bg/40 transition-colors', returned ? 'border-warning/50 bg-warning-soft/40' : 'border-border')}
+      className={cn('transition-colors', returned && 'bg-warning-soft/40')}
     >
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-4 py-3 text-left" aria-expanded={open}>
         <span
@@ -77,7 +84,7 @@ export function ItemCard({
               disabled={!canAct}
               busy={busy}
               error={error}
-              saved={actions.savedItemId === item.id}
+              saved={saved}
               onSave={(body) => actions.saveForm(item.id, body)}
             />
           )}

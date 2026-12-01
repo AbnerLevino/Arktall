@@ -8,13 +8,14 @@ import { cn } from '@/lib/cn';
 import { companyName, displayName } from '@/shell/workspace';
 import { useMyAdmission, useMyAdmissionActions, useMyRecord } from '../api';
 import { ProgressBar } from '../components';
-import { admitteeStatusLabel, dateBR, sectionLabel, whenLabel } from '../labels';
-import { admitteeCanEdit, missingToSubmit, sectionProgress } from '../logic';
+import { admitteeStatusLabel, dateBR, whenLabel } from '../labels';
+import { JobCard } from '../JobProposal';
+import { admitteeCanEdit, itemsIn, itemsProgress, missingToSubmit } from '../logic';
 import { ItemCard, type ItemActions } from './ItemCard';
 
 /**
- * "Boas-vindas" do admitido (ADMISSAO-TECNICO §5.2): mobile first, por seções, cada uma dizendo por que pede o que
- * pede. Fica fora da casca da área de trabalho: quem ainda não foi contratado não vê apps da empresa.
+ * "Boas-vindas" do admitido (ADMISSAO-TECNICO §5.2, DEC-RH-74): mobile first; a proposta da vaga no topo e os itens em
+ * três grupos (dados, documentos, leitura), cada um dizendo por que pede o que pede. Fica fora da casca da área de trabalho: quem ainda não foi contratado não vê apps da empresa.
  */
 export function WelcomePage() {
   const { companyId = '' } = useParams();
@@ -39,6 +40,11 @@ export function WelcomePage() {
   const a = admission.data;
   const editable = admitteeCanEdit(a.status);
   const missing = missingToSubmit(a);
+  const groups = [
+    { key: 'dados', title: 'Seus dados', why: 'Para o contrato, o registro e o pagamento.', items: itemsIn(a, 'RECORD') },
+    { key: 'documentos', title: 'Documentos para enviar', why: 'Comprovam o que você informou. Pode ser foto pela câmera do celular.', items: itemsIn(a, 'SENT') },
+    { key: 'leitura', title: 'Para ler e confirmar', why: 'Documentos e orientações da empresa para você.', items: itemsIn(a, 'GENERATED', 'JOB') },
+  ].filter((g) => g.items.length > 0);
   const allMine = a.sections.flatMap((s) => s.items).filter((i) => i.kind !== 'GENERATED_DOCUMENT');
   const doneMine = allMine.filter((i) => i.status !== 'PENDING' && i.status !== 'RETURNED').length;
 
@@ -107,22 +113,26 @@ export function WelcomePage() {
           </p>
         </header>
 
+        <div className="mb-8 lg:mb-10">
+          <JobCard a={a} />
+        </div>
+
         {/* Celular: estado no topo e barra de envio fixa embaixo. Computador: painel à direita, na linha da primeira
             seção, fixo durante a rolagem, com o mapa das seções e o envio. */}
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-10">
           <div>
             {status('mb-6 lg:hidden', 'admission-status-mobile')}
             <div className="space-y-6 lg:space-y-8">
-              {a.sections.map((s) => {
-                const p = sectionProgress(s);
+              {groups.map((g) => {
+                const p = itemsProgress(g.items);
                 return (
-                  <section key={s.section} id={`sec-${s.section}`} aria-labelledby={`sec-title-${s.section}`} className="scroll-mt-6">
-                    <div className="mb-2 flex items-end justify-between gap-3">
+                  <section key={g.key} id={`grp-${g.key}`} aria-labelledby={`grp-title-${g.key}`} className="scroll-mt-6">
+                    <div className="mb-3 flex items-end justify-between gap-3">
                       <div>
-                        <h2 id={`sec-title-${s.section}`} className="font-semibold lg:text-lg">
-                          {sectionLabel[s.section].title}
+                        <h2 id={`grp-title-${g.key}`} className="font-semibold lg:text-lg">
+                          {g.title}
                         </h2>
-                        <p className="text-xs text-muted">{sectionLabel[s.section].why}</p>
+                        <p className="text-xs text-muted">{g.why}</p>
                       </div>
                       {p.total > 0 && (
                         <span className={cn('text-xs lg:hidden', p.hasReturned ? 'text-warning' : p.done === p.total ? 'text-ok' : 'text-muted')}>
@@ -130,8 +140,8 @@ export function WelcomePage() {
                         </span>
                       )}
                     </div>
-                    <ul className="space-y-2">
-                      {s.items.map((item) => (
+                    <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface shadow-xs">
+                      {g.items.map((item) => (
                         <ItemCard key={item.id} item={item} admission={a} companyId={companyId} record={record.data} editable={editable} actions={actions} />
                       ))}
                     </ul>
@@ -146,16 +156,16 @@ export function WelcomePage() {
             <Card className="mt-4 p-2">
               <nav aria-label="Seções">
                 <ul>
-                  {a.sections.map((s) => {
-                    const p = sectionProgress(s);
+                  {groups.map((g) => {
+                    const p = itemsProgress(g.items);
                     const complete = p.total > 0 && p.done === p.total;
                     return (
-                      <li key={s.section}>
+                      <li key={g.key}>
                         <a
-                          href={`#sec-${s.section}`}
+                          href={`#grp-${g.key}`}
                           onClick={(e) => {
                             e.preventDefault();
-                            document.getElementById(`sec-${s.section}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            document.getElementById(`grp-${g.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                           }}
                           className="flex items-center justify-between gap-3 rounded-item px-3 py-2 text-sm hover:bg-elevated"
                         >
@@ -166,7 +176,7 @@ export function WelcomePage() {
                                 p.hasReturned ? 'bg-warning' : complete ? 'bg-ok' : p.total === 0 ? 'bg-border' : 'bg-border-active',
                               )}
                             />
-                            {sectionLabel[s.section].title}
+                            {g.title}
                           </span>
                           <span className={cn('text-xs', p.hasReturned ? 'text-warning' : complete ? 'text-ok' : 'text-muted')}>
                             {p.total > 0 ? `${p.done}/${p.total}` : 'RH'}

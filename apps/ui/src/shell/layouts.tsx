@@ -2,7 +2,8 @@
 
 import { Loader2 } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
-import { Navigate, Outlet, useLocation, useParams } from 'react-router';
+import { Navigate, Outlet, useLocation, useMatches, useParams } from 'react-router';
+import { cn } from '@/lib/cn';
 import { useMe } from '@/api/queries';
 import type { MeResponse } from '@/api/types';
 import { companyApps, platformApps, visibleNav, type AppDef } from './apps';
@@ -29,6 +30,9 @@ function WithMe({ children }: { children: (me: MeResponse) => ReactNode }) {
 }
 
 function Shell({ workspace, app }: { workspace: Workspace; app: AppDef | null }) {
+  // Tela larga (rota com handle { wide: true }, ex.: detalhe da admissão — DEC-RH-74): o conteúdo usa a largura toda e
+  // a pílula fica por cima, no canto; o cabeçalho da tela é curto e não chega até ela.
+  const wide = useMatches().some((m) => (m.handle as { wide?: boolean } | undefined)?.wide);
   return (
     <WorkspaceContext.Provider value={workspace}>
       <div className="flex h-full">
@@ -37,11 +41,11 @@ function Shell({ workspace, app }: { workspace: Workspace; app: AppDef | null })
         <main className="min-w-0 flex-1 overflow-y-auto">
           {/* Conteúdo e pílula lado a lado: a pílula fica na linha do título da tela, à direita, e o conteúdo encolhe
               antes de passar por baixo dela. pt-1 no conteúdo centraliza o título (linha de 32px) nos 40px da pílula. */}
-          <div className="flex items-start gap-6 pb-8 pl-8 pr-6 pt-4">
-            <div className="min-w-0 max-w-5xl flex-1 pt-1">
+          <div className={cn('flex items-start gap-6 pb-8 pl-8 pr-6 pt-4', wide && 'relative')}>
+            <div className={cn('min-w-0 flex-1 pt-1', !wide && 'max-w-5xl')}>
               <Outlet />
             </div>
-            <QuickActions className="ml-auto shrink-0" />
+            <QuickActions className={cn('ml-auto shrink-0', wide && 'absolute right-6 top-4')} />
           </div>
         </main>
       </div>

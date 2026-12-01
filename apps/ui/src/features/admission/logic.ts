@@ -1,7 +1,7 @@
 // Regras de tela da admissão, puras (testadas em logic.test.ts). Espelham a máquina de estados do backend
 // (AdmissionStateMachine.java) só no que a tela precisa para mostrar ou esconder ações; quem decide é o servidor.
 
-import type { AdmissionDetail, AdmissionItem, AdmissionSection, AdmissionStatus, ItemStatus } from './types';
+import type { AdmissionDetail, AdmissionItem, AdmissionSection, AdmissionStatus, ItemStatus, RequirementSection } from './types';
 
 export const admitteeCanEdit = (s: AdmissionStatus) => s === 'AWAITING_ADMITTEE' || s === 'RETURNED';
 export const canReview = (s: AdmissionStatus) => s === 'IN_REVIEW' || s === 'RETURNED';
@@ -18,6 +18,33 @@ export const filledByAdmittee = (item: AdmissionItem) => item.kind !== 'GENERATE
 /** Item que o admitido ainda pode mexer: pendente, enviado (antes da revisão) ou devolvido. */
 export const admitteeCanTouch = (item: AdmissionItem) =>
   item.status === 'PENDING' || item.status === 'SUBMITTED' || item.status === 'RETURNED';
+
+/**
+ * Grupo de tela de cada seção do catálogo (DEC-RH-74). A seção continua no banco e ordena os itens; a tela agrupa por
+ * assunto: vaga, ficha, documentos enviados pelo admitido e documentos gerados pelo RH.
+ */
+export type ItemGroup = 'JOB' | 'RECORD' | 'SENT' | 'GENERATED';
+
+export const sectionGroup: Record<RequirementSection, ItemGroup> = {
+  PERSONAL: 'RECORD',
+  BENEFITS: 'RECORD',
+  DEPENDENTS: 'RECORD',
+  BANK: 'RECORD',
+  DOCUMENTS: 'SENT',
+  HEALTH: 'SENT',
+  CONTRACT: 'GENERATED',
+  FIRST_DAY: 'JOB',
+};
+
+/** Itens dos grupos pedidos, na ordem das seções (a ordem que o servidor manda). */
+export function itemsIn(detail: AdmissionDetail, ...groups: ItemGroup[]): AdmissionItem[] {
+  return detail.sections.filter((s) => groups.includes(sectionGroup[s.section])).flatMap((s) => s.items);
+}
+
+/** Progresso de uma lista de itens do ponto de vista do admitido. */
+export function itemsProgress(items: AdmissionItem[]) {
+  return sectionProgress({ section: 'PERSONAL', items });
+}
 
 /** Progresso de uma seção do ponto de vista do admitido: quantos dos itens dele já foram enviados ou resolvidos. */
 export function sectionProgress(section: AdmissionSection) {

@@ -186,6 +186,7 @@ function seed(): State {
     if (!item.required) continue;
     item.status = ['ID_DOCUMENT', 'PERSONAL_DATA'].includes(item.code) ? 'APPROVED' : 'SUBMITTED';
     item.submittedAt = now();
+    if (req.kind === 'ACKNOWLEDGEMENT') item.acknowledgedAt = now();
     if (req.kind === 'FILE') addFile(s, a, item, `${item.code.toLowerCase()}.pdf`, 'application/pdf', 'UPLOADED');
   }
   s.records[carla.membership.id] = {
@@ -292,11 +293,52 @@ function token() {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const PDF_BYTES = '%PDF-1.4\n% documento simulado do Arktall\n';
+/**
+ * PDF de demonstração válido (uma página A4 com título e linhas), para a visualização de documentos do RH abrir algo de
+ * verdade no modo simulado. Texto em Latin-1 (WinAnsiEncoding), por isso acentos funcionam e btoa aceita a string.
+ */
+export function samplePdf(title: string, lines: string[]): string {
+  const esc = (t: string) => t.replace(/[\\()]/g, (c) => `\\${c}`);
+  const content = [
+    '0.75 G 1 w 40 40 515 762 re S',
+    `BT /F1 18 Tf 60 770 Td (${esc(title)}) Tj ET`,
+    `BT /F2 11 Tf 60 740 Td 16 TL ${lines.map((l) => `(${esc(l)}) '`).join(' ')} ET`,
+  ].join('\n');
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((body, i) => {
+    const at = pdf.length;
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`;
+    return at;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return pdf;
+}
+
+const demoPdf = (a: StoredAdmission, item: StoredItem, origin: 'GENERATED' | 'UPLOADED') =>
+  btoa(
+    samplePdf(byCode(item.code).label, [
+      origin === 'GENERATED' ? 'Gerado pelo Arktall a partir da ficha.' : 'Enviado pelo admitido.',
+      `Pessoa: ${a.inviteeName}`,
+      `Cargo: ${a.jobTitle ?? '-'}`,
+      '',
+      'Documento simulado: dados de demonstração, sem valor legal.',
+    ]),
+  );
 
 function addFile(s: State, a: StoredAdmission, item: StoredItem, name: string, type: string, origin: 'GENERATED' | 'UPLOADED', base64?: string) {
   const fileId = uid('file');
-  s.files[fileId] = { name, type, base64: base64 ?? btoa(PDF_BYTES) };
+  const data = base64 ?? demoPdf(a, item, origin);
+  s.files[fileId] = { name, type, base64: data };
   const previous = [...a.documents].reverse().find((d) => d.itemId === item.id && !d.superseded);
   if (previous) previous.superseded = true;
   const doc: StoredDoc = {
@@ -307,7 +349,7 @@ function addFile(s: State, a: StoredAdmission, item: StoredItem, name: string, t
     fileId,
     fileName: name,
     contentType: type,
-    sizeBytes: Math.round(((base64 ?? btoa(PDF_BYTES)).length * 3) / 4),
+    sizeBytes: Math.round((data.length * 3) / 4),
     templateVersion: origin === 'GENERATED' ? 1 : null,
     supersedesDocumentId: previous?.id ?? null,
     superseded: false,

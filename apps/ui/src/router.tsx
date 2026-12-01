@@ -29,7 +29,7 @@ export const router = createBrowserRouter([
       { path: 'rh', element: <HrOverviewPage /> },
       { path: 'rh/admissoes', element: <AdmissionsPage /> },
       { path: 'rh/admissoes/nova', element: <NewAdmissionPage /> },
-      { path: 'rh/admissoes/:admissionId', element: <AdmissionDetailPage /> },
+      { path: 'rh/admissoes/:admissionId', element: <AdmissionDetailPage />, handle: { wide: true } },
     ],
   },
   // O admitido (ainda candidato) não entra na casca da área de trabalho: tem a sua própria tela (§5.2).

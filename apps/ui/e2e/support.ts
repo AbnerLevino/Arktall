@@ -80,6 +80,8 @@ export async function fillEverything(page: Page) {
   await personal.locator('[name="state"]').selectOption('SP');
   await personal.getByRole('button', { name: 'Salvar' }).click();
   await expect(personal.getByText('Enviado', { exact: true })).toBeVisible();
+  // salvou com sucesso: o item fecha sozinho (DEC-RH-74)
+  await expect(personal.locator('button[aria-expanded]').first()).toHaveAttribute('aria-expanded', 'false');
 
   const esocial = item(page, 'ESOCIAL_DIVERSITY');
   await open(page, 'ESOCIAL_DIVERSITY');
@@ -90,6 +92,8 @@ export async function fillEverything(page: Page) {
 
   await open(page, 'PRIVACY_NOTICE');
   await item(page, 'PRIVACY_NOTICE').getByRole('button', { name: 'Li e estou de acordo' }).click();
+  await expect(item(page, 'PRIVACY_NOTICE').getByText('Enviado', { exact: true })).toBeVisible();
+  await open(page, 'PRIVACY_NOTICE');
   await expect(item(page, 'PRIVACY_NOTICE').getByText(/Ciência registrada/)).toBeVisible();
 
   for (const code of ['ID_DOCUMENT', 'PROOF_OF_ADDRESS', 'CIVIL_CERTIFICATE', 'ASO']) await uploadPdf(page, code);

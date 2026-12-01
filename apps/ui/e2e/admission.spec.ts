@@ -31,7 +31,14 @@ test('história completa da admissão', async ({ page }) => {
   await as(page, 'p-marina');
   await page.goto(`/c/${COMPANY}/rh/admissoes`);
   await page.getByText('Beatriz Souza').click();
-  await item(page, 'ASO').getByRole('button', { name: /Devolver/ }).click();
+  // seleciona o ASO na lista: o arquivo abre na visualização, com o dado da ficha para conferir
+  await item(page, 'ASO').getByRole('button').click();
+  const review = page.getByTestId('doc-review');
+  await expect(review.getByRole('heading', { name: 'Exame admissional (ASO)' })).toBeVisible();
+  await expect(review.locator('iframe')).toBeVisible();
+  await expect(review.getByText('Confira com a ficha')).toBeVisible();
+  await review.getByRole('button', { name: /Mais ações/ }).click();
+  await page.getByRole('menuitem', { name: 'Devolver' }).click();
   await page.getByLabel('O que precisa ser corrigido?').fill('Foto ilegível, envie de novo');
   await page.getByRole('dialog').getByRole('button', { name: 'Devolver' }).click();
   await expect(page.getByText('Devolvida para ajustes').first()).toBeVisible();
@@ -52,10 +59,11 @@ test('história completa da admissão', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Gerar' }).click();
   await expect(item(page, 'EMPLOYMENT_CONTRACT').getByText('Gerado pelo Arktall')).toBeVisible();
   const approve = page.getByRole('button', { name: /^Aprovar / });
+  // Ficha: um botão por linha. Documentos: um só, no painel, que segue sozinho para o próximo esperando revisão.
   while ((await approve.count()) > 0) {
-    const before = await approve.count();
+    const label = (await approve.first().getAttribute('aria-label'))!;
     await approve.first().click();
-    await expect(approve).toHaveCount(before - 1);
+    await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(0);
   }
   await expect(page.getByText(/12 de 12 obrigatórios resolvidos/)).toBeVisible();
 

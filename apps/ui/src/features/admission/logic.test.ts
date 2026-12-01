@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockingConclusion, currentDocument, isValidCpf, missingToSubmit, sectionProgress } from './logic';
+import { blockingConclusion, currentDocument, isValidCpf, itemsIn, missingToSubmit, sectionProgress, type ItemGroup } from './logic';
 import { whenLabel } from './labels';
 import type { AdmissionDetail, AdmissionItem } from './types';
 
@@ -50,6 +50,21 @@ describe('regras de tela da admissão', () => {
       items: [item({ status: 'SUBMITTED' }), item({ status: 'RETURNED' }), item({ kind: 'GENERATED_DOCUMENT' })],
     });
     expect(p).toEqual({ done: 1, total: 2, hasReturned: true });
+  });
+
+  it('agrupa os itens por assunto na tela, mantendo a ordem das seções (DEC-RH-74)', () => {
+    const d = { sections: [
+      { section: 'PERSONAL', items: [item({ code: 'PERSONAL_DATA' })] },
+      { section: 'DOCUMENTS', items: [item({ code: 'ID_DOCUMENT' })] },
+      { section: 'CONTRACT', items: [item({ code: 'EMPLOYMENT_CONTRACT' })] },
+      { section: 'HEALTH', items: [item({ code: 'ASO' })] },
+      { section: 'BANK', items: [item({ code: 'BANK_ACCOUNT' })] },
+      { section: 'FIRST_DAY', items: [item({ code: 'FIRST_DAY' })] },
+    ] } as unknown as AdmissionDetail;
+    const codes = (...g: ItemGroup[]) => itemsIn(d, ...g).map((i) => i.code);
+    expect(codes('RECORD')).toEqual(['PERSONAL_DATA', 'BANK_ACCOUNT']);
+    expect(codes('SENT')).toEqual(['ID_DOCUMENT', 'ASO']);
+    expect(codes('GENERATED', 'JOB')).toEqual(['EMPLOYMENT_CONTRACT', 'FIRST_DAY']);
   });
 
   it('documento em vigor é o último não substituído', () => {

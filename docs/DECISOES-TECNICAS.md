@@ -950,3 +950,42 @@ Pergunta do fundador: separar controller, DTO, entidade etc. em subpastas dentro
   `StoredFileRepository` direto (passou a usar `FileService.findAll`). A `RetentionException` aninhada no serviço foi para
   `core/document/exception/`.
 - Mudança só de lugar: nenhum comportamento mudou (123 testes de antes verdes, mais 8 regras de arquitetura).
+
+### DEC-RH-74 — Telas da admissão agrupadas por assunto, não por seção do catálogo · `DECIDIDO` (2026-12-01)
+Pedido do fundador depois de usar as telas: o detalhe do RH era uma coluna só de cards, um por seção do catálogo, sem
+sequência de trabalho; num CLT, 5 das 8 seções têm um item só (Saúde, Benefícios, Dependentes, Dados bancários,
+Primeiro dia), e os documentos ficavam espalhados em três cards.
+- **A seção continua como está no banco e no catálogo** (`admission_requirement.section`, ADMISSAO-TECNICO §4): ela é
+  dado e ordena os itens. Muda só a apresentação: cada seção pertence a um **grupo de tela**
+  (`sectionGroup` em `apps/ui/src/features/admission/logic.ts`):
+  `PERSONAL`, `BENEFITS`, `DEPENDENTS`, `BANK` → **ficha**; `DOCUMENTS`, `HEALTH` → **documentos enviados**;
+  `CONTRACT` → **documentos gerados**; `FIRST_DAY` → **vaga**. Seção nova no catálogo precisa entrar nesse mapa
+  (o TypeScript obriga, por ser `Record<RequirementSection, …>`).
+- **RH (substitui a tela "por seções" do §5.1):** dois tipos de card. **Informação** é compacto e da altura do
+  conteúdo: *Vaga* (cargo, salário e onde em destaque; datas, papel, e-mail e primeiro dia numa faixa curta) — o
+  cabeçalho não repete o que está nele. **Trabalho** é espaçoso: *Ficha do candidato* (resumo da ficha numa linha e os
+  itens de formulário e ciência) e *Documentos* (**um card só**, blocos "Enviados pelo admitido" e "Gerados pelo RH").
+  Cada card ocupa a linha inteira; **Documentos é independente e sempre na linha inteira**, porque a visualização dos
+  arquivos vai dividir o próprio card (lista à esquerda, prévia à direita). O *Histórico* vira rodapé de uma linha (último
+  evento) que abre a lista completa — é auditoria, consulta rara. Nas linhas de item só **Aprovar** fica à vista;
+  Devolver, Dispensar, Gerar de novo e Anexar assinado ficam no menu "⋯". O conteúdo reage à largura do próprio card
+  (container queries); página centralizada com largura máxima de 80rem. Caminho descartado no mesmo dia: cards em pares
+  crescendo até completar a linha — com a mesma altura por linha, card curto ao lado de card longo (linha do tempo ×
+  ficha) ficava com 70% vazio, e cards de informação com espaçamento de card de trabalho ficavam desproporcionais.
+- **"O que vai fazer" e "Benefícios"** não aparecem: a admissão só guarda o cargo em texto livre. Os campos entram numa
+  rodada própria (mexe em migration e backend).
+- **Admitido (§5.2):** o card *Vaga* no topo e três grupos — *Seus dados*, *Documentos para enviar* (todos os arquivos, incluindo o ASO, numa
+  lista só) e *Para ler e confirmar* (documentos gerados e ciências). O item **fecha sozinho** depois de salvar, enviar
+  ou dar ciência com sucesso; com erro continua aberto.
+- **Conferência de documentos no RH (feita no mesmo dia, só front):** no card Documentos o RH **seleciona** o documento
+  na lista (à esquerda) e ele abre na **visualização** (à direita): PDF no visualizador do navegador, imagem com zoom,
+  versões anteriores, e o quadro **"Confira com a ficha"** com o dado que aquele documento comprova (RG → nome, CPF,
+  nascimento; comprovante → endereço e CEP; certidão → nome e nascimento; ASO → nome e cargo; gerados → nome, CPF, cargo,
+  início). Aprovar e o "⋯" ficam no painel; depois de aprovar, segue sozinho para o próximo esperando revisão; setas do
+  teclado navegam. Abrir o arquivo usa o download autorizado de antes (no backend, cada abertura vai para a auditoria).
+  Os dados simulados passaram a gerar PDFs válidos (`samplePdf`), para a visualização abrir algo de verdade.
+- **Fica para depois (o fundador vai pesquisar antes):** o checklist de conferência por tipo de documento ("legível",
+  "no nome dele", "até 90 dias" — vira dado no catálogo) e o RH agindo em nome do admitido (anexar, corrigir a ficha,
+  admissão presencial) — tudo o que o contador faria, menos o que é só dele (eSocial, folha, fiscal). Também: o admitido
+  vê "Departamento a definir" porque o candidato não lê a lista de departamentos (a visão do admitido precisaria trazer o
+  nome do departamento e do gestor).

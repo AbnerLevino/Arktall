@@ -1,4 +1,4 @@
-# claudedoc.md — Passagem de contexto do Arktall (atualizado em 2026-11-30, à tarde)
+# claudedoc.md — Passagem de contexto do Arktall (atualizado em 2026-12-01)
 
 > **Único documento de status do projeto, com dois usos:**
 > 1. **Próxima sessão de trabalho:** leia `CLAUDE.md` inteiro e depois este arquivo. **Ponto exato de retomada: seção 6.**
@@ -110,6 +110,14 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
     colunas, obrigatórios com "*", máscaras (CPF, CEP, celular, PIS), UF e banco em listas e erro por campo com as
     mesmas regras do backend (`c2fa70b`). **5 E2E verdes.**
 
+- **2026-12-01, telas da admissão reorganizadas pelo uso do fundador (`DEC-RH-74`, só front):** modo simulado com
+  pessoa por aba (`?persona=<id>`) e estado compartilhado entre abas, para ver RH e admitido ao mesmo tempo
+  (`23efedc`); detalhe do RH com card **Vaga** compacto, **Ficha** (resumo numa linha + itens) e **Documentos** na
+  linha inteira com **lista selecionável e visualização do arquivo** (PDF/imagem, "Confira com a ficha", Aprovar/⋯ no
+  painel, segue para o próximo); histórico como rodapé; ações secundárias no menu "⋯"; tela do admitido com o card Vaga,
+  três grupos e item que fecha sozinho ao salvar; PDFs de demonstração válidos; logo novo na barra de apps (símbolo
+  vetorizado; aberta, ARKTALL + SOFTWARE) e no ícone da aba, arquivos em `apps/ui/public/brand/`.
+
 **Achados da análise do código que mudaram o plano** (vale lembrar antes de mexer):
 - **`AFTER_COMMIT` × RLS:** o `CompanyRlsFilter` aplica `app.current_company_id` só dentro da transação da requisição. Um
   listener `AFTER_COMMIT` rodaria sem esse contexto e falharia fechado. Daí a proposta de outbox (`DEC-RH-56`).
@@ -158,19 +166,19 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
 
 ## 6. Próximo passo (ponto exato de retomada)
 
-**Fase Admissão concluída em 2026-11-30 (A0–A13).** Ao retomar, cumprimente, resuma em poucas linhas o que a fase
-entregou (seção 4) e **pergunte ao fundador** por onde seguir, explicando o quê e o porquê de cada opção:
+**2026-12-01:** telas da admissão reorganizadas (`DEC-RH-74`) e logo novo, em dois commits locais (sem push). Ao
+retomar, cumprimente e pergunte ao fundador por onde seguir:
 
-1. **Revisar a fase Admissão** passo a passo, commit por commit (`git log --oneline f58b9cc^..c2fa70b`), como o fundador
-   pediu na §11 do documento ("backend revisado pelo fundador passo a passo"). Rodar `npm run dev` e clicar a história
-   (personas: Marina = RH/ADMIN, Beatriz = convidada, Carla = admitida em revisão, Pedro = gestor; convite para outro
-   e-mail: "Modo simulado: entrar como…" na página do convite). Tudo já está no GitHub (push de 2026-11-30).
-3. **Login nas telas (`features/auth`)** e ligar o front no backend real — destrava o E2E contra o backend e o uso de
-   verdade; junto, a forma definitiva de o admitido entrar (pedido do fundador, `DEC-RH-67`).
-4. **Portão do dado real:** criptografia dos sensíveis (pequena) e as perguntas ao contador/jurídico (P-6, §14 do
-   documento).
-5. **Fase 2, Acessos v1:** já tem a outbox e o `PersonHired` com `accessDueDate`; é o consumidor que falta.
-6. **Mural** simples a partir dos eventos (pedido do fundador).
+1. **"revisão"** — o fundador pediu a **revisão da fase Admissão commit a commit** (`git log --oneline f58b9cc^..c2fa70b`):
+   o que cada commit faz, uma mini aula de Java + Spring Boot do que as funções fazem e o que ele pode aprender. Não
+   precisa ser super didático. Quando ele disser "revisão", comece por aqui.
+2. **Assunto do RH (esperando a pesquisa do fundador):** o RH fazer tudo o que o contador faria, menos o que é só dele —
+   checklist de conferência por tipo de documento (dado no catálogo), anexar em nome do admitido, corrigir a ficha com
+   antes/depois, admissão presencial. Mexe em backend: rodada curta antes (`DEC-RH-75`).
+3. Pendências de tela anotadas: "O que vai fazer" e "Benefícios" na proposta (campos novos na admissão); admitido vê
+   "Departamento a definir" (a visão dele precisa trazer o nome do departamento e do gestor); "SOFTWARE" no logo × a
+   `DEC-RH-72` (perguntado ao fundador se registra que o logo mantém o "Software" como desenho).
+4. As opções anteriores continuam: login nas telas (`features/auth`), portão do dado real, Acessos v1, mural.
 
 ## 7. Ambiente
 
