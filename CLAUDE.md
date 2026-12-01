@@ -252,7 +252,7 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
     por segmento), nunca por `if` de segmento no código.
 33. **[F]** Rename (`DEC-RH-55`): pacote `com.arktall.rh` → `com.arktall`, classe principal, artefato Maven, banco
     `arktall_rh` → `arktall`. Não depende da P-3. Repositório no GitHub renomeado para `AbnerLevino/Arktall` (P-3 resolvida,
-    `DEC-RH-72`); falta só a pasta local do Fedora (`~/Arktall-RH` → `~/Arktall`).
+    `DEC-RH-72`); pasta local do Fedora renomeada para `~/Arktall` (2026-11-30).
 33b. **[F]** **P-1 resolvida (`DEC-RH-54`):** os vínculos da própria pessoa saem por **uma função do banco** que liga
     `app.current_person_id`, lê e desliga, com uma policy nova em `membership`. Nenhum filtro Java mexe nessa configuração (teste
     de salvaguarda). `SECURITY DEFINER` simples não funciona aqui: o app é dono das tabelas, sem `BYPASSRLS`, e o `FORCE` aplica

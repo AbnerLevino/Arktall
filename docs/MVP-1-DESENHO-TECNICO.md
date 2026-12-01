@@ -21,7 +21,7 @@ Mensagens (MVP-2), vagas e candidaturas (MVP-3) e admissão (MVP-4) ficam para a
 ## 2. Organização do repositório
 
 ```
-Arktall-RH/
+Arktall/
   pom.xml, src/          ← backend Java (já existe; não muda de lugar)
   apps/
     ui/                  ← TODAS as telas (React + TypeScript + Vite). Não sabe onde roda.

@@ -929,7 +929,7 @@ O produto se chama **Arktall**, o mesmo nome da empresa. "Arktall One" foi o nom
 (2026-11-29) e sai das telas e dos documentos de status; as decisões antigas que citam "Arktall One" ficam como
 histórico. "One" fica livre (a alternativa registrada era usá-lo como nome de plano; não decidido).
 Consequências: repositório renomeado no GitHub para `AbnerLevino/Arktall` (remote local atualizado); a pasta local do
-Windows já é `Arktall` (`DEC-RH-62`); falta renomear a pasta do Fedora (`~/Arktall-RH` → `~/Arktall`). Pacote, artefato e
+Windows já é `Arktall` (`DEC-RH-62`); a pasta do Fedora foi renomeada para `~/Arktall` no mesmo dia. Pacote, artefato e
 banco já eram `arktall` (`DEC-RH-55`). Antes de divulgar continua valendo a recomendação de garantir domínios, perfis e
 registro no INPI (decisão 3 do `CLAUDE.md`).
 

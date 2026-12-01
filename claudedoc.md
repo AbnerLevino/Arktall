@@ -10,8 +10,8 @@
 ---
 
 Você vai trabalhar no **Arktall**, produto da **Arktall**, empresa do fundador, que desenvolve sozinho. O repositório
-é `AbnerLevino/Arktall-RH` (privado), na pasta local `~/Arktall-RH` no Fedora (máquina principal) e
-`C:\Users\abner.levino\dev\Arktall` no Windows (`DEC-RH-62`). Repositório no GitHub: `AbnerLevino/Arktall` (P-3 resolvida, `DEC-RH-72`); a pasta do Fedora ainda é `~/Arktall-RH`.
+é `AbnerLevino/Arktall` (privado), na pasta local `~/Arktall` no Fedora (máquina principal) e
+`C:\Users\abner.levino\dev\Arktall` no Windows (`DEC-RH-62`). Repositório e pastas renomeados para "Arktall" em 2026-11-30 (P-3, `DEC-RH-72`).
 
 ## 1. Como trabalhar
 
