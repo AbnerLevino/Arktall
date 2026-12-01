@@ -136,6 +136,14 @@ function attachMember(m: MemberResponse) {
   else members.push(m);
 }
 
+/** Chave do estado no localStorage (main.tsx escuta mudanças feitas por outra aba). */
+export const STORAGE_KEY = KEY;
+
+/** Outra aba gravou o estado: relê para as duas abas verem a mesma admissão. */
+export function reloadFromStorage() {
+  state = load();
+}
+
 /** Só para testes: volta ao estado inicial. */
 export function resetMockAdmissions() {
   state.admittedMembers.forEach((m) => {

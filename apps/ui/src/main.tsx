@@ -17,6 +17,13 @@ async function start() {
     const { worker } = await import('@/api/mocks/browser');
     // Requisição sem handler vai para a rede de verdade, mas avisa no console.
     await worker.start({ onUnhandledRequest: 'warn', quiet: true });
+    // Duas abas (ex.: RH e admitido) dividem o estado simulado: quando uma grava, a outra relê e refaz as consultas.
+    const store = await import('@/api/mocks/admissionStore');
+    window.addEventListener('storage', (e) => {
+      if (e.key !== store.STORAGE_KEY) return;
+      store.reloadFromStorage();
+      void queryClient.invalidateQueries();
+    });
   }
 
   createRoot(document.getElementById('root')!).render(
