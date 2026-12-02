@@ -1,46 +1,88 @@
 import { Bell, Check, Globe, Palette, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { DialogContent } from '@/components/ui/dialog';
 import { cn } from '@/lib/cn';
-import { THEMES, setTheme, useTheme } from '@/lib/theme';
+import { THEMES, setTheme, useTheme, type ThemePreview as Preview } from '@/lib/theme';
 
-/** Configurações pessoais. Cada opção só ganha controle quando existe de fato; as outras mostram o que vale hoje. */
+/**
+ * Configurações pessoais (deste computador): menu de seções à esquerda, conteúdo da seção à direita. A seção escolhida
+ * vale enquanto o modal está aberto (cada abertura começa na Aparência). No celular, o menu vira uma linha de abas.
+ * As configurações da empresa não moram aqui: ficam em Organização → Empresa (outro dono, outro papel).
+ */
+
+type SectionId = 'appearance' | 'language' | 'notifications';
+
+const SECTIONS: { id: SectionId; label: string; icon: LucideIcon; soon?: boolean }[] = [
+  { id: 'appearance', label: 'Aparência', icon: Palette },
+  { id: 'language', label: 'Idioma', icon: Globe },
+  { id: 'notifications', label: 'Notificações', icon: Bell, soon: true },
+];
+
 export function SettingsDialog() {
+  const [section, setSection] = useState<SectionId>('appearance');
+
   return (
-    <DialogContent title="Configurações" description="Preferências da sua conta neste computador.">
-      <div className="flex flex-col gap-4">
-        <Appearance />
-        <ul className="divide-y divide-border rounded-field border border-border">
-          <Setting icon={Globe} title="Idioma" description="Idioma das telas e dos arquivos exportados.">
-            <Badge>Português (Brasil)</Badge>
-          </Setting>
-          <Setting icon={Bell} title="Notificações" description="Avisos do Início no sistema operacional.">
-            <Badge>em breve</Badge>
-          </Setting>
-        </ul>
+    <DialogContent title="Configurações" description="Preferências da sua conta neste computador." size="lg" className="p-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:gap-5">
+        <nav aria-label="Seções das configurações" className="shrink-0 sm:w-48">
+          <p className="mb-1.5 hidden px-3 text-[11px] font-semibold uppercase tracking-wider text-muted sm:block">Pessoal</p>
+          <ul className="flex gap-1 overflow-x-auto sm:flex-col sm:gap-0.5">
+            {SECTIONS.map((s) => {
+              const Icon = s.icon;
+              const active = s.id === section;
+              return (
+                <li key={s.id} className="shrink-0">
+                  <button
+                    type="button"
+                    disabled={s.soon}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => setSection(s.id)}
+                    className={cn(
+                      'flex h-8 w-full items-center gap-2 rounded-full px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand',
+                      active
+                        ? 'bg-select-active font-medium text-select-fg ring-1 ring-inset ring-brand/30 [&_svg]:text-brand-light'
+                        : 'text-text hover:bg-select-hover',
+                      s.soon && 'cursor-not-allowed text-muted/70 hover:bg-transparent',
+                    )}
+                  >
+                    <Icon className="size-4 shrink-0" />
+                    <span className="whitespace-nowrap">{s.label}</span>
+                    {s.soon && <Badge className="ml-auto whitespace-nowrap rounded-full px-1.5 py-0 text-[10px]">em breve</Badge>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <div className="min-h-[22rem] min-w-0 flex-1 sm:border-l sm:border-border sm:pl-5">
+          {section === 'appearance' && <Appearance />}
+          {section === 'language' && <Language />}
+        </div>
       </div>
     </DialogContent>
   );
 }
 
-/** Aparência: um cartão por tema, com a amostra das cores (fundo, card, marca). Trocar aplica na hora. */
+function SectionHeader({ id, title, description }: { id: string; title: string; description: string }) {
+  return (
+    <div className="mb-3">
+      <h3 id={id} className="text-sm font-semibold">
+        {title}
+      </h3>
+      <p className="text-xs text-muted">{description}</p>
+    </div>
+  );
+}
+
+/** Aparência: um cartão por tema, com a miniatura da tela naquele tema. Trocar aplica na hora. */
 function Appearance() {
   const theme = useTheme();
   return (
-    <section aria-labelledby="appearance-title" className="rounded-field border border-border p-3">
-      <div className="mb-3 flex items-center gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-icon bg-elevated text-brand-light">
-          <Palette className="size-4" />
-        </span>
-        <div>
-          <p id="appearance-title" className="text-sm font-medium">
-            Aparência
-          </p>
-          <p className="text-xs text-muted">Cores das telas neste computador.</p>
-        </div>
-      </div>
-      <div role="radiogroup" aria-labelledby="appearance-title" className="grid grid-cols-2 gap-2">
+    <section>
+      <SectionHeader id="appearance-title" title="Aparência" description="Cores das telas neste computador. Muda na hora." />
+      <div role="radiogroup" aria-labelledby="appearance-title" className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {THEMES.map((t) => {
           const selected = t.id === theme;
           return (
@@ -51,16 +93,26 @@ function Appearance() {
               aria-checked={selected}
               onClick={() => setTheme(t.id)}
               className={cn(
-                'flex flex-col gap-2 rounded-field border p-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand',
-                selected ? 'border-brand bg-brand-soft' : 'border-border hover:bg-select-hover',
+                'group flex flex-col gap-2 rounded-card border p-1.5 pb-2 text-left outline-none transition-all focus-visible:ring-2 focus-visible:ring-brand',
+                selected ? 'border-brand ring-1 ring-brand' : 'border-border hover:border-border-active hover:bg-select-hover',
               )}
             >
-              <ThemeSwatch colors={t.swatch} />
-              <span className="flex items-center gap-1.5 text-sm font-medium">
-                {t.label}
-                {selected && <Check className="size-3.5 text-brand-light" />}
+              <ThemeMiniature colors={t.preview} />
+              <span className="flex items-start gap-2 px-1.5">
+                <span
+                  aria-hidden
+                  className={cn(
+                    'mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border',
+                    selected ? 'border-brand bg-brand text-brand-fg' : 'border-border-active',
+                  )}
+                >
+                  {selected && <Check className="size-2.5" strokeWidth={3} />}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium leading-tight">{t.label}</span>
+                  <span className="block text-xs text-muted">{t.description}</span>
+                </span>
               </span>
-              <span className="-mt-1.5 text-xs text-muted">{t.description}</span>
             </button>
           );
         })}
@@ -69,27 +121,63 @@ function Appearance() {
   );
 }
 
-/** Miniatura do tema: fundo, um card por cima e um "botão" na cor da marca. Cores fixas de propósito (é amostra). */
-function ThemeSwatch({ colors: [bg, surface, brand] }: { colors: readonly [string, string, string] }) {
+/**
+ * Miniatura da tela no tema: barra de apps, menu lateral com o item ativo e um card com título, linhas e botão na cor
+ * da marca. Cores fixas de propósito (mostra um tema que pode não ser o aplicado).
+ */
+function ThemeMiniature({ colors: c }: { colors: Preview }) {
+  const line = (w: string, color = c.muted) => <span className="block h-[3px] rounded-full" style={{ width: w, background: color }} />;
   return (
-    <span aria-hidden className="flex h-12 items-end gap-1.5 rounded-item border border-border p-1.5" style={{ background: bg }}>
-      <span className="h-full flex-1 rounded-[4px]" style={{ background: surface, boxShadow: '0 0 0 1px rgb(0 0 0 / 0.08)' }} />
-      <span className="h-3 w-6 rounded-[3px]" style={{ background: brand }} />
+    <span aria-hidden className="flex h-20 gap-1 overflow-hidden rounded-[9px] p-1" style={{ background: c.bg, boxShadow: `inset 0 0 0 1px ${c.border}` }}>
+      {/* barra de apps */}
+      <span className="flex w-3.5 flex-col items-center gap-1 rounded-[5px] py-1" style={{ background: c.surface, boxShadow: `inset 0 0 0 1px ${c.border}` }}>
+        <span className="size-1.5 rounded-full" style={{ background: c.text }} />
+        <span className="size-2 rounded-[3px]" style={{ background: c.active, boxShadow: `inset 0 0 0 1px ${c.brand}` }} />
+        <span className="size-1.5 rounded-full" style={{ background: c.muted }} />
+      </span>
+      {/* menu lateral */}
+      <span className="flex w-10 flex-col gap-1 rounded-[5px] p-1" style={{ background: c.surface, boxShadow: `inset 0 0 0 1px ${c.border}` }}>
+        {line('70%')}
+        <span className="block h-[7px] rounded-full" style={{ background: c.active, boxShadow: `inset 0 0 0 1px ${c.brand}55` }} />
+        {line('60%')}
+        {line('80%')}
+      </span>
+      {/* conteúdo: um card */}
+      <span className="flex flex-1 flex-col gap-1 p-1">
+        {line('45%', c.text)}
+        <span className="flex flex-1 flex-col gap-1 rounded-[5px] p-1.5" style={{ background: c.surface, boxShadow: `inset 0 0 0 1px ${c.border}` }}>
+          {line('60%', c.text)}
+          {line('85%')}
+          {line('70%')}
+          <span className="mt-auto block h-2 w-7 self-end rounded-full" style={{ background: c.brand }} />
+        </span>
+      </span>
     </span>
   );
 }
 
-function Setting({ icon: Icon, title, description, children }: { icon: LucideIcon; title: string; description: string; children: ReactNode }) {
+function Language() {
   return (
-    <li className="flex items-center gap-3 px-3 py-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-icon bg-elevated text-brand-light">
-        <Icon className="size-4" />
+    <section>
+      <SectionHeader id="language-title" title="Idioma" description="Idioma das telas e dos arquivos exportados." />
+      <Option selected title="Português (Brasil)" description="Único idioma por enquanto." />
+    </section>
+  );
+}
+
+function Option({ selected, title, description }: { selected?: boolean; title: string; description: ReactNode }) {
+  return (
+    <div className={cn('flex items-start gap-2.5 rounded-card border px-3 py-2.5', selected ? 'border-brand ring-1 ring-brand' : 'border-border')}>
+      <span
+        aria-hidden
+        className={cn('mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border', selected ? 'border-brand bg-brand text-brand-fg' : 'border-border-active')}
+      >
+        {selected && <Check className="size-2.5" strokeWidth={3} />}
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">{title}</p>
-        <p className="text-xs text-muted">{description}</p>
-      </div>
-      {children}
-    </li>
+      <span>
+        <span className="block text-sm font-medium leading-tight">{title}</span>
+        <span className="block text-xs text-muted">{description}</span>
+      </span>
+    </div>
   );
 }

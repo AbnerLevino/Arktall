@@ -4,11 +4,13 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 // Modal padrão do Arktall: Radix cuida de foco preso, Esc, clique fora e leitores de tela.
-// Tamanhos: `md` para modais de conteúdo (configurações, perfil); `sm` para ações curtas (exportar).
+// Tamanhos: `md` para modais de conteúdo (perfil); `sm` para ações curtas (exportar); `lg` para modal com menu de
+// seções à esquerda (configurações).
 
 const sizes = {
   sm: 'max-w-sm',
   md: 'max-w-lg',
+  lg: 'max-w-3xl',
 };
 
 export const Dialog = D.Root;

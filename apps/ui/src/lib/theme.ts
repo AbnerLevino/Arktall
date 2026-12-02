@@ -4,12 +4,31 @@ import { useSyncExternalStore } from 'react';
 // web e no webview do Tauri; não é segredo, então não passa pelo secureStore da Platform). O tema é só o atributo
 // data-theme do <html>: as cores moram em index.css.
 
+/** Cores da miniatura de cada tema na Aparência (cópia fixa das de index.css: a miniatura mostra o tema que NÃO está
+ *  aplicado, então não dá para usar as variáveis). */
+export interface ThemePreview {
+  bg: string;
+  surface: string;
+  border: string;
+  text: string;
+  muted: string;
+  brand: string;
+  active: string;
+}
+
+const LIGHT = { bg: '#f6f3ed', surface: '#ffffff', border: '#e4ddd1', text: '#1e1b17', muted: '#cfc7ba' };
+
 export const THEMES = [
-  { id: 'escuro', label: 'Escuro', description: 'Azul-marinho, a paleta original.', swatch: ['#0d1020', '#151a2d', '#657bff'] },
-  { id: 'petroleo', label: 'Petróleo', description: 'Claro, com verde-petróleo.', swatch: ['#f6f3ed', '#ffffff', '#1f5f55'] },
-  { id: 'terracota', label: 'Terracota', description: 'Claro, com terracota.', swatch: ['#f6f3ed', '#ffffff', '#a84a28'] },
-  { id: 'grafite', label: 'Grafite', description: 'Claro, grafite com bronze.', swatch: ['#f6f3ed', '#ffffff', '#1f1d1a'] },
-] as const;
+  {
+    id: 'escuro',
+    label: 'Escuro',
+    description: 'Azul-marinho, a paleta original.',
+    preview: { bg: '#0d1020', surface: '#151a2d', border: '#242c45', text: '#f1f3fa', muted: '#3a4566', brand: '#657bff', active: '#1e2a78' },
+  },
+  { id: 'petroleo', label: 'Petróleo', description: 'Claro, com verde-petróleo.', preview: { ...LIGHT, brand: '#1f5f55', active: '#e1ede9' } },
+  { id: 'terracota', label: 'Terracota', description: 'Claro, com terracota.', preview: { ...LIGHT, brand: '#a84a28', active: '#f5e4dc' } },
+  { id: 'grafite', label: 'Grafite', description: 'Claro, grafite com bronze.', preview: { ...LIGHT, brand: '#1f1d1a', active: '#e8e2d8' } },
+] as const satisfies readonly { id: string; label: string; description: string; preview: ThemePreview }[];
 
 export type ThemeId = (typeof THEMES)[number]['id'];
 

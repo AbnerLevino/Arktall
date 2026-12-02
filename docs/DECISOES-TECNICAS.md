@@ -1013,5 +1013,10 @@ Pedido do fundador depois de olhar o detalhe da admissão: o azul atual não con
   apps), `shade` (sombra e véu dos modais; com alfa no claro) e `--logo-filter` (as imagens brancas do nome da marca
   ficam escuras no claro, classe `logo-adapt`). Nenhuma tela usa mais `text-white`/`black` (exceto o fundo branco do PDF).
 - Junto: a data da pílula mostrava "Ter., 1 De Dez." (`capitalize` do CSS em todas as palavras); agora só a primeira letra.
+- **Configurações com menu de seções (mesmo dia, pedido do fundador):** o modal de Configurações (tamanho novo `lg`)
+  tem o menu **Pessoal** à esquerda (Aparência, Idioma, Notificações "em breve", desabilitada) e o conteúdo à direita;
+  no celular o menu vira abas. Itens do menu com **hover em pílula** (`rounded-full`), tudo compacto (itens de 32 px).
+  Cada tema aparece num cartão com a **miniatura da tela** (barra de apps, menu lateral com item ativo, card e botão na
+  cor da marca). As configurações da empresa continuam em Organização → Empresa.
 - **Em aberto:** qual tema é o padrão (hoje: escuro) e se os outros ficam como opção ou saem depois da comparação. O
   contraste do botão no escuro (3,6:1, `DEC-RH-61`) continua pendente.
