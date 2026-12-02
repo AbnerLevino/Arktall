@@ -1,4 +1,5 @@
-// Seletor de empresa: só vira menu para quem tem mais de uma (DEC-RH-35, princípio 6).
+// Seletor de empresa: só aparece para quem tem mais de uma (DEC-RH-35, princípio 6).
+// `compact`: uma linha só (marca pequena + nome), para as barras horizontais dos layouts do laboratório.
 
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { useNavigate } from 'react-router';
@@ -10,17 +11,24 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { companyName, roleLabel, useWorkspace } from './workspace';
+import { cn } from '@/lib/cn';
+import { companyName, hasCompanyChoice, roleLabel, useWorkspace } from './workspace';
 
-function CompanyMark({ company }: { company: MyCompany }) {
+function CompanyMark({ company, compact }: { company: MyCompany; compact?: boolean }) {
   return (
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-icon bg-brand text-sm font-semibold text-brand-fg">
+    <span
+      className={cn(
+        'flex shrink-0 items-center justify-center rounded-icon bg-brand font-semibold text-brand-fg',
+        compact ? 'size-6 text-xs' : 'size-8 text-sm',
+      )}
+    >
       {companyName(company)[0]}
     </span>
   );
 }
 
-function CompanyLabel({ company }: { company: MyCompany }) {
+function CompanyLabel({ company, compact }: { company: MyCompany; compact?: boolean }) {
+  if (compact) return <span className="truncate text-item font-medium">{companyName(company)}</span>;
   return (
     <span className="min-w-0 text-left">
       <span className="block truncate text-sm font-semibold">{companyName(company)}</span>
@@ -29,26 +37,26 @@ function CompanyLabel({ company }: { company: MyCompany }) {
   );
 }
 
-export function CompanySwitcher({ appId }: { appId: string }) {
+export function CompanySwitcher({ appId, compact }: { appId: string; compact?: boolean }) {
   const { me, company } = useWorkspace();
   const navigate = useNavigate();
-  if (!company) return null;
+  // Uma empresa só: não há o que escolher, e o nome dela não precisa ocupar espaço na navegação.
+  if (!company || !hasCompanyChoice(me)) return null;
 
-  if (me.companies.length < 2) {
-    return (
-      <div className="flex items-center gap-2.5 px-2 py-1.5">
-        <CompanyMark company={company} />
-        <CompanyLabel company={company} />
-      </div>
-    );
-  }
+  const box = compact ? 'gap-2 px-2 py-1' : 'gap-2.5 px-2 py-1.5';
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-menu px-2 py-1.5 outline-none hover:bg-menu-hover focus-visible:ring-2 focus-visible:ring-brand">
-        <CompanyMark company={company} />
-        <CompanyLabel company={company} />
-        <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted" />
+      <DropdownMenuTrigger
+        className={cn(
+          'flex min-w-0 items-center rounded-menu outline-none hover:bg-menu-hover focus-visible:ring-2 focus-visible:ring-brand',
+          compact ? 'rounded-select' : 'w-full',
+          box,
+        )}
+      >
+        <CompanyMark company={company} compact={compact} />
+        <CompanyLabel company={company} compact={compact} />
+        <ChevronsUpDown className={cn('shrink-0 text-muted', compact ? 'size-3.5' : 'ml-auto size-4')} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel>Trocar de empresa</DropdownMenuLabel>

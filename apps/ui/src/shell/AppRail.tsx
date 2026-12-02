@@ -6,37 +6,29 @@ import { Link } from 'react-router';
 import { ArktallMark } from '@/components/ArktallMark';
 import { selectionActive } from '@/components/ui/selection';
 import { cn } from '@/lib/cn';
-import { appPath, companyApps, platformApps, type AppDef } from './apps';
-import { lastCompany, useWorkspace } from './workspace';
+import type { AppDef } from './apps';
+import { useGlobalApps } from './globalApps';
 import { railHover, railLabel } from './rail';
 import { UserMenu } from './UserMenu';
 
 export function AppRail({ activeAppId }: { activeAppId: string | null }) {
-  const { me, company, role } = useWorkspace();
-  // Fora de uma empresa (ex.: no Painel), os apps de empresa abrem na última empresa usada.
-  const target = company ?? lastCompany(me);
-  const targetRole = company ? role : (target?.role ?? null);
-  const inCompany = target ? companyApps(targetRole) : [];
-  const core = inCompany.filter((a) => a.kind === 'core');
-  const modules = inCompany.filter((a) => a.kind === 'module');
-  const platform = platformApps(me);
+  const { core, modules, platform, pathOf } = useGlobalApps();
 
-  const item = (app: AppDef) => (
-    <RailItem key={app.id} app={app} active={app.id === activeAppId} to={appPath(app, target?.companyId ?? null)} />
-  );
+  const item = (app: AppDef) => <RailItem key={app.id} app={app} active={app.id === activeAppId} to={pathOf(app)} />;
 
   return (
-    // Barra flutuante: 8px de respiro em cima, embaixo e à esquerda. O espaço reservado é a barra fechada + respiros;
-    // aberta, ela cresce por cima da tela em vez de empurrá-la.
-    <div className="relative w-20 shrink-0">
+    // Barra flutuante: 8px de respiro em cima, embaixo e à esquerda. O espaço reservado é a barra fechada + respiro;
+    // aberta, ela cresce por cima da tela em vez de empurrá-la. Medidas na escala do resto da casca (itens de 40px,
+    // ícones de 18px): a barra só troca de app, não deve pesar mais que a tela. O logo fica na linha da pílula.
+    <div className="relative w-16 shrink-0">
       <nav
         aria-label="Apps"
-        className="peer/rail group/rail absolute bottom-2 left-2 top-2 z-40 flex w-16 flex-col gap-1 overflow-hidden rounded-card border border-border bg-rail px-2.5 py-3 shadow-lg shadow-shade/30 transition-[width,box-shadow] duration-200 ease-out hover:w-56 hover:shadow-2xl hover:shadow-shade/50 focus-within:w-56 focus-within:shadow-2xl focus-within:shadow-shade/50"
+        className="peer/rail group/rail absolute bottom-2 left-2 top-2 z-40 flex w-14 flex-col gap-1 overflow-hidden rounded-card border border-border bg-rail px-[7px] py-2 shadow-xs transition-[width,box-shadow] duration-200 ease-out hover:w-56 hover:shadow-md hover:shadow-shade/15 focus-within:w-56 focus-within:shadow-md focus-within:shadow-shade/15"
       >
         {/* Fechada: só o símbolo. Aberta: símbolo + nome com a fonte do logo (public/brand), como no logo original. */}
-        <Link to="/" className="mb-3 flex items-center gap-3 rounded-menu text-rail-strong">
-          <span className="flex size-11 shrink-0 items-center justify-center">
-            <ArktallMark className="size-7" />
+        <Link to="/" className="mb-2 flex items-center gap-3 rounded-menu text-rail-strong">
+          <span className="flex size-10 shrink-0 items-center justify-center">
+            <ArktallMark className="size-6" />
           </span>
           {/* Nome como no logo: ARKTALL e, embaixo, SOFTWARE alinhado à direita (proporções do logo de referência). */}
           <span className={cn(railLabel, 'flex w-28 flex-col items-end gap-[3px]')}>
@@ -49,7 +41,7 @@ export function AppRail({ activeAppId }: { activeAppId: string | null }) {
 
         {modules.length > 0 && (
           <div className="my-2 flex h-4 items-center gap-2 px-1">
-            <span className="h-px w-9 shrink-0 bg-rail-hover" />
+            <span className="h-px w-8 shrink-0 bg-rail-hover" />
             <span className={cn(railLabel, 'text-[10px] font-medium uppercase tracking-wider text-rail-fg/70')}>Apps</span>
           </div>
         )}
@@ -59,10 +51,10 @@ export function AppRail({ activeAppId }: { activeAppId: string | null }) {
         {platform.map(item)}
         <UserMenu />
       </nav>
-      {/* Fundo desfocado enquanto a barra está aberta; entra e sai no mesmo tempo da barra. */}
+      {/* Véu leve com desfoque pequeno enquanto a barra está aberta; entra e sai no mesmo tempo da barra. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-30 bg-rail/10 opacity-0 backdrop-blur-md transition-opacity duration-200 ease-out peer-hover/rail:opacity-100 peer-focus-within/rail:opacity-100"
+        className="pointer-events-none fixed inset-0 z-30 bg-shade/10 opacity-0 backdrop-blur-[2px] transition-opacity duration-200 ease-out peer-hover/rail:opacity-100 peer-focus-within/rail:opacity-100"
       />
     </div>
   );
@@ -72,14 +64,14 @@ function RailItem({ app, active, to }: { app: AppDef; active: boolean; to: strin
   const Icon = app.icon;
   const soon = app.status === 'soon';
   const classes = cn(
-    'group/item flex h-11 items-center gap-3 rounded-select text-item',
-    active ? cn(selectionActive, 'shadow-md shadow-shade/30') : cn('text-rail-fg', !soon && railHover),
+    'group/item flex h-10 items-center gap-3 rounded-select text-item',
+    active ? cn(selectionActive, 'shadow-xs') : cn('text-rail-fg', !soon && railHover),
     soon && 'cursor-not-allowed opacity-40',
   );
   const content = (
     <>
-      <span className="flex size-11 shrink-0 items-center justify-center">
-        <Icon className={cn('size-5 transition-transform duration-150', !soon && 'group-hover/item:scale-110')} />
+      <span className="flex size-10 shrink-0 items-center justify-center">
+        <Icon className={cn('size-[18px] transition-transform duration-150', !soon && 'group-hover/item:scale-110')} />
       </span>
       <span className={cn(railLabel, 'font-medium')}>
         {app.label}

@@ -1,11 +1,12 @@
 import { Bell, Check, Palette, SlidersHorizontal, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Field, Select } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { DialogContent } from '@/components/ui/dialog';
 import { navItem } from '@/components/ui/selection';
 import { cn } from '@/lib/cn';
 import { THEMES, setTheme, useTheme, type ThemePreview as Preview } from '@/lib/theme';
+import { LayoutOptions } from '@/shell/LayoutOptions';
 
 /**
  * Configurações pessoais (deste computador): menu de seções à esquerda, conteúdo da seção à direita. A seção escolhida
@@ -21,8 +22,32 @@ const SECTIONS: { id: SectionId; label: string; icon: LucideIcon; soon?: boolean
   { id: 'notifications', label: 'Notificações', icon: Bell, soon: true },
 ];
 
+// A seção escolhida mora fora do componente: trocar o layout de navegação (Aparência) pode levar a pílula para o
+// cabeçalho e remontar este modal, e a pessoa tem que continuar em Aparência. Cada abertura nova volta para Geral.
+let currentSection: SectionId = 'general';
+const sectionListeners = new Set<() => void>();
+
+function setSection(id: SectionId) {
+  currentSection = id;
+  sectionListeners.forEach((l) => l());
+}
+
+export function resetSettingsSection() {
+  setSection('general');
+}
+
+function useSection(): SectionId {
+  return useSyncExternalStore(
+    (l) => {
+      sectionListeners.add(l);
+      return () => sectionListeners.delete(l);
+    },
+    () => currentSection,
+  );
+}
+
 export function SettingsDialog() {
-  const [section, setSection] = useState<SectionId>('general');
+  const section = useSection();
 
   return (
     <DialogContent title="Configurações" description="Preferências da sua conta neste computador." size="lg" className="p-5">
@@ -52,7 +77,7 @@ export function SettingsDialog() {
           </ul>
         </nav>
 
-        <div className="min-h-[22rem] min-w-0 flex-1 sm:border-l sm:border-border sm:pl-5">
+        <div className="max-h-[calc(100dvh-12rem)] min-h-[22rem] min-w-0 flex-1 overflow-y-auto sm:border-l sm:border-border sm:pl-5 sm:pr-1">
           {section === 'general' && <General />}
           {section === 'appearance' && <Appearance />}
         </div>
@@ -72,12 +97,32 @@ function SectionHeader({ id, title, description }: { id: string; title: string; 
   );
 }
 
-/** Aparência: um cartão por tema, com a miniatura da tela naquele tema. Trocar aplica na hora. */
+/**
+ * Aparência: tema (cores) e, em fase de laboratório, o layout de navegação (onde ficam os menus). Um cartão por opção,
+ * com a miniatura; trocar aplica na hora, sem perder a tela aberta.
+ */
 function Appearance() {
+  return (
+    <div className="flex flex-col gap-6">
+      <Themes />
+      <section>
+        <SectionHeader
+          id="navigation-title"
+          title="Navegação"
+          description="Experimento: onde ficam os menus do Arktall. Muda na hora e a tela aberta continua onde está."
+        />
+        <LayoutOptions labelledBy="navigation-title" />
+      </section>
+    </div>
+  );
+}
+
+/** Um cartão por tema, com a miniatura da tela naquele tema. */
+function Themes() {
   const theme = useTheme();
   return (
     <section>
-      <SectionHeader id="appearance-title" title="Aparência" description="Cores das telas neste computador. Muda na hora." />
+      <SectionHeader id="appearance-title" title="Tema" description="Cores das telas neste computador. Muda na hora." />
       <div role="radiogroup" aria-labelledby="appearance-title" className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {THEMES.map((t) => {
           const selected = t.id === theme;

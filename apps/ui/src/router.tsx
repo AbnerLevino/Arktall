@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router';
+import { AdmissionCrumb } from '@/features/admission/AdmissionCrumb';
 import { AdmissionDetailPage } from '@/features/admission/AdmissionDetailPage';
 import { AdmissionsPage } from '@/features/admission/AdmissionsPage';
 import { NewAdmissionPage } from '@/features/admission/NewAdmissionPage';
@@ -12,6 +13,7 @@ import { PeoplePage } from '@/features/organization/PeoplePage';
 import { CompaniesPage } from '@/features/painel/CompaniesPage';
 import { PersonalPage } from '@/features/personal/PersonalPage';
 import { AdmitteeLayout, CompanyLayout, PersonalLayout, PlatformLayout, RootRedirect } from '@/shell/layouts';
+import type { RouteHandle } from '@/shell/routeHandle';
 
 // Os segmentos de URL batem com os ids e caminhos do manifesto (shell/apps.ts).
 export const router = createBrowserRouter([
@@ -28,8 +30,12 @@ export const router = createBrowserRouter([
       { path: 'organizacao/empresa', element: <CompanyPage /> },
       { path: 'rh', element: <HrOverviewPage /> },
       { path: 'rh/admissoes', element: <AdmissionsPage /> },
-      { path: 'rh/admissoes/nova', element: <NewAdmissionPage /> },
-      { path: 'rh/admissoes/:admissionId', element: <AdmissionDetailPage />, handle: { wide: true } },
+      { path: 'rh/admissoes/nova', element: <NewAdmissionPage />, handle: { crumb: 'Nova admissão' } satisfies RouteHandle },
+      {
+        path: 'rh/admissoes/:admissionId',
+        element: <AdmissionDetailPage />,
+        handle: { wide: true, crumb: AdmissionCrumb } satisfies RouteHandle,
+      },
     ],
   },
   // O admitido (ainda candidato) não entra na casca da área de trabalho: tem a sua própria tela (§5.2).

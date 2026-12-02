@@ -60,3 +60,8 @@ export const roleLabel: Record<MembershipRole, string> = {
 export function displayName(person: { name: string | null; email: string }) {
   return person.name?.trim() || person.email;
 }
+
+/** A pessoa trabalha em mais de uma empresa: só então a casca mostra o seletor de empresa. */
+export function hasCompanyChoice(me: MeResponse) {
+  return me.companies.length > 1;
+}

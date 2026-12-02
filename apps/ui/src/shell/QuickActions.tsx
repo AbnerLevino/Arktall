@@ -1,10 +1,10 @@
 import { Download, Settings } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { ExportDialog } from '@/features/export/ExportDialog';
 import { ProfileDialog } from '@/features/profile/ProfileDialog';
-import { SettingsDialog } from '@/features/settings/SettingsDialog';
+import { resetSettingsSection, SettingsDialog } from '@/features/settings/SettingsDialog';
 import { cn } from '@/lib/cn';
 import { useWorkspace, displayName } from './workspace';
 
@@ -36,36 +36,67 @@ function useNow() {
   return now;
 }
 
+type OpenDialog = 'export' | 'settings' | 'profile' | null;
+
+// Qual modal da pílula está aberto mora fora do componente: trocar para o layout com cabeçalho global (Configurações →
+// Aparência) leva a pílula para o cabeçalho, o que remonta o componente; o modal continua aberto do outro lado.
+let openDialog: OpenDialog = null;
+const dialogListeners = new Set<() => void>();
+
+function setOpenDialog(value: OpenDialog) {
+  openDialog = value;
+  dialogListeners.forEach((l) => l());
+}
+
+function useOpenDialog(): OpenDialog {
+  return useSyncExternalStore(
+    (l) => {
+      dialogListeners.add(l);
+      return () => dialogListeners.delete(l);
+    },
+    () => openDialog,
+  );
+}
+
 /**
  * Pílula da casca, no canto superior direito de toda tela logada: hora e data, exportar, configurações e perfil.
  * Cada botão abre um modal, que só monta enquanto aberto (cada abertura começa do zero e não consulta a API à toa).
  * Exportar só aparece dentro de uma empresa: fora dela (Painel, área pessoal) não há dados de empresa para exportar.
+ * `clock="wide"` (cabeçalho global do laboratório): em tela menor, a hora e a data saem para caber a navegação (e, no celular, o texto do Exportar).
  */
-export function QuickActions({ className }: { className?: string }) {
+export function QuickActions({ className, clock = 'always' }: { className?: string; clock?: 'always' | 'wide' }) {
   const { me, company } = useWorkspace();
   const now = useNow();
-  const [open, setOpen] = useState<'export' | 'settings' | 'profile' | null>(null);
-  const bind = (id: NonNullable<typeof open>) => ({
+  const open = useOpenDialog();
+  const setOpen = setOpenDialog;
+  const bind = (id: NonNullable<OpenDialog>) => ({
     open: open === id,
-    onOpenChange: (v: boolean) => setOpen(v ? id : null),
+    onOpenChange: (v: boolean) => {
+      // Cada abertura das Configurações começa em Geral.
+      if (v && id === 'settings') resetSettingsSection();
+      setOpen(v ? id : null);
+    },
   });
 
   return (
     <div
       className={cn('flex h-10 items-center gap-0.5 rounded-full border border-border bg-surface p-1 shadow-xs', className)}
     >
-      <time dateTime={now.toISOString()} className="flex items-baseline gap-1.5 px-3 text-sm">
+      <time
+        dateTime={now.toISOString()}
+        className={cn('flex items-baseline gap-1.5 px-3 text-sm', clock === 'wide' && 'max-lg:hidden')}
+      >
         <span className="font-medium tabular-nums">{timeFmt.format(now)}</span>
         <span className="text-muted">{capitalizeFirst(dateFmt.format(now))}</span>
       </time>
 
-      <Divider />
+      <Divider className={clock === 'wide' ? 'max-lg:hidden' : undefined} />
 
       {company && (
         <>
           <Dialog {...bind('export')}>
-            <DialogTrigger className={cn(iconButton, 'h-8 gap-1.5 px-3 text-sm font-medium')}>
-              <Download className="size-4" /> Exportar
+            <DialogTrigger aria-label="Exportar" className={cn(iconButton, 'h-8 gap-1.5 px-3 text-sm font-medium', clock === 'wide' && 'max-md:px-2')}>
+              <Download className="size-4" /> <span className={cn(clock === 'wide' && 'max-md:hidden')}>Exportar</span>
             </DialogTrigger>
             {open === 'export' && <ExportDialog onDone={() => setOpen(null)} />}
           </Dialog>
@@ -90,6 +121,6 @@ export function QuickActions({ className }: { className?: string }) {
   );
 }
 
-function Divider() {
-  return <span aria-hidden className="mx-0.5 h-5 w-px bg-border" />;
+function Divider({ className }: { className?: string }) {
+  return <span aria-hidden className={cn('mx-0.5 h-5 w-px bg-border', className)} />;
 }

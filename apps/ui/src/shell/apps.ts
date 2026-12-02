@@ -119,6 +119,16 @@ export function visibleNav(app: AppDef, role: MembershipRole | null): NavItem[] 
   return app.nav.filter((n) => !n.roles || (role !== null && n.roles.includes(role)));
 }
 
+/**
+ * Página do app em que a pessoa está, pelo segmento logo depois do app no endereço. Subpáginas contam como a página
+ * de cima (o detalhe de uma admissão está em Admissões). `pathname` no formato /c/:companyId/:app/:pagina/...
+ */
+export function activeNavItem(app: AppDef, pathname: string): NavItem | null {
+  const parts = pathname.split('/');
+  const segment = app.kind === 'platform' ? (parts[2] ?? '') : (parts[4] ?? '');
+  return app.nav.find((n) => n.path === segment) ?? null;
+}
+
 /** Endereço de um app. Apps de empresa vivem em /c/:companyId/...; o Painel, fora de qualquer empresa. */
 export function appPath(app: AppDef, companyId: string | null, navPath = ''): string {
   const base = app.kind === 'platform' ? `/${app.id}` : `/c/${companyId}/${app.id}`;
