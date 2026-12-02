@@ -12,7 +12,7 @@ import {
   type TextareaHTMLAttributes,
 } from 'react';
 import { cn } from '@/lib/cn';
-import { menuContent, menuItem } from './menu';
+import { menuContent, menuItem } from './selection';
 
 // Campos de formulário do Arktall. Altura 40px (toque confortável no celular), borda que acende no foco.
 
@@ -150,7 +150,7 @@ export function Select({
             {options.map((o) => (
               <S.Item key={o.value} value={o.value} disabled={o.disabled} className={cn(menuItem, 'pr-8 data-[state=checked]:bg-brand-soft data-[state=checked]:font-medium data-[state=checked]:data-[highlighted]:bg-menu-hover')}>
                 <S.ItemText>{o.label}</S.ItemText>
-                <S.ItemIndicator className="absolute right-2.5 inline-flex">
+                <S.ItemIndicator className="absolute right-3 inline-flex">
                   <Check className="size-3.5 text-brand-light" />
                 </S.ItemIndicator>
               </S.Item>

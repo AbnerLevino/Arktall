@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Field, Select } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { DialogContent } from '@/components/ui/dialog';
+import { navItem } from '@/components/ui/selection';
 import { cn } from '@/lib/cn';
 import { THEMES, setTheme, useTheme, type ThemePreview as Preview } from '@/lib/theme';
 
@@ -39,13 +40,7 @@ export function SettingsDialog() {
                     disabled={s.soon}
                     aria-current={active ? 'page' : undefined}
                     onClick={() => setSection(s.id)}
-                    className={cn(
-                      'flex h-8 w-full items-center gap-2 rounded-full px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand',
-                      active
-                        ? 'bg-select-active font-medium text-select-fg ring-1 ring-inset ring-brand/30 [&_svg]:text-brand-light'
-                        : 'text-text hover:bg-select-hover',
-                      s.soon && 'cursor-not-allowed text-muted/70 hover:bg-transparent',
-                    )}
+                    className={navItem(active, cn('w-full', s.soon && 'cursor-not-allowed text-muted/70 hover:bg-transparent'))}
                   >
                     <Icon className="size-4 shrink-0" />
                     <span className="whitespace-nowrap">{s.label}</span>
@@ -164,7 +159,7 @@ function General() {
     <section>
       <SectionHeader id="general-title" title="Geral" description="Preferências básicas da sua conta." />
       <Field label="Idioma" hint="Idioma das telas e dos arquivos exportados. Só português por enquanto.">
-        <Select className="h-9 w-52 rounded-full pl-4 pr-3" value={language} onChange={(e) => setLanguage(e.target.value)}>
+        <Select className="h-9 w-52 rounded-select pl-4 pr-3 text-item" value={language} onChange={(e) => setLanguage(e.target.value)}>
           <option value="pt-BR">Português (Brasil)</option>
         </Select>
       </Field>

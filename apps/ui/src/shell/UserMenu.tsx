@@ -27,7 +27,7 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Sua conta"
-        className={cn('mt-2 flex h-11 items-center gap-3 rounded-menu text-left outline-none focus-visible:ring-2 focus-visible:ring-brand', railHover)}
+        className={cn('mt-2 flex h-11 items-center gap-3 rounded-select text-left outline-none focus-visible:ring-2 focus-visible:ring-brand', railHover)}
       >
         <span className="flex size-11 shrink-0 items-center justify-center">
           <Avatar name={displayName(me.person)} />

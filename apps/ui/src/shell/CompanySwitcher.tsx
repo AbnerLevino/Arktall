@@ -45,7 +45,7 @@ export function CompanySwitcher({ appId }: { appId: string }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-menu px-2 py-1.5 outline-none hover:bg-select-hover focus-visible:ring-2 focus-visible:ring-brand">
+      <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-menu px-2 py-1.5 outline-none hover:bg-menu-hover focus-visible:ring-2 focus-visible:ring-brand">
         <CompanyMark company={company} />
         <CompanyLabel company={company} />
         <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted" />

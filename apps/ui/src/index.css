@@ -121,6 +121,12 @@
   --radius-item: 6px; /* itens dentro de um menu (o menu tem 4px de respiro) */
   --radius-badge: 6px; /* badges */
   --radius-icon: 8px; /* quadrados de ícone e marca da empresa */
+  --radius-select: 9999px; /* padrão de seleção (DEC-RH-77): todo item que se escolhe é pílula */
+  --radius-dropdown: 18px; /* caixa dos dropdowns: concêntrica à pílula com 6px de respiro */
+
+  /* Letra dos itens selecionáveis (DEC-RH-77): menus, dropdowns, navegação. */
+  --text-item: 13px;
+  --text-item--line-height: 18px;
 }
 
 @theme inline {

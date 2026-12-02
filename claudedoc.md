@@ -167,8 +167,9 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
 ## 6. Próximo passo (ponto exato de retomada)
 
 **2026-12-01:** telas da admissão reorganizadas (`DEC-RH-74`, incluindo a Ficha mascarada), logo novo e **temas de
-aparência** (`DEC-RH-76`: Escuro, Petróleo, Terracota, Grafite em Configurações → Aparência), em commits locais (sem
-push). **Pendente do fundador:** escolher o tema padrão comparando os quatro e decidir se os outros ficam. Ao
+aparência** (`DEC-RH-76`: Escuro, Petróleo, Terracota, Grafite em Configurações → Aparência), dropdowns com seletor
+próprio (Radix Select) e o **padrão global de seleção** (`DEC-RH-77`: pílula, 13 px, `components/ui/selection.ts`),
+enviados ao GitHub. **Pendente do fundador:** escolher o tema padrão comparando os quatro e decidir se os outros ficam. Ao
 retomar, cumprimente e pergunte ao fundador por onde seguir:
 
 1. **"revisão"** — o fundador pediu a **revisão da fase Admissão commit a commit** (`git log --oneline f58b9cc^..c2fa70b`):

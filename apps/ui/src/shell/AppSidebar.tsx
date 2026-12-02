@@ -2,6 +2,7 @@
 
 import { NavLink } from 'react-router';
 import { Badge } from '@/components/ui/badge';
+import { navItem, selectionItem } from '@/components/ui/selection';
 import { cn } from '@/lib/cn';
 import { appPath, visibleNav, type AppDef } from './apps';
 import { CompanySwitcher } from './CompanySwitcher';
@@ -35,7 +36,7 @@ export function AppSidebar({ app }: { app: AppDef }) {
           const Icon = item.icon;
           if (item.soon) {
             return (
-              <li key={item.path} className="flex items-center gap-2.5 rounded-full px-3 py-1.5 text-sm text-muted/60">
+              <li key={item.path} className={cn(selectionItem, 'gap-2.5 text-muted/60')}>
                 <Icon className="size-4" />
                 {item.label}
                 <Badge className="ml-auto whitespace-nowrap">em breve</Badge>
@@ -47,12 +48,7 @@ export function AppSidebar({ app }: { app: AppDef }) {
               <NavLink
                 to={appPath(app, company?.companyId ?? null, item.path)}
                 end
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-2.5 rounded-full px-3 py-1.5 text-sm transition-colors',
-                    isActive ? 'bg-select-active font-medium text-select-fg ring-1 ring-inset ring-brand/40 [&_svg]:text-brand-light' : 'text-text hover:bg-select-hover',
-                  )
-                }
+                className={({ isActive }) => navItem(isActive, 'gap-2.5')}
               >
                 <Icon className="size-4" />
                 {item.label}

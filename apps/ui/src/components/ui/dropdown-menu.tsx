@@ -1,7 +1,7 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
-import { menuContent, menuItem, menuLabel, menuSeparator } from './menu';
+import { menuContent, menuItem, menuLabel, menuSeparator } from './selection';
 
 export const DropdownMenu = Menu.Root;
 export const DropdownMenuTrigger = Menu.Trigger;

@@ -1029,3 +1029,20 @@ Pedido do fundador depois de olhar o detalhe da admissão: o azul atual não con
   item ativo em pílula, como o menu das Configurações.
 - **Em aberto:** qual tema é o padrão (hoje: escuro) e se os outros ficam como opção ou saem depois da comparação. O
   contraste do botão no escuro (3,6:1, `DEC-RH-61`) continua pendente.
+
+### DEC-RH-77 — Padrão global de seleção (itens que se escolhem) · `DECIDIDO` (2026-12-01)
+Pedido do fundador: as seleções arredondadas como o dropdown, letra menor e **um padrão global para o sistema a partir
+de agora**.
+- **Onde vale:** todo item que a pessoa escolhe numa lista — itens de dropdown (menus de ação, seletor de empresa,
+  conta, campos de seleção), barra de apps (Início, Organização, RH…), menu lateral dos apps e menu das Configurações.
+  Fora dele: botões, linhas de tabela/lista dentro de cards e campos de formulário (continuam com `rounded-field`).
+- **Regra:** item em **pílula** (`rounded-select`), letra de **13 px** (`text-item`, 18 px de entrelinha), hover
+  `menu-hover` (mais claro que o fundo no escuro; areia suave no claro), ativo `select-active` com contorno na marca e
+  ícone em `brand-light`. Caixa de dropdown `rounded-dropdown` (18 px) com 6 px de respiro por dentro. Com a barra de
+  apps fechada, a pílula vira círculo.
+- **Onde mora:** tokens em `apps/ui/src/index.css`; classes em `apps/ui/src/components/ui/selection.ts`
+  (`selectionItem`, `selectionHover`, `selectionActive`, `navItem`, `menuContent`, `menuItem`). **Nenhuma tela escreve
+  raio, hover ou tamanho de letra de item solto.** O `lib/cn.ts` ensina os tokens próprios ao tailwind-merge (sem isso,
+  `text-item` era tomado por cor e descartado).
+- Substitui, para itens selecionáveis, o `rounded-item`/`rounded-menu` do `DEC-RH-61` e o hover azul-marinho
+  (`select-hover`) da barra e do menu lateral.

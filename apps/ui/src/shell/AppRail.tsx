@@ -4,6 +4,7 @@
 
 import { Link } from 'react-router';
 import { ArktallMark } from '@/components/ArktallMark';
+import { selectionActive } from '@/components/ui/selection';
 import { cn } from '@/lib/cn';
 import { appPath, companyApps, platformApps, type AppDef } from './apps';
 import { lastCompany, useWorkspace } from './workspace';
@@ -71,8 +72,8 @@ function RailItem({ app, active, to }: { app: AppDef; active: boolean; to: strin
   const Icon = app.icon;
   const soon = app.status === 'soon';
   const classes = cn(
-    'group/item flex h-11 items-center gap-3 rounded-menu text-sm',
-    active ? 'bg-select-active text-select-fg ring-1 ring-inset ring-brand/40 shadow-md shadow-shade/30 [&_svg]:text-brand-light' : cn('text-rail-fg', !soon && railHover),
+    'group/item flex h-11 items-center gap-3 rounded-select text-item',
+    active ? cn(selectionActive, 'shadow-md shadow-shade/30') : cn('text-rail-fg', !soon && railHover),
     soon && 'cursor-not-allowed opacity-40',
   );
   const content = (
