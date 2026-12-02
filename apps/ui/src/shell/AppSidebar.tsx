@@ -35,10 +35,10 @@ export function AppSidebar({ app }: { app: AppDef }) {
           const Icon = item.icon;
           if (item.soon) {
             return (
-              <li key={item.path} className="flex items-center gap-2.5 rounded-menu px-2 py-1.5 text-sm text-muted/60">
+              <li key={item.path} className="flex items-center gap-2.5 rounded-full px-3 py-1.5 text-sm text-muted/60">
                 <Icon className="size-4" />
                 {item.label}
-                <Badge className="ml-auto">em breve</Badge>
+                <Badge className="ml-auto whitespace-nowrap">em breve</Badge>
               </li>
             );
           }
@@ -49,7 +49,7 @@ export function AppSidebar({ app }: { app: AppDef }) {
                 end
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-2.5 rounded-menu px-2 py-1.5 text-sm transition-colors',
+                    'flex items-center gap-2.5 rounded-full px-3 py-1.5 text-sm transition-colors',
                     isActive ? 'bg-select-active font-medium text-select-fg ring-1 ring-inset ring-brand/40 [&_svg]:text-brand-light' : 'text-text hover:bg-select-hover',
                   )
                 }

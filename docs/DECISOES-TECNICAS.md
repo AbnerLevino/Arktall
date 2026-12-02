@@ -1018,5 +1018,14 @@ Pedido do fundador depois de olhar o detalhe da admissão: o azul atual não con
   no celular o menu vira abas. Itens do menu com **hover em pílula** (`rounded-full`), tudo compacto (itens de 32 px).
   Cada tema aparece num cartão com a **miniatura da tela** (barra de apps, menu lateral com item ativo, card e botão na
   cor da marca). As configurações da empresa continuam em Organização → Empresa.
+- **Dropdowns num padrão só (mesmo dia, pedido do fundador):** menus de ação, seletor de empresa, conta e **campos de
+  seleção** seguem `components/ui/menu.ts`: caixa arredondada (14 px) com 6 px de respiro por dentro, item arredondado
+  em 8 px sem encostar na borda, hover `menu-hover` (mais claro que o fundo no escuro; areia suave no claro) e o item
+  escolhido com o mesmo formato. O `<select>` nativo saiu (a lista dele é do sistema operacional e não aceita estilo):
+  o `Select` de `field.tsx` passou a usar o **Radix Select** (`@radix-ui/react-select`, MIT, sem custo), com a mesma API
+  (`value`, `onChange`, `<option>` como filhos), então as telas não mudaram. Nos E2E, o helper `pick` escolhe a opção.
+- **Configurações:** a seção **Geral** vem primeiro (abre nela) e traz o **Idioma** como seletor estreito em pílula;
+  Aparência em segundo; Notificações "em breve". O menu lateral dos apps (RH, Organização, Painel) passou a ter hover e
+  item ativo em pílula, como o menu das Configurações.
 - **Em aberto:** qual tema é o padrão (hoje: escuro) e se os outros ficam como opção ou saem depois da comparação. O
   contraste do botão no escuro (3,6:1, `DEC-RH-61`) continua pendente.

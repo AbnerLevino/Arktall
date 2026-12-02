@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 // Apoio dos E2E: a "sessão" no modo simulado é a persona guardada no localStorage (sem login até a casca ligar no
 // backend). O estado da admissão também mora no localStorage, então trocar de persona não perde nada.
@@ -22,6 +22,12 @@ export async function as(page: Page, personId: string) {
   );
 }
 
+/** Escolhe uma opção no seletor do Arktall (Radix Select: a lista abre num portal, fora do campo). */
+export async function pick(page: Page, trigger: Locator, option: string | RegExp) {
+  await trigger.click();
+  await page.getByRole('option', { name: option, exact: typeof option === 'string' }).click();
+}
+
 export function isoInDays(days: number) {
   const d = new Date();
   d.setDate(d.getDate() + days);
@@ -38,7 +44,7 @@ export async function startAdmission(page: Page, name: string, email: string) {
   await page.getByLabel('Salário (R$)').fill('8500');
   await page.getByLabel('Início').fill(isoInDays(5));
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByLabel('Departamento').selectOption({ label: 'Plataforma' });
+  await pick(page, page.getByLabel('Departamento'), 'Plataforma');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('Dev Backend')).toBeVisible();
   await page.getByRole('button', { name: 'Iniciar admissão' }).click();
@@ -77,7 +83,7 @@ export async function fillEverything(page: Page) {
     phone: '11999990000',
   };
   for (const [name, value] of Object.entries(fields)) await personal.locator(`[name="${name}"]`).fill(value);
-  await personal.locator('[name="state"]').selectOption('SP');
+  await pick(page, personal.locator('[data-name="state"]'), 'SP');
   await personal.getByRole('button', { name: 'Salvar' }).click();
   await expect(personal.getByText('Enviado', { exact: true })).toBeVisible();
   // salvou com sucesso: o item fecha sozinho (DEC-RH-74)
@@ -85,7 +91,7 @@ export async function fillEverything(page: Page) {
 
   const esocial = item(page, 'ESOCIAL_DIVERSITY');
   await open(page, 'ESOCIAL_DIVERSITY');
-  await esocial.locator('[name="raceColor"]').selectOption('BROWN');
+  await pick(page, esocial.locator('[data-name="raceColor"]'), 'Parda');
   await esocial.getByRole('radio', { name: 'Não' }).click();
   await esocial.getByRole('button', { name: 'Salvar' }).click();
   await expect(esocial.getByText('Enviado', { exact: true })).toBeVisible();
@@ -112,7 +118,7 @@ export async function fillEverything(page: Page) {
 
   const bank = item(page, 'BANK_ACCOUNT');
   await open(page, 'BANK_ACCOUNT');
-  await bank.locator('[name="bankChoice"]').selectOption('260');
+  await pick(page, bank.locator('[data-name="bankChoice"]'), /^260/);
   await bank.locator('[name="branch"]').fill('0001');
   await bank.locator('[name="accountNumber"]').fill('12345678-9');
   await bank.getByRole('button', { name: 'Salvar' }).click();

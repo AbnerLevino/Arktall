@@ -1,5 +1,6 @@
-import { Bell, Check, Globe, Palette, type LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Bell, Check, Palette, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import { Field, Select } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { DialogContent } from '@/components/ui/dialog';
 import { cn } from '@/lib/cn';
@@ -7,20 +8,20 @@ import { THEMES, setTheme, useTheme, type ThemePreview as Preview } from '@/lib/
 
 /**
  * Configurações pessoais (deste computador): menu de seções à esquerda, conteúdo da seção à direita. A seção escolhida
- * vale enquanto o modal está aberto (cada abertura começa na Aparência). No celular, o menu vira uma linha de abas.
+ * vale enquanto o modal está aberto (cada abertura começa em Geral). No celular, o menu vira uma linha de abas.
  * As configurações da empresa não moram aqui: ficam em Organização → Empresa (outro dono, outro papel).
  */
 
-type SectionId = 'appearance' | 'language' | 'notifications';
+type SectionId = 'general' | 'appearance' | 'notifications';
 
 const SECTIONS: { id: SectionId; label: string; icon: LucideIcon; soon?: boolean }[] = [
+  { id: 'general', label: 'Geral', icon: SlidersHorizontal },
   { id: 'appearance', label: 'Aparência', icon: Palette },
-  { id: 'language', label: 'Idioma', icon: Globe },
   { id: 'notifications', label: 'Notificações', icon: Bell, soon: true },
 ];
 
 export function SettingsDialog() {
-  const [section, setSection] = useState<SectionId>('appearance');
+  const [section, setSection] = useState<SectionId>('general');
 
   return (
     <DialogContent title="Configurações" description="Preferências da sua conta neste computador." size="lg" className="p-5">
@@ -57,8 +58,8 @@ export function SettingsDialog() {
         </nav>
 
         <div className="min-h-[22rem] min-w-0 flex-1 sm:border-l sm:border-border sm:pl-5">
+          {section === 'general' && <General />}
           {section === 'appearance' && <Appearance />}
-          {section === 'language' && <Language />}
         </div>
       </div>
     </DialogContent>
@@ -156,28 +157,17 @@ function ThemeMiniature({ colors: c }: { colors: Preview }) {
   );
 }
 
-function Language() {
+/** Geral: idioma (só português por enquanto, mas já no seletor padrão para quando vierem outros). */
+function General() {
+  const [language, setLanguage] = useState('pt-BR');
   return (
     <section>
-      <SectionHeader id="language-title" title="Idioma" description="Idioma das telas e dos arquivos exportados." />
-      <Option selected title="Português (Brasil)" description="Único idioma por enquanto." />
+      <SectionHeader id="general-title" title="Geral" description="Preferências básicas da sua conta." />
+      <Field label="Idioma" hint="Idioma das telas e dos arquivos exportados. Só português por enquanto.">
+        <Select className="h-9 w-52 rounded-full pl-4 pr-3" value={language} onChange={(e) => setLanguage(e.target.value)}>
+          <option value="pt-BR">Português (Brasil)</option>
+        </Select>
+      </Field>
     </section>
-  );
-}
-
-function Option({ selected, title, description }: { selected?: boolean; title: string; description: ReactNode }) {
-  return (
-    <div className={cn('flex items-start gap-2.5 rounded-card border px-3 py-2.5', selected ? 'border-brand ring-1 ring-brand' : 'border-border')}>
-      <span
-        aria-hidden
-        className={cn('mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border', selected ? 'border-brand bg-brand text-brand-fg' : 'border-border-active')}
-      >
-        {selected && <Check className="size-2.5" strokeWidth={3} />}
-      </span>
-      <span>
-        <span className="block text-sm font-medium leading-tight">{title}</span>
-        <span className="block text-xs text-muted">{description}</span>
-      </span>
-    </div>
   );
 }

@@ -1,5 +1,18 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import * as S from '@radix-ui/react-select';
+import { Check, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  Children,
+  isValidElement,
+  type ChangeEvent,
+  type FocusEvent,
+  type InputHTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { cn } from '@/lib/cn';
+import { menuContent, menuItem } from './menu';
 
 // Campos de formulário do Arktall. Altura 40px (toque confortável no celular), borda que acende no foco.
 
@@ -50,11 +63,105 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return <input className={cn(control, 'h-10 aria-[invalid=true]:border-warning/70', className)} {...props} />;
 }
 
-export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+// O Radix não aceita "" como valor de item; a opção vazia ("Selecione", "Definir depois") vira este marcador por dentro.
+const EMPTY = '__empty__';
+
+interface OptionDef {
+  value: string;
+  label: ReactNode;
+  disabled?: boolean;
+}
+
+/** Lê as <option> filhas (inclusive de listas e fragmentos) para montar os itens do seletor. */
+function readOptions(children: ReactNode): OptionDef[] {
+  const out: OptionDef[] = [];
+  Children.forEach(children, (child) => {
+    if (!isValidElement(child)) return;
+    const el = child as ReactElement<{ value?: string | number; children?: ReactNode; disabled?: boolean }>;
+    if (el.type === 'option') {
+      const v = el.props.value ?? (typeof el.props.children === 'string' ? el.props.children : '');
+      out.push({ value: String(v) === '' ? EMPTY : String(v), label: el.props.children, disabled: el.props.disabled });
+    } else if (el.props.children) {
+      out.push(...readOptions(el.props.children));
+    }
+  });
+  return out;
+}
+
+/**
+ * Campo de seleção no padrão dos dropdowns do Arktall (components/ui/menu.ts). Mesma API do <select> nativo — value,
+ * onChange(e.target.value), onBlur e <option> como filhos —, mas a lista aberta é desenhada pelo app (o <select>
+ * nativo abre a lista do sistema operacional, que não aceita estilo). O onBlur dispara quando a lista fecha.
+ */
+export function Select({
+  className,
+  children,
+  value,
+  onChange,
+  onBlur,
+  name,
+  disabled,
+  id,
+  placeholder = 'Selecione',
+  ...aria
+}: Omit<SelectHTMLAttributes<HTMLSelectElement>, 'value'> & { value?: string | number | null; placeholder?: string }) {
+  const options = readOptions(children);
+  const current = value === '' || value == null ? (options.some((o) => o.value === EMPTY) ? EMPTY : undefined) : String(value);
+
   return (
-    <select className={cn(control, 'h-10 pr-8 aria-[invalid=true]:border-warning/70', className)} {...props}>
-      {children}
-    </select>
+    <S.Root
+      value={current}
+      name={name}
+      disabled={disabled}
+      onValueChange={(v) =>
+        onChange?.({ target: { value: v === EMPTY ? '' : v, name }, currentTarget: { value: v === EMPTY ? '' : v, name } } as unknown as ChangeEvent<HTMLSelectElement>)
+      }
+      onOpenChange={(open) => !open && onBlur?.({} as FocusEvent<HTMLSelectElement>)}
+    >
+      <S.Trigger
+        id={id}
+        data-name={name}
+        aria-invalid={aria['aria-invalid']}
+        aria-required={aria['aria-required']}
+        aria-label={aria['aria-label']}
+        className={cn(
+          control,
+          'group flex h-10 items-center justify-between gap-2 text-left data-[placeholder]:text-muted/60 aria-[invalid=true]:border-warning/70 data-[state=open]:border-border-active',
+          className,
+        )}
+      >
+        <span className="min-w-0 truncate">
+          <S.Value placeholder={placeholder} />
+        </span>
+        <S.Icon asChild>
+          <ChevronDown className="size-4 shrink-0 text-muted transition-transform group-data-[state=open]:rotate-180" />
+        </S.Icon>
+      </S.Trigger>
+      <S.Portal>
+        <S.Content
+          position="popper"
+          sideOffset={6}
+          className={cn(menuContent, 'max-h-[min(var(--radix-select-content-available-height),20rem)] min-w-[var(--radix-select-trigger-width)]')}
+        >
+          <S.ScrollUpButton className="flex h-5 items-center justify-center text-muted">
+            <ChevronUp className="size-3.5" />
+          </S.ScrollUpButton>
+          <S.Viewport>
+            {options.map((o) => (
+              <S.Item key={o.value} value={o.value} disabled={o.disabled} className={cn(menuItem, 'pr-8 data-[state=checked]:bg-brand-soft data-[state=checked]:font-medium data-[state=checked]:data-[highlighted]:bg-menu-hover')}>
+                <S.ItemText>{o.label}</S.ItemText>
+                <S.ItemIndicator className="absolute right-2.5 inline-flex">
+                  <Check className="size-3.5 text-brand-light" />
+                </S.ItemIndicator>
+              </S.Item>
+            ))}
+          </S.Viewport>
+          <S.ScrollDownButton className="flex h-5 items-center justify-center text-muted">
+            <ChevronDown className="size-3.5" />
+          </S.ScrollDownButton>
+        </S.Content>
+      </S.Portal>
+    </S.Root>
   );
 }
 

@@ -35,6 +35,10 @@
   --select-fg: #ffffff; /* texto do item ativo */
   --rail-item-hover: var(--select-hover);
 
+  /* Dropdowns (menus e seletores): fundo e hover do item, com o hover mais claro que o fundo */
+  --menu-bg: var(--elevated);
+  --menu-hover: rgb(255 255 255 / 0.09);
+
   /* Estados */
   --warning: #ffb547;
   --warning-soft: rgb(255 181 71 / 0.12);
@@ -67,6 +71,8 @@
   --select-hover: #efe9df;
   --rail-item-hover: var(--select-hover);
   --brand-fg: #ffffff;
+  --menu-bg: #ffffff;
+  --menu-hover: #f2ede5; /* no claro não há "mais branco" que o fundo: o hover é a areia suave */
 
   --warning: #9a5b00;
   --warning-soft: rgb(196 125 20 / 0.14);
@@ -131,6 +137,8 @@
   --color-select-fg: var(--select-fg);
   --color-rail-strong: var(--rail-strong);
   --color-shade: var(--shade);
+  --color-menu-bg: var(--menu-bg);
+  --color-menu-hover: var(--menu-hover);
   --color-border: var(--border);
   --color-border-active: var(--border-active);
   --color-text: var(--text);
