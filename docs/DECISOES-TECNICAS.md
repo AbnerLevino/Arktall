@@ -984,6 +984,13 @@ Primeiro dia), e os documentos ficavam espalhados em três cards.
   início). Aprovar e o "⋯" ficam no painel; depois de aprovar, segue sozinho para o próximo esperando revisão; setas do
   teclado navegam. Abrir o arquivo usa o download autorizado de antes (no backend, cada abertura vai para a auditoria).
   Os dados simulados passaram a gerar PDFs válidos (`samplePdf`), para a visualização abrir algo de verdade.
+- **Ficha com os dados de cada item (mesmo dia, só front; escolha do fundador: opção "mascarado + mostrar completo"):**
+  a Ficha usa a mesma revisão em duas colunas dos Documentos. Selecionar um formulário mostra os dados preenchidos
+  (dados pessoais com verificações automáticas — CPF válido, idade, CEP —, dependentes, banco pelo nome, vale-transporte;
+  ciências com data e texto confirmado). A ficha vem **mascarada**; "Mostrar completo" faz a leitura auditada
+  (`…/record/sensitive`) e vale para a tela até sair dela. Raça/cor e deficiência só aparecem nessa leitura. O resumo
+  solto da ficha saiu. Os dois quadros de revisão têm **altura fixa** em tela larga (pedido do fundador: não crescer nem
+  encolher ao trocar de item); o conteúdo rola por dentro e as ações ficam no rodapé do painel.
 - **Fica para depois (o fundador vai pesquisar antes):** o checklist de conferência por tipo de documento ("legível",
   "no nome dele", "até 90 dias" — vira dado no catálogo) e o RH agindo em nome do admitido (anexar, corrigir a ficha,
   admissão presencial) — tudo o que o contador faria, menos o que é só dele (eSocial, folha, fiscal). Também: o admitido

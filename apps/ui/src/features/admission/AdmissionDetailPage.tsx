@@ -4,7 +4,6 @@ import {
   Check,
   ChevronDown,
   CircleAlert,
-  Eye,
   FilePlus2,
   Link2,
   Loader2,
@@ -14,7 +13,6 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
-import { apiGet } from '@/api/client';
 import { useDepartments, useMembers } from '@/api/queries';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -23,14 +21,15 @@ import { Field, Input, Textarea } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
 import { usePlatform } from '@/platform/PlatformProvider';
 import { useCompanyWorkspace } from '@/shell/workspace';
-import { useAdmission, useAdmissionActions, useAdmissionRecord } from './api';
+import { useAdmission, useAdmissionActions } from './api';
 import { DocumentReview } from './DocumentReview';
-import { ItemActions, itemSubtitle, type RowProps } from './ItemActions';
+import { RecordReview } from './RecordReview';
+import type { RowProps } from './ItemActions';
 import { Band, JobCard } from './JobProposal';
-import { DocumentLink, ItemStatusBadge, ProgressBar, StatusBadge } from './components';
+import { ProgressBar, StatusBadge } from './components';
 import { dateBR, dateTimeBR, timelineLabel } from './labels';
-import { blockingConclusion, canConclude, canExport, canGenerate, isResolved, isTerminal, itemsIn } from './logic';
-import type { AdmissionDetail, AdmissionItem, RecordView } from './types';
+import { blockingConclusion, canConclude, canExport, canGenerate, isTerminal } from './logic';
+import type { AdmissionDetail, AdmissionItem } from './types';
 
 type Ask = { kind: 'return' | 'waive'; item: AdmissionItem } | { kind: 'cancel' | 'reopen' } | null;
 
@@ -128,15 +127,14 @@ export function AdmissionDetailPage() {
         <Card className="mb-6 p-4 text-sm text-muted">Admissão cancelada: {a.cancelReason}</Card>
       )}
 
-      {/* DEC-RH-74: card de informação compacto (Vaga) e cards de trabalho espaçosos (Ficha, Documentos), cada um na
-          linha inteira; Documentos é independente porque vai ganhar a visualização dos arquivos ao lado da lista. O
-          histórico é um rodapé de uma linha que abre a lista completa. */}
+      {/* DEC-RH-74: card de informação compacto (Vaga) e cards de trabalho espaçosos, cada um na linha inteira, ambos
+          com revisão em duas colunas — Ficha (dados de cada formulário) e Documentos (o arquivo). O histórico é um
+          rodapé de uma linha que abre a lista completa. */}
       <div className="space-y-6">
         <JobCard a={a} departmentName={dept} managerName={manager} />
 
         <Group title="Ficha do candidato">
-          {a.inviteAccepted && <RecordSummary companyId={company.companyId} admissionId={a.id} />}
-          <ItemsList blocks={[{ title: 'Formulários e ciências', items: itemsIn(a, 'RECORD', 'JOB') }]} {...rowProps} />
+          <RecordReview row={rowProps} />
         </Group>
 
         <Group title="Documentos">
@@ -191,31 +189,6 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 
-/** Blocos de itens dentro de uma faixa; bloco vazio não aparece (ex.: PJ sem ficha de registro). */
-function ItemsList({ blocks, ...row }: { blocks: { title: string; items: AdmissionItem[] }[] } & RowProps) {
-  const shown = blocks.filter((b) => b.items.length > 0);
-  if (shown.length === 0) return null;
-  return (
-    <div className="space-y-6">
-      {shown.map((b) => (
-        <div key={b.title}>
-          <div className="mb-2 flex items-baseline justify-between">
-            <h3 className="text-sm font-semibold">{b.title}</h3>
-            <span className="text-xs text-muted">
-              {b.items.filter((x) => isResolved(x.status)).length}/{b.items.length} resolvidos
-            </span>
-          </div>
-          <ul className="divide-y divide-border rounded-field border border-border">
-            {b.items.map((item) => (
-              <ItemRow key={item.id} item={item} row={row} />
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function InviteBanner({ a, onReissue, link, busy }: { a: AdmissionDetail; onReissue: () => void; link: string | null; busy: boolean }) {
   if (a.inviteAccepted || isTerminal(a.status) || !a.invite) return null;
   const expired = a.invite.state !== 'VALID';
@@ -241,105 +214,6 @@ function InviteBanner({ a, onReissue, link, busy }: { a: AdmissionDetail; onReis
         </p>
       )}
     </Card>
-  );
-}
-
-function ItemRow({ item, row }: { item: AdmissionItem; row: RowProps }) {
-  return (
-    <li className="px-5 py-3" data-testid={`item-${item.code}`}>
-      {/* Nome com largura mínima: se nome + ações não cabem na linha, as ações descem em vez de espremer o nome. */}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div className="min-w-0 flex-1 basis-64">
-          <p className="text-sm font-medium">
-            {item.label}
-            {!item.required && <span className="ml-2 text-xs font-normal text-muted">opcional</span>}
-          </p>
-          <p className="text-xs text-muted">{itemSubtitle(item)}</p>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
-          <ItemActions item={item} row={row} />
-          <span className="ml-2">
-            <ItemStatusBadge status={item.status} />
-          </span>
-        </div>
-      </div>
-      {item.documents.length > 0 && (
-        <div className="mt-1.5 flex flex-wrap gap-1">
-          {item.documents.map((d) => (
-            <DocumentLink key={d.id} companyId={row.companyId} doc={d} />
-          ))}
-        </div>
-      )}
-      {item.status === 'RETURNED' && item.returnComment && (
-        <p className="mt-2 rounded-field bg-warning-soft px-2.5 py-1.5 text-xs text-warning">Devolvido: {item.returnComment}</p>
-      )}
-      {item.status === 'WAIVED' && item.waiveReason && <p className="mt-1 text-xs text-muted">Dispensado: {item.waiveReason}</p>}
-    </li>
-  );
-}
-
-/** Ficha mascarada; dados completos e sensíveis só por leitura auditada (VIEW_SENSITIVE). */
-function RecordSummary({ companyId, admissionId }: { companyId: string; admissionId: string }) {
-  const record = useAdmissionRecord(companyId, admissionId, true);
-  const [full, setFull] = useState<RecordView | null>(null);
-  const [open, setOpen] = useState(false);
-  const p = record.data?.personal;
-  return (
-    <div>
-      {!p ? (
-        <p className="text-sm text-muted">Ficha ainda não preenchida.</p>
-      ) : (
-        <p className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm">
-          <span>{p.fullName}</span>
-          <span>
-            <span className="text-muted">CPF</span> {p.cpf}
-          </span>
-          <span>
-            <span className="text-muted">Cidade</span> {p.city ? `${p.city}/${p.state}` : '—'}
-          </span>
-          {record.data?.bankAccount && (
-            <span>
-              <span className="text-muted">Conta</span> {record.data.bankAccount.bankCode} · {record.data.bankAccount.accountNumber}
-            </span>
-          )}
-        </p>
-      )}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="mt-1 -ml-2"
-          onClick={async () => {
-            setFull(await apiGet<RecordView>(`/api/companies/${companyId}/admissions/${admissionId}/record/sensitive`));
-            setOpen(true);
-          }}
-        >
-          <Eye className="size-3.5" /> Ver dados completos
-        </Button>
-        <DialogContent title="Dados completos" description="Esta consulta fica registrada na auditoria. Inclui dados sensíveis (LGPD art. 5º, II).">
-          {full && (
-            <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-1.5 text-sm">
-              {Object.entries(full.personal ?? {})
-                .filter(([, v]) => v)
-                .map(([k, v]) => (
-                  <div key={k} className="contents">
-                    <dt className="text-muted">{k}</dt>
-                    <dd className="break-all">{v}</dd>
-                  </div>
-                ))}
-              {full.sensitive && (
-                <>
-                  <dt className="text-muted">Raça/cor</dt>
-                  <dd>{full.sensitive.raceColor}</dd>
-                  <dt className="text-muted">Deficiência</dt>
-                  <dd>{full.sensitive.hasDisability ? (full.sensitive.disabilityType ?? 'sim') : 'não'}</dd>
-                </>
-              )}
-            </dl>
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
   );
 }
 

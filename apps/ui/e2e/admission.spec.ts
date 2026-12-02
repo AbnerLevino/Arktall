@@ -31,6 +31,15 @@ test('história completa da admissão', async ({ page }) => {
   await as(page, 'p-marina');
   await page.goto(`/c/${COMPANY}/rh/admissoes`);
   await page.getByText('Beatriz Souza').click();
+  // Ficha: os dados do formulário aparecem no painel; o completo só pela leitura auditada
+  const record = page.getByTestId('record-review');
+  await expect(record.getByRole('heading', { name: 'Seus dados' })).toBeVisible();
+  await expect(record).toContainText('Av. Paulista, 1000 — Bela Vista');
+  await expect(record).toContainText('***.982.247-**');
+  await record.getByRole('button', { name: 'Mostrar completo' }).click();
+  await expect(record).toContainText('529.982.247-25');
+  await expect(record).toContainText('CPF válido');
+
   // seleciona o ASO na lista: o arquivo abre na visualização, com o dado da ficha para conferir
   await item(page, 'ASO').getByRole('button').click();
   const review = page.getByTestId('doc-review');
