@@ -236,7 +236,7 @@ function FileView({ companyId, doc }: { companyId: string; doc: AdmissionDocumen
   if (type.startsWith('image/'))
     return (
       <div className="relative flex min-h-[28rem] flex-1 flex-col">
-        <div className={cn('flex-1 rounded-field border border-border bg-black/20', zoom ? 'overflow-auto' : 'flex items-center justify-center overflow-hidden')}>
+        <div className={cn('flex-1 rounded-field border border-border bg-shade/20', zoom ? 'overflow-auto' : 'flex items-center justify-center overflow-hidden')}>
           <img src={url} alt={doc.fileName ?? 'documento'} className={zoom ? 'max-w-none' : 'max-h-full max-w-full object-contain'} />
         </div>
         <Button size="sm" variant="outline" className="absolute right-2 top-2" onClick={() => setZoom(!zoom)} aria-label={zoom ? 'Ajustar à tela' : 'Ver em tamanho real'}>

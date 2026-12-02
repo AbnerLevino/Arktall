@@ -996,3 +996,22 @@ Primeiro dia), e os documentos ficavam espalhados em três cards.
   admissão presencial) — tudo o que o contador faria, menos o que é só dele (eSocial, folha, fiscal). Também: o admitido
   vê "Departamento a definir" porque o candidato não lê a lista de departamentos (a visão do admitido precisaria trazer o
   nome do departamento e do gestor).
+
+### DEC-RH-76 — Temas de aparência: escuro + três claros para comparar · `DECIDIDO` (2026-12-01; tema padrão `EM ABERTO`)
+Pedido do fundador depois de olhar o detalhe da admissão: o azul atual não convence, e um bege bem claro pode ser melhor.
+(O número 75 fica reservado para a rodada do RH agindo em nome do admitido, já citada no `claudedoc.md`.)
+- **Revisa o `DEC-RH-61`** ("tema só escuro"): passam a existir **quatro temas** em Configurações → **Aparência**,
+  aplicados na hora e guardados por computador (`localStorage`, chave `arktall.theme`; preferência sem segredo, por isso
+  fora do `secureStore` da `Platform`). O tema é o atributo `data-theme` do `<html>`; as cores continuam só em
+  `apps/ui/src/index.css` (a amostra da Aparência é a única exceção: cores fixas no `lib/theme.ts`, por ser miniatura).
+  - **Escuro** — a paleta do `DEC-RH-61`, sem mudança.
+  - **Base clara comum** — fundo areia `#F6F3ED`, cards `#FFFFFF`, elevated `#F1ECE3`, borda `#E4DDD1`, texto
+    `#1E1B17`, secundário `#6B6359`; aviso `#9A5B00`, ok `#2A7048` (escurecidos para ler sobre o claro).
+  - **Petróleo** — marca `#1F5F55` (botão 7,4:1). **Terracota** — marca `#A84A28` (5,7:1), texto de destaque `#9A4426`.
+    **Grafite** — botões `#1F1D1A`, destaque em bronze `#7A4F22`. Todos passam no AA (4,5:1).
+- Tokens novos para nada ficar preso ao escuro: `select-fg` (texto do item ativo), `rail-strong` (texto forte na barra de
+  apps), `shade` (sombra e véu dos modais; com alfa no claro) e `--logo-filter` (as imagens brancas do nome da marca
+  ficam escuras no claro, classe `logo-adapt`). Nenhuma tela usa mais `text-white`/`black` (exceto o fundo branco do PDF).
+- Junto: a data da pílula mostrava "Ter., 1 De Dez." (`capitalize` do CSS em todas as palavras); agora só a primeira letra.
+- **Em aberto:** qual tema é o padrão (hoje: escuro) e se os outros ficam como opção ou saem depois da comparação. O
+  contraste do botão no escuro (3,6:1, `DEC-RH-61`) continua pendente.

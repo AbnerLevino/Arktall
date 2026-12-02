@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { MOCKS_ENABLED } from '@/api/mode';
+import { applyTheme } from '@/lib/theme';
 import { PlatformProvider } from '@/platform/PlatformProvider';
 import { webPlatform } from '@/platform/web';
 import { router } from './router';
@@ -13,6 +14,7 @@ const queryClient = new QueryClient({
 });
 
 async function start() {
+  applyTheme();
   if (MOCKS_ENABLED) {
     const { worker } = await import('@/api/mocks/browser');
     // Requisição sem handler vai para a rede de verdade, mas avisa no console.

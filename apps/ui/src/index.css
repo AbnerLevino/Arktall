@@ -2,8 +2,12 @@
 /* Instrument Sans (OFL-1.1), empacotada no app: o layout não depende de fonte instalada (MVP-1 §4). Peso 400 a 700. */
 @import '@fontsource-variable/instrument-sans';
 
-/* Paleta do Arktall (tema escuro). As telas usam só os nomes (bg-surface, text-muted...), nunca o hexadecimal. */
-:root {
+/* Temas do Arktall (Configurações → Aparência). As telas usam só os nomes (bg-surface, text-muted...), nunca o
+   hexadecimal: trocar de tema troca só estas variáveis. O tema vem no atributo data-theme do <html> (lib/theme.ts). */
+
+/* Escuro: a paleta original do DEC-RH-61. */
+:root,
+[data-theme='escuro'] {
   /* Superfícies */
   --bg: #0d1020; /* fundo da área de trabalho e da barra de apps */
   --surface: #151a2d; /* cards, navegação lateral */
@@ -11,7 +15,7 @@
 
   /* Identidade e interação */
   --brand: #657bff; /* primary: botões, item ativo da barra */
-  --brand-light: #91a4ff; /* primary soft: texto e ícone de destaque sobre o escuro */
+  --brand-light: #91a4ff; /* texto e ícone de destaque (no escuro, mais claro que o primary) */
   --brand-soft: rgb(101 123 255 / 0.14); /* derivado: fundo suave de ícone e item ativo */
   --brand-fg: #ffffff;
   --border: #242c45; /* derivado: borda de repouso */
@@ -24,9 +28,11 @@
   /* Barra de apps */
   --rail: var(--surface); /* flutua sobre o fundo */
   --rail-fg: var(--muted);
+  --rail-strong: #ffffff; /* texto do item sob o mouse e do nome da pessoa */
   --rail-hover: var(--border); /* divisória */
   --select-hover: #0e1442; /* hover de tudo que se seleciona: azul-marinho bem escuro, "afunda" o item */
   --select-active: #1e2a78; /* item ativo (onde estou): azul escuro profundo, mais claro que o hover */
+  --select-fg: #ffffff; /* texto do item ativo */
   --rail-item-hover: var(--select-hover);
 
   /* Estados */
@@ -35,7 +41,69 @@
   --ok: #4cd394;
   --ok-soft: rgb(76 211 148 / 0.12);
 
+  /* Sombra, véu dos modais e logo (imagens brancas) */
+  --shade: #000000;
+  --logo-filter: none;
+
   color-scheme: dark;
+}
+
+/* Base dos temas claros: areia bem clara no fundo, cards brancos, cinzas quentes. Cada tema troca só a marca. */
+[data-theme='petroleo'],
+[data-theme='terracota'],
+[data-theme='grafite'] {
+  --bg: #f6f3ed;
+  --surface: #ffffff;
+  --elevated: #f1ece3;
+  --border: #e4ddd1;
+  --border-active: #c9bfae;
+  --text: #1e1b17;
+  --muted: #6b6359;
+
+  --rail: var(--surface);
+  --rail-fg: var(--muted);
+  --rail-strong: var(--text);
+  --rail-hover: var(--border);
+  --select-hover: #efe9df;
+  --rail-item-hover: var(--select-hover);
+  --brand-fg: #ffffff;
+
+  --warning: #9a5b00;
+  --warning-soft: rgb(196 125 20 / 0.14);
+  --ok: #2a7048;
+  --ok-soft: rgb(42 112 72 / 0.12);
+
+  --shade: rgb(42 33 24 / 0.45); /* com alfa: as sombras ficam mais leves no claro */
+  --logo-filter: invert(1) brightness(0.12);
+
+  color-scheme: light;
+}
+
+/* Verde-petróleo: sério e confiável, longe do azul de SaaS. */
+[data-theme='petroleo'] {
+  --brand: #1f5f55;
+  --brand-light: #1f5f55;
+  --brand-soft: rgb(31 95 85 / 0.1);
+  --select-active: #e1ede9;
+  --select-fg: #123a33;
+}
+
+/* Terracota: quente e humano ("pessoas no centro"). */
+[data-theme='terracota'] {
+  --brand: #a84a28;
+  --brand-light: #9a4426;
+  --brand-soft: rgb(168 74 40 / 0.1);
+  --select-active: #f5e4dc;
+  --select-fg: #5c2814;
+}
+
+/* Grafite: sóbrio e editorial; botões grafite e destaque em bronze. */
+[data-theme='grafite'] {
+  --brand: #1f1d1a;
+  --brand-light: #7a4f22;
+  --brand-soft: rgb(122 79 34 / 0.1);
+  --select-active: #e8e2d8;
+  --select-fg: #1f1d1a;
 }
 
 /* Raios por elemento (rounded-card, rounded-button...). Telas usam o nome do elemento, nunca um tamanho solto. */
@@ -60,6 +128,9 @@
   --color-rail-item-hover: var(--rail-item-hover);
   --color-select-hover: var(--select-hover);
   --color-select-active: var(--select-active);
+  --color-select-fg: var(--select-fg);
+  --color-rail-strong: var(--rail-strong);
+  --color-shade: var(--shade);
   --color-border: var(--border);
   --color-border-active: var(--border-active);
   --color-text: var(--text);
@@ -100,4 +171,9 @@ body {
     opacity: 0;
     scale: 0.97;
   }
+}
+
+/* Imagens do nome da marca (PNG branco): escurecidas nos temas claros. */
+.logo-adapt {
+  filter: var(--logo-filter);
 }

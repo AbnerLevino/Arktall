@@ -30,17 +30,17 @@ export function AppRail({ activeAppId }: { activeAppId: string | null }) {
     <div className="relative w-20 shrink-0">
       <nav
         aria-label="Apps"
-        className="peer/rail group/rail absolute bottom-2 left-2 top-2 z-40 flex w-16 flex-col gap-1 overflow-hidden rounded-card border border-border bg-rail px-2.5 py-3 shadow-lg shadow-black/30 transition-[width,box-shadow] duration-200 ease-out hover:w-56 hover:shadow-2xl hover:shadow-black/50 focus-within:w-56 focus-within:shadow-2xl focus-within:shadow-black/50"
+        className="peer/rail group/rail absolute bottom-2 left-2 top-2 z-40 flex w-16 flex-col gap-1 overflow-hidden rounded-card border border-border bg-rail px-2.5 py-3 shadow-lg shadow-shade/30 transition-[width,box-shadow] duration-200 ease-out hover:w-56 hover:shadow-2xl hover:shadow-shade/50 focus-within:w-56 focus-within:shadow-2xl focus-within:shadow-shade/50"
       >
         {/* Fechada: só o símbolo. Aberta: símbolo + nome com a fonte do logo (public/brand), como no logo original. */}
-        <Link to="/" className="mb-3 flex items-center gap-3 rounded-menu text-white">
+        <Link to="/" className="mb-3 flex items-center gap-3 rounded-menu text-rail-strong">
           <span className="flex size-11 shrink-0 items-center justify-center">
             <ArktallMark className="size-7" />
           </span>
           {/* Nome como no logo: ARKTALL e, embaixo, SOFTWARE alinhado à direita (proporções do logo de referência). */}
           <span className={cn(railLabel, 'flex w-28 flex-col items-end gap-[3px]')}>
-            <img src="/brand/arktall-nome-branco.png" alt="Arktall Software" className="w-full" />
-            <img src="/brand/arktall-software-branco.png" alt="" className="w-[50.5%]" />
+            <img src="/brand/arktall-nome-branco.png" alt="Arktall Software" className="logo-adapt w-full" />
+            <img src="/brand/arktall-software-branco.png" alt="" className="logo-adapt w-[50.5%]" />
           </span>
         </Link>
 
@@ -72,7 +72,7 @@ function RailItem({ app, active, to }: { app: AppDef; active: boolean; to: strin
   const soon = app.status === 'soon';
   const classes = cn(
     'group/item flex h-11 items-center gap-3 rounded-menu text-sm',
-    active ? 'bg-select-active text-white ring-1 ring-inset ring-brand/40 shadow-md shadow-black/30 [&_svg]:text-brand-light' : cn('text-rail-fg', !soon && railHover),
+    active ? 'bg-select-active text-select-fg ring-1 ring-inset ring-brand/40 shadow-md shadow-shade/30 [&_svg]:text-brand-light' : cn('text-rail-fg', !soon && railHover),
     soon && 'cursor-not-allowed opacity-40',
   );
   const content = (

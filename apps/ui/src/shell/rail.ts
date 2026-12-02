@@ -4,4 +4,4 @@ export const railLabel =
 
 /** Hover dos itens da barra: azul escuro da marca com contorno, para o item "encorpar" sobre o fundo da barra. */
 export const railHover =
-  'transition-all duration-150 hover:bg-rail-item-hover hover:text-white hover:ring-1 hover:ring-inset hover:ring-white/5 hover:shadow-sm';
+  'transition-all duration-150 hover:bg-rail-item-hover hover:text-rail-strong hover:ring-1 hover:ring-inset hover:ring-shade/5 hover:shadow-sm';

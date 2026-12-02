@@ -14,6 +14,11 @@ const iconButton =
 const timeFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const dateFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
 
+/** "ter., 1 de dez." → "Ter., 1 de dez." (o `capitalize` do CSS subia todas as palavras: "1 De Dez."). */
+function capitalizeFirst(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 /** Hora atual, atualizada na virada de cada minuto (não a cada segundo: a pílula não mostra segundos). */
 function useNow() {
   const [now, setNow] = useState(() => new Date());
@@ -51,7 +56,7 @@ export function QuickActions({ className }: { className?: string }) {
     >
       <time dateTime={now.toISOString()} className="flex items-baseline gap-1.5 px-3 text-sm">
         <span className="font-medium tabular-nums">{timeFmt.format(now)}</span>
-        <span className="capitalize text-muted">{dateFmt.format(now)}</span>
+        <span className="text-muted">{capitalizeFirst(dateFmt.format(now))}</span>
       </time>
 
       <Divider />

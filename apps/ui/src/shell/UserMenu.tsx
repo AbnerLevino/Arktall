@@ -27,13 +27,13 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Sua conta"
-        className={cn('mt-2 flex h-11 items-center gap-3 rounded-menu text-left outline-none focus-visible:ring-2 focus-visible:ring-white/40', railHover)}
+        className={cn('mt-2 flex h-11 items-center gap-3 rounded-menu text-left outline-none focus-visible:ring-2 focus-visible:ring-brand', railHover)}
       >
         <span className="flex size-11 shrink-0 items-center justify-center">
           <Avatar name={displayName(me.person)} />
         </span>
         <span className={cn(railLabel, 'min-w-0')}>
-          <span className="block truncate text-sm font-medium text-white">{displayName(me.person)}</span>
+          <span className="block truncate text-sm font-medium text-rail-strong">{displayName(me.person)}</span>
           <span className="block truncate text-xs text-rail-fg">{me.person.email}</span>
         </span>
       </DropdownMenuTrigger>

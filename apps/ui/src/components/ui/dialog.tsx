@@ -30,10 +30,10 @@ export function DialogContent({
 }) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm data-[state=open]:animate-[fade-in_150ms_ease-out]" />
+      <D.Overlay className="fixed inset-0 z-50 bg-shade/50 backdrop-blur-sm data-[state=open]:animate-[fade-in_150ms_ease-out]" />
       <D.Content
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-card border border-border bg-surface p-6 text-text shadow-2xl shadow-black/50 outline-none data-[state=open]:animate-[dialog-in_150ms_ease-out]',
+          'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-card border border-border bg-surface p-6 text-text shadow-2xl shadow-shade/50 outline-none data-[state=open]:animate-[dialog-in_150ms_ease-out]',
           sizes[size],
           className,
         )}
