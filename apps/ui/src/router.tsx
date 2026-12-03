@@ -5,6 +5,7 @@ import { AdmissionsPage } from '@/features/admission/AdmissionsPage';
 import { NewAdmissionPage } from '@/features/admission/NewAdmissionPage';
 import { WelcomePage } from '@/features/admission/admittee/WelcomePage';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { LoginReturnPage } from '@/features/auth/LoginReturnPage';
 import { HomePage } from '@/features/home/HomePage';
 import { InvitePage } from '@/features/invite/InvitePage';
 import { HrOverviewPage } from '@/features/hr/HrOverviewPage';
@@ -47,6 +48,7 @@ export const router = createBrowserRouter([
   },
   { path: '/convite/:token', element: <InvitePage /> },
   { path: '/entrar', element: <LoginPage /> },
+  { path: '/entrar/retorno', element: <LoginReturnPage /> },
   {
     path: '/painel',
     element: <PlatformLayout />,

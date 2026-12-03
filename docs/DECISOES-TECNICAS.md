@@ -1103,8 +1103,9 @@ por padrão, CI, contrato entre telas e backend, operação básica. Decisões a
   - **Microsoft:** o `email` do Entra ID **não é garantidamente verificado** (é o ataque conhecido como *nOAuth*: um
     administrador de outro tenant põe o e-mail de outra pessoa na conta). Só liga por e-mail quando o provedor afirma a
     verificação (declaração opcional `xms_edov = true`); sem ela, recusa a ligação por e-mail.
-- **Pessoa sem senha:** `person.password_hash` passa a aceitar nulo (`V1`, editável pela `DEC-RH-22`); login por senha
-  numa pessoa sem senha falha como senha errada.
+- **Pessoa sem senha:** `person.password_hash` passa a aceitar nulo; login por senha numa pessoa sem senha falha como
+  senha errada. Feito numa **migration nova** (`V22__create_external_login_tables.sql`, junto das duas tabelas), não
+  editando a `V1`: o banco de desenvolvimento já tinha aplicado a `V1` e o Flyway recusaria a mudança de checksum.
 - **Depois do login no provedor, a sessão é do Arktall:** o backend abre a sessão própria (`SessionService.open`) e o
   token do Google/Microsoft não circula pelas telas. A entrega para as telas usa um **código de uso único** (válido por
   1 minuto, guardado só como hash) na URL de retorno; as telas trocam o código pela sessão em `POST /api/sessions/handoff`.
@@ -1113,6 +1114,19 @@ por padrão, CI, contrato entre telas e backend, operação básica. Decisões a
   variável de ambiente (`GOOGLE_CLIENT_ID`/`SECRET`, `MICROSOFT_CLIENT_ID`/`SECRET`). Sem as variáveis, o botão do
   provedor não aparece e o resto funciona.
 - **Desktop (Tauri):** fica para o passo 5 — navegador do sistema + retorno por link do app; o backend já fica pronto.
+- **Implementado (mesmo dia):** cadeia de segurança própria para `/oauth2/**` e `/login/oauth2/**` (sessão HTTP só
+  durante a ida e volta ao provedor, encerrada no retorno); `OAuthClients` monta só os provedores com credencial;
+  `GET /api/sessions/providers` diz quais botões mostrar; `/entrar/retorno` nas telas troca o código. O destino
+  (`?next=`) atravessa o provedor no `sessionStorage` da aba.
+- **Para ligar de verdade (fundador):**
+  - Google Cloud Console → APIs e serviços → Credenciais → ID do cliente OAuth (aplicativo da Web). URI de
+    redirecionamento: `http://localhost:8080/login/oauth2/code/google`. Tela de consentimento com os escopos
+    `openid`, `email`, `profile` (não exigem verificação do app).
+  - Microsoft Entra → Registros de aplicativo → novo (contas em qualquer diretório e contas pessoais). URI de
+    redirecionamento Web: `http://localhost:8080/login/oauth2/code/microsoft`. Certificados e segredos → novo segredo.
+    **Configuração de token → declaração opcional `xms_edov` no ID token** (sem ela, o login Microsoft recusa a
+    ligação por e-mail, pela regra acima).
+  - Rodar o backend com `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` e/ou `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`.
 
 ### DEC-RH-82 — Telas com dois modos de dados: simulado e backend real · `DECIDIDO` (2026-12-03)
 - Pedido do fundador: não perder o modo simulado, para cuidar do design sem subir o backend. Em **Configurações →

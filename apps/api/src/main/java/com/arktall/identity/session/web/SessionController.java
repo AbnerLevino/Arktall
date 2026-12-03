@@ -1,5 +1,10 @@
 package com.arktall.identity.session.web;
 
+import com.arktall.identity.authentication.OAuthClients;
+import com.arktall.identity.session.LoginHandoffService;
+import com.arktall.identity.session.web.dto.HandoffRequest;
+import com.arktall.identity.session.web.dto.LoginProvidersResponse;
+import org.springframework.web.bind.annotation.GetMapping;
 import com.arktall.identity.authentication.AuthenticationService;
 import com.arktall.identity.person.Person;
 import com.arktall.identity.session.SessionService;
@@ -23,10 +28,29 @@ public class SessionController {
 
     private final AuthenticationService authenticationService;
     private final SessionService sessionService;
+    private final LoginHandoffService handoffService;
+    private final OAuthClients oauthClients;
 
-    public SessionController(AuthenticationService authenticationService, SessionService sessionService) {
+    public SessionController(AuthenticationService authenticationService, SessionService sessionService,
+                             LoginHandoffService handoffService, OAuthClients oauthClients) {
         this.authenticationService = authenticationService;
         this.sessionService = sessionService;
+        this.handoffService = handoffService;
+        this.oauthClients = oauthClients;
+    }
+
+    /** Volta do Google/Microsoft (DEC-RH-81): troca o código de uso único pela sessão do Arktall. */
+    @PostMapping("/handoff")
+    public ResponseEntity<SessionResponse> handoff(@Valid @RequestBody HandoffRequest request) {
+        SessionService.IssuedSession issued = handoffService.redeem(request.code());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new SessionResponse(issued.accessToken(), issued.refreshToken(), issued.refreshTokenExpiresAt()));
+    }
+
+    /** Quais botões de login externo mostrar. */
+    @GetMapping("/providers")
+    public ResponseEntity<LoginProvidersResponse> providers() {
+        return ResponseEntity.ok(new LoginProvidersResponse(oauthClients.configuredProviders()));
     }
 
     @PostMapping

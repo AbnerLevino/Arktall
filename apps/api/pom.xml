@@ -43,6 +43,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <!-- DEC-RH-81: login com Google e Microsoft (OAuth 2 / OpenID Connect). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-client</artifactId>
+        </dependency>
         <!-- DEC-RH-84: só /actuator/health exposto (application.yml). -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

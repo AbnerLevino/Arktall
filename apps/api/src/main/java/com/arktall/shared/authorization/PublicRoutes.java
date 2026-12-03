@@ -16,6 +16,8 @@ public final class PublicRoutes {
             new Route(HttpMethod.POST, "/api/sessions"),          // login por senha
             new Route(HttpMethod.POST, "/api/sessions/renew"),    // troca o refresh token por um access token novo
             new Route(HttpMethod.DELETE, "/api/sessions"),        // sair: revoga pelo refresh token do corpo
+            new Route(HttpMethod.POST, "/api/sessions/handoff"),  // volta do Google/Microsoft: código de uso único → sessão
+            new Route(HttpMethod.GET, "/api/sessions/providers"), // quais botões de login externo mostrar
             new Route(HttpMethod.POST, "/api/persons"),           // criar conta
             new Route(HttpMethod.POST, "/api/invites/preview"));  // ver de quem é o convite antes de entrar
 
