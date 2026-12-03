@@ -1133,3 +1133,8 @@ por padrão, CI, contrato entre telas e backend, operação básica. Decisões a
 - **Docker/compose: adiado para a Fase 7.** No Linux o container é processo nativo (sem máquina virtual), mas não
   deixa o desenvolvimento mais rápido: o Postgres já roda nativo. O ganho do Docker é ambiente reproduzível e deploy,
   que chegam com a produção. O CI já usa containers via Testcontainers.
+- **Ajuste no mesmo dia (descoberto ao ligar as telas):** o Postgres do sistema nunca tinha sido configurado (criar
+  usuário exige `sudo`). O banco de **desenvolvimento** passa a rodar num container Podman (`scripts/dev-db.sh`, porta
+  5433, volume `arktall-db-data`), sem `sudo` e igual aos testes: o app entra com usuário sem superusuário e sem
+  `BYPASSRLS`, então o RLS vale como em produção. `scripts/dev-api.sh` sobe o banco e o backend (perfil `demo`). Não é
+  compose nem imagem do app: o Docker de deploy continua na Fase 7.
