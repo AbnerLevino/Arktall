@@ -24,7 +24,7 @@ Você vai trabalhar no **Arktall**, produto da **Arktall**, empresa do fundador,
 - Antes de mudar código, explique **o quê** e **por quê**. Depois, entregue um **changelog** (o que mudou, por quê, em qual
   arquivo). **Não gere projeto ou código inteiro sem o fundador pedir.**
 - **Cada passo = um commit** com a descrição de cada arquivo. Testes verdes antes: `systemctl --user start podman.socket`
-  e `mvn verify`. **Envio ao GitHub só com o ok do fundador.**
+  e `cd apps/api && ./mvnw verify`. **Envio ao GitHub só com o ok do fundador.**
 - Peça confirmação antes de alterar migrations, `shared/authorization/`, `identity/session/`, `identity/authentication/`,
   `pom.xml`, `application*.yml`, as seções de decisões do `CLAUDE.md`, e qualquer coisa com segredos ou custo.
 - Ao fim de cada passo: atualize o status no `CLAUDE.md`, este arquivo e as decisões tomadas.
@@ -185,12 +185,12 @@ retomar, cumprimente e pergunte ao fundador por onde seguir:
 
 ## 7. Ambiente
 
-- Node.js 22 e npm; JDK 21 e Maven em `~/.local/opt`; podman para os testes. **No Fedora o `java` padrão é o 25**
-  (quebra o Mockito do Boot 3.3): rodar o backend com
-  `export JAVA_HOME=~/.local/opt/jdk-21.0.13.1+2; export PATH=$JAVA_HOME/bin:~/.local/opt/apache-maven-3.9.9/bin:$PATH`,
-  depois `systemctl --user start podman.socket` e `mvn verify`.
+- Node.js 22 e npm; JDK 21 em `~/.local/opt`; podman para os testes. O backend mora em `apps/api` (`DEC-RH-78`) e
+  traz o Maven Wrapper (`./mvnw`, Maven 3.9.9 baixado sozinho). **No Fedora o `java` padrão é o 25**
+  (quebra o Mockito do Boot 3.3): `export JAVA_HOME=~/.local/opt/jdk-21.0.13.1+2; export PATH=$JAVA_HOME/bin:$PATH`,
+  depois `systemctl --user start podman.socket` e `cd apps/api && ./mvnw verify`. Detalhes no `README.md`.
 - E2E: `cd apps/ui && npm run e2e` (sobe o Vite sozinho; Chromium já instalado em `~/.cache/ms-playwright`).
-  Arquivos enviados no backend local ficam em `./data/files` (fora do git; `FILES_ROOT` em produção).
+  Arquivos enviados no backend local ficam em `apps/api/data/files` (fora do git; `FILES_ROOT` em produção).
 - Telas: na raiz, `npm install` e `npm run dev` (http://localhost:5173, dados simulados); `npm test`, `npm run lint`,
   `npm run build`. No Windows, parar o `npm run dev` pode deixar o `node` do Vite órfão segurando a porta 5173: encerrar
   o processo pelo PID antes de subir de novo.

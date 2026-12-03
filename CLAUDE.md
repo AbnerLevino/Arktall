@@ -69,7 +69,8 @@ Dentro de cada assunto (DEC-RH-73, verificado pelo ArchitectureTest no build):
   exception/   exceções do assunto (estendem shared/web/ApiException)
 Regras: controller só em web/; web/ nunca usa repository; o domínio nunca depende de web/; o núcleo nunca depende de
 admission/ (módulo se pendura no núcleo e fala por evento).
-apps/            (npm workspaces; criado em 2026-11-30 — DEC-RH-59)
+apps/            (criado em 2026-11-30 — DEC-RH-59; backend movido para cá em 2026-12-03 — DEC-RH-78)
+  api/           backend Java (Maven: pom.xml, mvnw, src/) — o pacote com.arktall acima
   ui/            todas as telas (React); nunca importa Tauri — usa a interface Platform
     src/shell/     casca: manifesto de apps (apps.ts), barra de apps, navegação, seletor de empresa (DEC-RH-60)
     src/api/       tipos espelhando o Java, consultas (TanStack Query) e mocks/ (MSW, dados simulados)
@@ -80,6 +81,7 @@ apps/            (npm workspaces; criado em 2026-11-30 — DEC-RH-59)
 ```
 
 Telas: `npm install` e `npm run dev` na raiz (http://localhost:5173, dados simulados); `npm test` e `npm run lint`.
+Backend: `cd apps/api && ./mvnw verify` (JDK 21 + `podman.socket`). Passo a passo completo no `README.md`.
 
 ## Mapa dos documentos
 
@@ -470,7 +472,7 @@ segmentos via pacotes de configuração.
 
 ## Arquivos críticos — pedir confirmação antes de alterar
 
-6. Peça confirmação explícita antes de alterar: qualquer migration em `src/main/resources/db/migration/`; qualquer arquivo em
+6. Peça confirmação explícita antes de alterar: qualquer migration em `apps/api/src/main/resources/db/migration/`; qualquer arquivo em
    `shared/authorization/` (RLS, `CompanyContext`, `@RequireRole`); `identity/session/` e `identity/authentication/`;
    `pom.xml`; `application*.yml`; este `CLAUDE.md` (seções de decisões); e qualquer coisa que envolva segredos, tokens ou
    custo com terceiros.
@@ -478,7 +480,7 @@ segmentos via pacotes de configuração.
 ## Durante o trabalho
 
 7. **Cada passo = um commit**, com mensagem que descreve a alteração de cada arquivo. Testes verdes antes de commitar:
-   `systemctl --user start podman.socket` e depois `mvn verify`. **Envio ao GitHub só com o ok do fundador.**
+   `systemctl --user start podman.socket` e depois `cd apps/api && ./mvnw verify`. **Envio ao GitHub só com o ok do fundador.**
 8. Antes de mudar código, explique em linguagem simples **o que** será feito e **por quê**. Depois de toda mudança técnica
    relevante, entregue um **bloco de changelog**: o que mudou, por quê e em qual arquivo.
 9. **Não gere projeto ou código inteiro sem o fundador pedir.** O trabalho padrão aqui é documentação, engenharia de software e
@@ -520,5 +522,5 @@ segmentos via pacotes de configuração.
   nas telas para ligar no backend real, portão do dado real (criptografia + contador/jurídico), Acessos v1 ou mural.
   Fase 0 ainda tem pendente só a P-9 (adiada) — 0.5, 0.6 e 0.8 estão feitos.
 - **Testes:** backend com o **JDK 21** (`~/.local/opt/jdk-21.0.13.1+2`; o `java` 25 do Fedora quebra o Mockito):
-  `systemctl --user start podman.socket` e `mvn verify` (**131 verdes** em 2026-11-30, com as 8 regras do ArchUnit). Telas: `npm test` (21),
+  `systemctl --user start podman.socket` e `cd apps/api && ./mvnw verify` (**131 verdes** em 2026-11-30, com as 8 regras do ArchUnit). Telas: `npm test` (21),
   `npm run lint`, `npm run build`; E2E `cd apps/ui && npm run e2e` (5 verdes, Chromium; WebKit só fora do Fedora).

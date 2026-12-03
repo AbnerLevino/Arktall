@@ -1,7 +1,7 @@
 {
   "name": "arktall",
   "private": true,
-  "description": "Arktall — telas (npm workspaces). O backend Java fica na raiz (pom.xml, src/).",
+  "description": "Arktall — monorepo: apps/api (backend Java, Maven) e apps/ui (telas, npm workspaces).",
   "workspaces": [
     "apps/*"
   ],
