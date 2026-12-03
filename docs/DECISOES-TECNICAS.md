@@ -1046,3 +1046,90 @@ de agora**.
   `text-item` era tomado por cor e descartado).
 - Substitui, para itens selecionáveis, o `rounded-item`/`rounded-menu` do `DEC-RH-61` e o hover azul-marinho
   (`select-hover`) da barra e do menu lateral.
+
+## Rodada de fundação de engenharia — 2026-12-03
+
+Análise da estrutura contra o padrão de mercado, pedida pelo fundador. Resultado: a base técnica (monólito modular, RLS,
+outbox, Testcontainers, ArchUnit, registro de decisões) fica como está; o que faltava era o entorno — segurança negando
+por padrão, CI, contrato entre telas e backend, operação básica. Decisões abaixo, todas confirmadas pelo fundador.
+
+### DEC-RH-78 — Backend em `apps/api` · `DECIDIDO` (2026-12-03)
+- O backend Java (`pom.xml`, `src/`) sai da raiz e vai para **`apps/api/`**, ao lado de `apps/ui/` (e, depois,
+  `apps/desktop/`). A raiz fica só com orquestração: `package.json` dos workspaces, README, CI, docs.
+- **Por quê:** coerência com o plano de apps (`DEC-RH-59`) e momento mais barato — antes do CI, do README e do Docker
+  citarem caminhos. Separação de responsabilidades já existia (dois builds que só conversam por HTTP); a mudança é de
+  organização, não de arquitetura. O pacote Java (`com.arktall`) não muda.
+- Documentos antigos citam `src/main/...`: valem como `apps/api/src/main/...`; só os documentos ativos são corrigidos.
+
+### DEC-RH-79 — CI no GitHub Actions, com envio sem CI quando o fundador quiser · `DECIDIDO` (2026-12-03)
+- Workflow em `.github/workflows/ci.yml`: **backend** (`mvn verify` com JDK 21; Testcontainers usa o Docker da máquina
+  do GitHub) e **telas** (`npm ci`, lint, testes, build), em paralelo. Roda em **push na `main`**, em pull request e à mão
+  (botão *Run workflow*, `workflow_dispatch`).
+- **Custo:** cota gratuita de minutos do GitHub para repositório privado. Nenhum plano pago; se a cota apertar, volta
+  para o fundador antes de qualquer gasto (regra 11).
+- **Salvar progresso sem CI (pedido do fundador):** `git push work` envia o commit atual para o ramo **`wip`** do
+  GitHub, que o workflow ignora. Implementado como um remoto local `work` (mesma URL do `origin`) com
+  `push = HEAD:refs/heads/wip`; configurado por `scripts/setup-git.sh`, porque configuração de remoto não vai no
+  repositório. `git push` (para a `main`) continua rodando o CI. Alternativa nativa do GitHub, também válida:
+  `[skip ci]` na mensagem do commit.
+- Hoje o CI é **alarme** (avisa depois que entrou na `main`). Vira **portão** (bloqueia o merge) quando houver pull
+  request e proteção da `main` — quando entrar outra pessoa.
+
+### DEC-RH-80 — Spring Security negando por padrão · `DECIDIDO` (2026-12-03)
+- **Antes:** a autenticação era opcional por rota — protegida quando o controller declarava um contexto
+  (`AuthenticatedPerson`, `CompanyContext`, `MemberContext`, `PlatformAdminContext`). Funcionava (50 rotas protegidas, 5
+  públicas de propósito), mas uma rota nova sem contexto nascia pública sem aviso. E o `CompanyRlsFilter` aplica o
+  `company_id` **da URL** antes de saber quem chama: numa rota esquecida, o RLS liberaria os dados daquela empresa.
+- **Agora:** `spring-boot-starter-security` com uma `SecurityFilterChain` *stateless* (sem sessão HTTP, sem CSRF —
+  token no cabeçalho, não em cookie). **Toda rota exige token válido**, exceto a lista pública explícita: abrir, renovar
+  e encerrar sessão, cadastro de pessoa, prévia do convite, `GET /actuator/health` e o login social (`DEC-RH-81`).
+  O token continua o mesmo (JWT próprio, `AccessTokenService`); um filtro valida e põe a pessoa no `SecurityContext`.
+- **Divisão de trabalho:** o Spring Security responde "quem é você?" (autenticação), uma vez, para tudo. Os resolvers de
+  contexto continuam respondendo "você pode isto, nesta empresa?" (empresa `ACTIVE`, vínculo, `@RequireRole`) — o
+  desenho de três checagens do `DEC-RH-09` não muda.
+- O filtro do Spring Security roda **antes** do `CompanyRlsFilter`: requisição sem token é recusada antes de abrir
+  transação com o `company_id` da URL. A resposta 401 mantém o formato de erro do `ApiExceptionHandler`.
+- Salvaguarda no build: teste de arquitetura que reprova rota de controller sem contexto de autenticação **e** fora da
+  lista pública — as duas listas não podem divergir.
+
+### DEC-RH-81 — Login com Google e Microsoft, ligado por e-mail verificado · `DECIDIDO` (2026-12-03)
+- Escolha do fundador: a conta externa se liga à pessoa pelo **e-mail verificado**. Se existir pessoa com esse e-mail,
+  entra nela; se não existir, **cria a pessoa** (conta global, `DEC-RH-28`). A senha continua valendo.
+- **Ligação durável pelo identificador do provedor, não pelo e-mail:** tabela nova `person_external_identity`
+  (`provider`, `subject` = o `sub` do provedor, `person_id`, `created_at`), única por `(provider, subject)`. O e-mail só
+  é usado no **primeiro** login, para achar ou criar a pessoa; depois vale o `sub`, que não muda (e-mail muda).
+- **Regra de verificação por provedor (segurança):**
+  - **Google:** só aceita com `email_verified = true`.
+  - **Microsoft:** o `email` do Entra ID **não é garantidamente verificado** (é o ataque conhecido como *nOAuth*: um
+    administrador de outro tenant põe o e-mail de outra pessoa na conta). Só liga por e-mail quando o provedor afirma a
+    verificação (declaração opcional `xms_edov = true`); sem ela, recusa a ligação por e-mail.
+- **Pessoa sem senha:** `person.password_hash` passa a aceitar nulo (`V1`, editável pela `DEC-RH-22`); login por senha
+  numa pessoa sem senha falha como senha errada.
+- **Depois do login no provedor, a sessão é do Arktall:** o backend abre a sessão própria (`SessionService.open`) e o
+  token do Google/Microsoft não circula pelas telas. A entrega para as telas usa um **código de uso único** (válido por
+  1 minuto, guardado só como hash) na URL de retorno; as telas trocam o código pela sessão em `POST /api/sessions/handoff`.
+  Token nunca vai na URL.
+- **Credenciais:** o fundador cria os clientes OAuth no Google Cloud e no Microsoft Entra (gratuito) e passa por
+  variável de ambiente (`GOOGLE_CLIENT_ID`/`SECRET`, `MICROSOFT_CLIENT_ID`/`SECRET`). Sem as variáveis, o botão do
+  provedor não aparece e o resto funciona.
+- **Desktop (Tauri):** fica para o passo 5 — navegador do sistema + retorno por link do app; o backend já fica pronto.
+
+### DEC-RH-82 — Telas com dois modos de dados: simulado e backend real · `DECIDIDO` (2026-12-03)
+- Pedido do fundador: não perder o modo simulado, para cuidar do design sem subir o backend. Em **Configurações →
+  Aparência** há a chave **"Dados: simulados / backend real"**, guardada por computador (`localStorage`,
+  `arktall.dataSource`); trocar recarrega a página (o MSW só pode ser ligado ou desligado no carregamento).
+- A chave só existe em **build de desenvolvimento**. O build de produção não inclui o MSW nem a opção.
+- No modo real: tela de login (senha, e Google/Microsoft quando configurados), token em memória, *refresh token* no
+  `secureStore` da `Platform`, renovação automática perto dos 15 minutos. No modo simulado, continua a troca de persona.
+
+### DEC-RH-83 — React Hook Form + Zod adotados aos poucos · `DECIDIDO` (2026-12-03)
+- O `CLAUDE.md` (item 34) listava React Hook Form + Zod, mas eles nunca foram instalados e os formulários foram feitos à
+  mão. Decisão: **adotar a partir do login**; os formulários existentes migram quando forem mexidos (o do admitido é o
+  primeiro candidato). Nenhuma migração em massa.
+
+### DEC-RH-84 — Operação básica agora, Docker depois · `DECIDIDO` (2026-12-03)
+- **Agora:** README na raiz (como rodar tudo), **Maven Wrapper** (`mvnw`, versão do Maven fixada no repositório) e
+  **Actuator** só com `health` exposto (`/actuator/health`, público, sem detalhes).
+- **Docker/compose: adiado para a Fase 7.** No Linux o container é processo nativo (sem máquina virtual), mas não
+  deixa o desenvolvimento mais rápido: o Postgres já roda nativo. O ganho do Docker é ambiente reproduzível e deploy,
+  que chegam com a produção. O CI já usa containers via Testcontainers.
