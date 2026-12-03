@@ -29,10 +29,10 @@ export function admissionHomeCards(home: AdmissionHome | undefined, companyId: s
           </div>
         </div>
         {home.startingSoon.length > 0 && (
-          <ul className="mt-4 divide-y divide-border rounded-field border border-border">
+          <ul className="mt-3 divide-y divide-border">
             {home.startingSoon.slice(0, 4).map((s) => (
               <li key={s.admissionId}>
-                <Link to={`${base}/${s.admissionId}`} className="flex items-baseline justify-between gap-3 px-3 py-2 text-sm hover:bg-elevated/60">
+                <Link to={`${base}/${s.admissionId}`} className="-mx-2 flex items-baseline justify-between gap-3 rounded-field px-2 py-2 text-sm hover:bg-menu-hover">
                   <span className="font-medium">
                     {s.name.split(' ')[0]} começa {whenLabel(s.startDate)}
                   </span>
@@ -44,7 +44,7 @@ export function admissionHomeCards(home: AdmissionHome | undefined, companyId: s
             ))}
           </ul>
         )}
-        <div className="mt-4 flex flex-1 items-end">
+        <div className="mt-4">
           <Link to={base} className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-light hover:underline">
             Ver admissões <ArrowRight className="size-4" />
           </Link>
@@ -64,9 +64,9 @@ export function admissionHomeCards(home: AdmissionHome | undefined, companyId: s
             <p className="mt-0.5 text-sm text-muted">Prepare a recepção e o que a pessoa vai fazer na primeira semana.</p>
           </div>
         </div>
-        <ul className="mt-4 divide-y divide-border rounded-field border border-border">
+        <ul className="mt-3 divide-y divide-border">
           {home.arrivingInMyTeam.map((a) => (
-            <li key={a.admissionId} className="flex items-baseline justify-between gap-3 px-3 py-2 text-sm">
+            <li key={a.admissionId} className="flex items-baseline justify-between gap-3 py-2 text-sm">
               <span className="truncate">
                 <b className="font-medium">{a.name.split(' ')[0]}</b> começa {whenLabel(a.startDate)}
               </span>

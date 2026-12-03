@@ -49,7 +49,8 @@ function Shell({ workspace, app }: { workspace: Workspace; app: AppDef | null })
   const layout = useNavLayout();
   const header = layout.global === 'header';
   const activeAppId = app?.id ?? null;
-  const appNav = app ? layout.app : null;
+  // Layout 03: lateral só quando o app tem o que navegar (no Início ela ficava vazia, só moldura).
+  const appNav = app && !(header && visibleNav(app, workspace.role).length < 2) ? layout.app : null;
   // Layouts novos: abaixo de xl a pílula sobe para cima do conteúdo em vez de espremê-lo ao lado (a estrutura atual,
   // referência do laboratório, fica como era).
   const adaptive = layout.id !== 'original';
@@ -73,7 +74,8 @@ function Shell({ workspace, app }: { workspace: Workspace; app: AppDef | null })
                 adaptive && 'max-xl:flex-col-reverse max-xl:items-stretch max-xl:gap-4 max-md:pl-4 max-md:pr-4',
               )}
             >
-              <div className={cn('min-w-0 flex-1 pt-1', !wide && 'max-w-5xl')}>
+              {/* Layout 03: sem a pílula ao lado, a coluna fica centralizada (antes sobrava um vazio à direita). */}
+              <div className={cn('min-w-0 flex-1 pt-1', !wide && (header ? 'mx-auto max-w-6xl' : 'max-w-5xl'))}>
                 {/* Abas e trilha ficam na linha da pílula (pt-1 desfeito); em tela larga, param antes dela. */}
                 {app && appNav === 'tabs' ? <AppTabs app={app} className={cn('-mt-1', wide && !header && pillGap)} /> : null}
                 {app && appNav === 'trail' ? <ContextTrail app={app} className={cn('-mt-1', wide && !header && pillGap)} /> : null}

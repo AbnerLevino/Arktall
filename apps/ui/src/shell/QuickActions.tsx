@@ -1,8 +1,7 @@
-import { Download, Settings } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
-import { ExportDialog } from '@/features/export/ExportDialog';
 import { ProfileDialog } from '@/features/profile/ProfileDialog';
 import { resetSettingsSection, SettingsDialog } from '@/features/settings/SettingsDialog';
 import { cn } from '@/lib/cn';
@@ -36,7 +35,7 @@ function useNow() {
   return now;
 }
 
-type OpenDialog = 'export' | 'settings' | 'profile' | null;
+type OpenDialog = 'settings' | 'profile' | null;
 
 // Qual modal da pílula está aberto mora fora do componente: trocar para o layout com cabeçalho global (Configurações →
 // Aparência) leva a pílula para o cabeçalho, o que remonta o componente; o modal continua aberto do outro lado.
@@ -46,6 +45,11 @@ const dialogListeners = new Set<() => void>();
 function setOpenDialog(value: OpenDialog) {
   openDialog = value;
   dialogListeners.forEach((l) => l());
+}
+
+/** Abre o perfil de fora da pílula (menu do avatar no cabeçalho global). */
+export function openProfile() {
+  setOpenDialog('profile');
 }
 
 function useOpenDialog(): OpenDialog {
@@ -59,13 +63,14 @@ function useOpenDialog(): OpenDialog {
 }
 
 /**
- * Pílula da casca, no canto superior direito de toda tela logada: hora e data, exportar, configurações e perfil.
+ * Pílula da casca, no canto superior direito de toda tela logada: hora e data, configurações e perfil.
  * Cada botão abre um modal, que só monta enquanto aberto (cada abertura começa do zero e não consulta a API à toa).
- * Exportar só aparece dentro de uma empresa: fora dela (Painel, área pessoal) não há dados de empresa para exportar.
- * `clock="wide"` (cabeçalho global do laboratório): em tela menor, a hora e a data saem para caber a navegação (e, no celular, o texto do Exportar).
+ * Exportar é ação das telas de dados (features/export/ExportButton), não mora aqui.
+ * `variant="header"` (cabeçalho global do laboratório): sem moldura, só a hora (sem data, some em tela menor) e as
+ * configurações; o perfil abre pelo menu do avatar (openProfile), então aqui fica só o modal, sem botão.
  */
-export function QuickActions({ className, clock = 'always' }: { className?: string; clock?: 'always' | 'wide' }) {
-  const { me, company } = useWorkspace();
+export function QuickActions({ className, variant = 'pill' }: { className?: string; variant?: 'pill' | 'header' }) {
+  const { me } = useWorkspace();
   const now = useNow();
   const open = useOpenDialog();
   const setOpen = setOpenDialog;
@@ -78,38 +83,39 @@ export function QuickActions({ className, clock = 'always' }: { className?: stri
     },
   });
 
+  const settings = (
+    <Dialog {...bind('settings')}>
+      <DialogTrigger aria-label="Configurações" title="Configurações" className={cn(iconButton, 'size-8')}>
+        <Settings className="size-4" />
+      </DialogTrigger>
+      {open === 'settings' && <SettingsDialog />}
+    </Dialog>
+  );
+
+  if (variant === 'header') {
+    return (
+      <div className={cn('flex items-center gap-1', className)}>
+        <time dateTime={now.toISOString()} className="px-2 text-sm font-medium tabular-nums text-muted max-lg:hidden">
+          {timeFmt.format(now)}
+        </time>
+        {settings}
+        <Dialog {...bind('profile')}>{open === 'profile' && <ProfileDialog />}</Dialog>
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn('flex h-10 items-center gap-0.5 rounded-full border border-border bg-surface p-1 shadow-xs', className)}
     >
-      <time
-        dateTime={now.toISOString()}
-        className={cn('flex items-baseline gap-1.5 px-3 text-sm', clock === 'wide' && 'max-lg:hidden')}
-      >
+      <time dateTime={now.toISOString()} className="flex items-baseline gap-1.5 px-3 text-sm">
         <span className="font-medium tabular-nums">{timeFmt.format(now)}</span>
         <span className="text-muted">{capitalizeFirst(dateFmt.format(now))}</span>
       </time>
 
-      <Divider className={clock === 'wide' ? 'max-lg:hidden' : undefined} />
+      <Divider />
 
-      {company && (
-        <>
-          <Dialog {...bind('export')}>
-            <DialogTrigger aria-label="Exportar" className={cn(iconButton, 'h-8 gap-1.5 px-3 text-sm font-medium', clock === 'wide' && 'max-md:px-2')}>
-              <Download className="size-4" /> <span className={cn(clock === 'wide' && 'max-md:hidden')}>Exportar</span>
-            </DialogTrigger>
-            {open === 'export' && <ExportDialog onDone={() => setOpen(null)} />}
-          </Dialog>
-          <Divider />
-        </>
-      )}
-
-      <Dialog {...bind('settings')}>
-        <DialogTrigger aria-label="Configurações" title="Configurações" className={cn(iconButton, 'size-8')}>
-          <Settings className="size-4" />
-        </DialogTrigger>
-        {open === 'settings' && <SettingsDialog />}
-      </Dialog>
+      {settings}
 
       <Dialog {...bind('profile')}>
         <DialogTrigger aria-label="Ver perfil" title="Ver perfil" className={cn(iconButton, 'size-8')}>

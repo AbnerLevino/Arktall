@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ExportButton } from '@/features/export/ExportButton';
 import { useCompanyWorkspace } from '@/shell/workspace';
 
 export function DepartmentsPage() {
@@ -49,11 +50,14 @@ export function DepartmentsPage() {
         title="Departamentos"
         description="Como a empresa se organiza e quem responde por cada área."
         actions={
-          canManage && (
-            <Button disabled title="Criação pela tela chega no MVP-1, passo 6">
-              <Plus className="size-4" /> Novo departamento
-            </Button>
-          )
+          <div className="flex items-center gap-2">
+            <ExportButton />
+            {canManage && (
+              <Button disabled title="Criação pela tela chega no MVP-1, passo 6">
+                <Plus className="size-4" /> Novo departamento
+              </Button>
+            )}
+          </div>
         }
       />
       {departments.isPending ? (

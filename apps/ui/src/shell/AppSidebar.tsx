@@ -41,8 +41,9 @@ export function AppSidebar({ app, collapsible, standalone }: { app: AppDef; coll
     <aside
       aria-label={`Menu de ${app.label}`}
       className={cn(
-        'my-2 flex shrink-0 flex-col overflow-hidden rounded-card border border-border bg-surface shadow-xs',
-        standalone && 'ml-2',
+        'flex shrink-0 flex-col overflow-hidden bg-surface',
+        // Layout 03: sem caixa, encostada, no mesmo tom do cabeçalho (o "L" em volta do conteúdo). Nos outros, flutua.
+        !standalone && 'my-2 rounded-card border border-border shadow-xs',
         canCollapse ? cn('transition-[width] duration-200 ease-out', compact ? 'w-14' : 'w-60') : 'w-60',
       )}
     >

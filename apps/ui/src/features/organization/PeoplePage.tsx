@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ExportButton } from '@/features/export/ExportButton';
 import { roleLabel, useCompanyWorkspace } from '@/shell/workspace';
 
 export function PeoplePage() {
@@ -20,9 +21,12 @@ export function PeoplePage() {
         title="Pessoas"
         description="Quem trabalha na empresa, em que área e com qual papel no Arktall."
         actions={
-          <Button disabled title="Chega com o convite de equipe (MVP-1, passo 3)">
-            <UserPlus className="size-4" /> Convidar pessoa
-          </Button>
+          <div className="flex items-center gap-2">
+            <ExportButton />
+            <Button disabled title="Chega com o convite de equipe (MVP-1, passo 3)">
+              <UserPlus className="size-4" /> Convidar pessoa
+            </Button>
+          </div>
         }
       />
       {members.isPending ? (

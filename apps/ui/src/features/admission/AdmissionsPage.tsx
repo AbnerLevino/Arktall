@@ -53,10 +53,8 @@ export function AdmissionsPage() {
             aria-selected={filter === f.value}
             onClick={() => setFilter(f.value)}
             className={cn(
-              'h-8 rounded-full border px-3 text-xs font-medium transition-colors',
-              filter === f.value
-                ? 'border-brand bg-brand-soft text-brand-light'
-                : 'border-border text-muted hover:border-border-active hover:text-text',
+              'h-8 rounded-full px-3 text-item transition-colors',
+              filter === f.value ? 'bg-select-active font-medium text-select-fg' : 'text-muted hover:bg-menu-hover hover:text-text',
             )}
           >
             {f.label}

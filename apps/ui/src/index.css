@@ -23,7 +23,7 @@
 
   /* Tipografia */
   --text: #f1f3fa;
-  --muted: #9aa6c2;
+  --muted: #aab3cc; /* mais claro que o original (#9aa6c2): texto secundário legível sobre o azul-marinho */
 
   /* Barra de apps */
   --rail: var(--surface); /* flutua sobre o fundo */
@@ -31,7 +31,7 @@
   --rail-strong: #ffffff; /* texto do item sob o mouse e do nome da pessoa */
   --rail-hover: var(--border); /* divisória */
   --select-hover: #0e1442; /* hover de tudo que se seleciona: azul-marinho bem escuro, "afunda" o item */
-  --select-active: #1e2a78; /* item ativo (onde estou): azul escuro profundo, mais claro que o hover */
+  --select-active: #232b47; /* item ativo (onde estou): neutro levantado, sem competir com o botão principal */
   --select-fg: #ffffff; /* texto do item ativo */
   --rail-item-hover: var(--select-hover);
 
@@ -125,8 +125,8 @@
   --radius-dropdown: 18px; /* caixa dos dropdowns: concêntrica à pílula com 6px de respiro */
 
   /* Letra dos itens selecionáveis (DEC-RH-77): menus, dropdowns, navegação. */
-  --text-item: 13px;
-  --text-item--line-height: 18px;
+  --text-item: 14px;
+  --text-item--line-height: 20px;
 }
 
 @theme inline {
@@ -170,6 +170,8 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* O espaço da Instrument Sans é estreito: em letra pequena as palavras pareciam coladas ("Comoadmitido"). */
+  word-spacing: 0.06em;
 }
 
 /* Entrada dos modais (components/ui/dialog.tsx). Usa as propriedades `scale`/`opacity`, que não brigam com o

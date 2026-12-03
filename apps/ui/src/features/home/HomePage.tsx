@@ -51,7 +51,7 @@ export function HomePage() {
         {failed && <p className="text-sm text-muted">Não foi possível verificar a empresa agora. Tente de novo em instantes.</p>}
         {!loading && !failed && cards.length === 0 && admissionCards.length === 0 && <AllClear />}
         {(cards.length > 0 || admissionCards.length > 0) && (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid items-start gap-4 md:grid-cols-2">
             {admissionCards}
             {cards.map((card) => (
               <AttentionCardView key={card.id} card={card} companyId={company.companyId} />
@@ -80,18 +80,18 @@ function AttentionCardView({ card, companyId }: { card: AttentionCard; companyId
       </div>
 
       {card.entries.length > 0 && (
-        <ul className="mt-4 divide-y divide-border rounded-field border border-border">
+        <ul className="mt-3 divide-y divide-border">
           {card.entries.slice(0, MAX_ENTRIES).map((e) => (
-            <li key={e.id} className="flex items-baseline justify-between gap-3 px-3 py-2 text-sm">
+            <li key={e.id} className="flex items-baseline justify-between gap-3 py-2 text-sm">
               <span className="truncate font-medium">{e.label}</span>
               {e.detail && <span className="truncate text-xs text-muted">{e.detail}</span>}
             </li>
           ))}
-          {hidden > 0 && <li className="px-3 py-2 text-xs text-muted">e mais {hidden}</li>}
+          {hidden > 0 && <li className="py-2 text-xs text-muted">e mais {hidden}</li>}
         </ul>
       )}
 
-      <div className="mt-4 flex flex-1 items-end">
+      <div className="mt-4">
         {'to' in card.action ? (
           <Link
             to={`/c/${companyId}/${card.action.to}`}

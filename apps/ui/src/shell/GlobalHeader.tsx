@@ -1,8 +1,8 @@
 // Layout 03 do laboratório: a navegação global do Arktall sobe para um cabeçalho horizontal e a lateral fica só para o
 // app aberto (AppSidebar standalone). Separação clara: em cima, a plataforma (logo, núcleo, apps, conta); ao lado, o app.
-// Flutua como a barra de apps (8px de respiro, mesma borda, mesma sombra). Em tela menor, os nomes dão lugar aos ícones.
-// Como a lateral fica só com ícones, o contexto que ela mostrava sobe para cá: a empresa (com o papel) ao lado do logo e
-// o nome do app aberto na pílula das Aplicações.
+// Encostado no topo, sem moldura: com a lateral, forma um "L" no tom da surface em volta do conteúdo. Em tela menor, os
+// nomes dão lugar aos ícones. Poucos itens: logo, núcleo, Aplicações (com o nome do app aberto), hora, configurações e
+// avatar. Empresa, perfil e Painel Arktall moram no menu do avatar (UserMenu); Exportar, nas telas de dados.
 
 import { Check, ChevronDown, LayoutGrid } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
@@ -17,11 +17,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { navItem } from '@/components/ui/selection';
 import type { AppDef } from './apps';
-import { CompanySwitcher } from './CompanySwitcher';
 import { useGlobalApps } from './globalApps';
 import { QuickActions } from './QuickActions';
 import { UserMenu } from './UserMenu';
-import { hasCompanyChoice, useWorkspace } from './workspace';
 
 const item = (active: boolean) => navItem(active, 'h-9 shrink-0 gap-2 px-3.5 max-md:px-2.5');
 
@@ -48,7 +46,7 @@ export function GlobalHeader({ activeAppId }: { activeAppId: string | null }) {
   };
 
   return (
-    <header className="mx-2 mt-2 flex h-14 shrink-0 items-center gap-1 rounded-card border border-border bg-rail px-2.5 shadow-xs animate-[fade-in_150ms_ease-out]">
+    <header className="flex h-14 shrink-0 items-center gap-1 bg-surface px-3 animate-[fade-in_150ms_ease-out]">
       <Link to="/" aria-label="Arktall" className="mr-2 flex shrink-0 items-center gap-2.5 rounded-menu px-1.5 text-rail-strong max-md:mr-0">
         <ArktallMark className="size-7" />
         {/* Nome como no logo: ARKTALL e, embaixo, SOFTWARE alinhado à direita (mesmas proporções da barra de apps). */}
@@ -58,8 +56,6 @@ export function GlobalHeader({ activeAppId }: { activeAppId: string | null }) {
         </span>
       </Link>
       <span aria-hidden className="mr-2 h-6 w-px shrink-0 bg-border max-md:hidden" />
-      {/* Só para quem tem mais de uma empresa (o próprio seletor decide); some fora de empresa (Painel, área pessoal). */}
-      <CompanySwitcherSlot appId={activeAppId ?? 'inicio'} />
 
       <nav aria-label="Apps" className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
         {core.map(link)}
@@ -96,24 +92,12 @@ export function GlobalHeader({ activeAppId }: { activeAppId: string | null }) {
       <div className="flex-1" />
 
       <div className="flex shrink-0 items-center gap-1.5">
-        {platform.map(link)}
-        <QuickActions clock="wide" className="shadow-none" />
+        {/* O Painel Arktall abre pelo menu do avatar; aqui só aparece quando é onde a pessoa está. */}
+        {platform.filter((a) => a.id === activeAppId).map(link)}
+        <QuickActions variant="header" />
         <UserMenu variant="header" />
       </div>
     </header>
   );
 }
 
-/** Seletor de empresa com a divisória à direita; nada quando não há o que escolher. */
-function CompanySwitcherSlot({ appId }: { appId: string }) {
-  const { me, company } = useWorkspace();
-  if (!company || !hasCompanyChoice(me)) return null;
-  return (
-    <>
-      <div className="mr-1 min-w-0 shrink max-md:hidden">
-        <CompanySwitcher appId={appId} compact withRole />
-      </div>
-      <span aria-hidden className="mr-2 h-6 w-px shrink-0 bg-border max-md:hidden" />
-    </>
-  );
-}

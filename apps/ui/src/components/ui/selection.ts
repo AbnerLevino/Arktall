@@ -2,9 +2,9 @@
 // dropdown (menus e campos de seleção), menu lateral dos apps, menu das Configurações. Nenhuma tela escreve hover,
 // raio ou tamanho de letra de item solto: usa estas classes. Mudou aqui, mudou no sistema inteiro.
 //
-//   Item       pílula (rounded-select), letra de 13 px (text-item), 30 px de altura, sem encostar na borda da caixa
+//   Item       pílula (rounded-select), letra de 14 px (text-item), 32 px de altura, sem encostar na borda da caixa
 //   Hover      menu-hover — mais claro que o fundo no escuro; areia suave nos temas claros
-//   Ativo      select-active com contorno na marca e ícone em brand-light (onde estou / o que está escolhido)
+//   Ativo      select-active discreto, sem contorno, ícone em brand-light: o azul forte fica só para o botão principal
 //   Dropdown   caixa rounded-dropdown com 6 px de respiro por dentro (raio concêntrico ao da pílula)
 
 import { cn } from '@/lib/cn';
@@ -17,7 +17,7 @@ export const selectionItem =
 export const selectionHover = 'hover:bg-menu-hover';
 
 /** Item ativo: onde a pessoa está ou o que está escolhido. */
-export const selectionActive = 'bg-select-active font-medium text-select-fg ring-1 ring-inset ring-brand/30 [&_svg]:text-brand-light';
+export const selectionActive = 'bg-select-active font-medium text-select-fg [&_svg]:text-brand-light';
 
 /** Item de navegação (menu lateral, menu das Configurações): ativo ou com hover. */
 export function navItem(active: boolean, className?: string) {
