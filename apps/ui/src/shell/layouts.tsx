@@ -58,12 +58,14 @@ function Shell({ workspace, app }: { workspace: Workspace; app: AppDef | null })
     <WorkspaceContext.Provider value={workspace}>
       <div className="flex h-full flex-col">
         {header ? <GlobalHeader activeAppId={activeAppId} /> : null}
-        <div className="flex min-h-0 flex-1">
+        {/* Layout 03: cabeçalho e lateral formam um "L" na surface; o conteúdo (bg) faz a curva no canto de dentro, onde o
+            "L" dobra. Sem lateral (Início) não há dobra, e o topo fica reto. */}
+        <div className={cn('flex min-h-0 flex-1', header && 'bg-surface')}>
           {header ? null : <AppRail activeAppId={activeAppId} />}
           {app && (appNav === 'sidebar' || appNav === 'collapsible') ? (
             <AppSidebar app={app} collapsible={appNav === 'collapsible'} standalone={header} />
           ) : null}
-          <main className="min-w-0 flex-1 overflow-y-auto">
+          <main className={cn('min-w-0 flex-1 overflow-y-auto', header && 'bg-bg', header && appNav && 'rounded-tl-[20px]')}>
             {/* Conteúdo e pílula lado a lado: a pílula fica na linha do título da tela, à direita, e o conteúdo encolhe
                 antes de passar por baixo dela. pt-1 no conteúdo centraliza o título (linha de 32px) nos 40px da pílula.
                 No layout com cabeçalho global, a pílula mora no cabeçalho. */}
