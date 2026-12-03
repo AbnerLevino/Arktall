@@ -1,6 +1,9 @@
 spring:
   application:
     name: arktall
+  autoconfigure:
+    # DEC-RH-80: o Arktall não usa usuário/senha em memória do Spring Security (a sessão é a própria, por token).
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   datasource:
     url: jdbc:postgresql://localhost:5432/arktall
     username: ${DB_USERNAME:arktall}
@@ -38,3 +41,13 @@ arktall:
     # Origens dos canais do app (DEC-RH-27/28): Tauri no Linux/macOS, Tauri no Windows, servidor de
     # desenvolvimento do Tauri/Vite e a web. Em produção, definir CORS_ALLOWED_ORIGINS com a URL real da web.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:tauri://localhost,http://tauri.localhost,http://localhost:1420,http://localhost:5173}
+
+# DEC-RH-84: só a saúde fica exposta, sem detalhes (estado do banco e do disco não saem para fora).
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
