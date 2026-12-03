@@ -41,7 +41,7 @@ export const NAV_LAYOUTS = [
     id: 'cabecalho',
     number: '03',
     label: 'Cabeçalho global + menu do app',
-    description: 'A plataforma sobe para um cabeçalho; a lateral fica só para o app.',
+    description: 'A plataforma sobe para um cabeçalho; a lateral do app mostra só os ícones, com o nome ao passar o mouse.',
     global: 'header',
     app: 'sidebar',
   },
@@ -130,6 +130,12 @@ const collapsedStore = storedValue('arktall.lab.sidebarCollapsed', (raw) => raw 
 
 export const setSidebarCollapsed = collapsedStore.set;
 export const useSidebarCollapsed = collapsedStore.use;
+
+/** Menu do app aberto com os nomes (layout 03). Começa só com os ícones; quem prefere os nomes expande, e fica salvo. */
+const headerExpandedStore = storedValue('arktall.lab.headerSidebarExpanded', (raw) => raw === 'true', false);
+
+export const setHeaderSidebarExpanded = headerExpandedStore.set;
+export const useHeaderSidebarExpanded = headerExpandedStore.use;
 
 /** Tela estreita (abaixo do breakpoint md do Tailwind): os layouts novos recolhem a navegação sozinhos. */
 const narrowQuery = '(max-width: 767px)';

@@ -1,5 +1,6 @@
 // Seletor de empresa: só aparece para quem tem mais de uma (DEC-RH-35, princípio 6).
 // `compact`: uma linha só (marca pequena + nome), para as barras horizontais dos layouts do laboratório.
+// `withRole`: na linha compacta, também o papel ("Arktall · Administrador"), para o cabeçalho global do layout 03.
 
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { useNavigate } from 'react-router';
@@ -27,8 +28,14 @@ function CompanyMark({ company, compact }: { company: MyCompany; compact?: boole
   );
 }
 
-function CompanyLabel({ company, compact }: { company: MyCompany; compact?: boolean }) {
-  if (compact) return <span className="truncate text-item font-medium">{companyName(company)}</span>;
+function CompanyLabel({ company, compact, withRole }: { company: MyCompany; compact?: boolean; withRole?: boolean }) {
+  if (compact)
+    return (
+      <span className="truncate text-item font-medium">
+        {companyName(company)}
+        {withRole && company.role && <span className="font-normal text-muted"> · {roleLabel[company.role]}</span>}
+      </span>
+    );
   return (
     <span className="min-w-0 text-left">
       <span className="block truncate text-sm font-semibold">{companyName(company)}</span>
@@ -37,7 +44,7 @@ function CompanyLabel({ company, compact }: { company: MyCompany; compact?: bool
   );
 }
 
-export function CompanySwitcher({ appId, compact }: { appId: string; compact?: boolean }) {
+export function CompanySwitcher({ appId, compact, withRole }: { appId: string; compact?: boolean; withRole?: boolean }) {
   const { me, company } = useWorkspace();
   const navigate = useNavigate();
   // Uma empresa só: não há o que escolher, e o nome dela não precisa ocupar espaço na navegação.
@@ -55,7 +62,7 @@ export function CompanySwitcher({ appId, compact }: { appId: string; compact?: b
         )}
       >
         <CompanyMark company={company} compact={compact} />
-        <CompanyLabel company={company} compact={compact} />
+        <CompanyLabel company={company} compact={compact} withRole={withRole} />
         <ChevronsUpDown className={cn('shrink-0 text-muted', compact ? 'size-3.5' : 'ml-auto size-4')} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">

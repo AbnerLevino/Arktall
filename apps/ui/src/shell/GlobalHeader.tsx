@@ -1,6 +1,8 @@
 // Layout 03 do laboratório: a navegação global do Arktall sobe para um cabeçalho horizontal e a lateral fica só para o
 // app aberto (AppSidebar standalone). Separação clara: em cima, a plataforma (logo, núcleo, apps, conta); ao lado, o app.
 // Flutua como a barra de apps (8px de respiro, mesma borda, mesma sombra). Em tela menor, os nomes dão lugar aos ícones.
+// Como a lateral fica só com ícones, o contexto que ela mostrava sobe para cá: a empresa (com o papel) ao lado do logo e
+// o nome do app aberto na pílula das Aplicações.
 
 import { Check, ChevronDown, LayoutGrid } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
@@ -15,9 +17,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { navItem } from '@/components/ui/selection';
 import type { AppDef } from './apps';
+import { CompanySwitcher } from './CompanySwitcher';
 import { useGlobalApps } from './globalApps';
 import { QuickActions } from './QuickActions';
 import { UserMenu } from './UserMenu';
+import { hasCompanyChoice, useWorkspace } from './workspace';
 
 const item = (active: boolean) => navItem(active, 'h-9 shrink-0 gap-2 px-3.5 max-md:px-2.5');
 
@@ -54,15 +58,17 @@ export function GlobalHeader({ activeAppId }: { activeAppId: string | null }) {
         </span>
       </Link>
       <span aria-hidden className="mr-2 h-6 w-px shrink-0 bg-border max-md:hidden" />
+      {/* Só para quem tem mais de uma empresa (o próprio seletor decide); some fora de empresa (Painel, área pessoal). */}
+      <CompanySwitcherSlot appId={activeAppId ?? 'inicio'} />
 
       <nav aria-label="Apps" className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
         {core.map(link)}
 
         {modules.length > 0 && (
           <DropdownMenu>
-            <DropdownMenuTrigger title="Aplicações" className={item(!!activeModule)}>
-              <LayoutGrid className="size-4 shrink-0" />
-              <span className="hidden whitespace-nowrap lg:inline">Aplicações</span>
+            <DropdownMenuTrigger title={activeModule ? `${activeModule.label} · trocar de aplicação` : 'Aplicações'} className={item(!!activeModule)}>
+              {activeModule ? <activeModule.icon className="size-4 shrink-0" /> : <LayoutGrid className="size-4 shrink-0" />}
+              <span className="hidden whitespace-nowrap lg:inline">{activeModule?.label ?? 'Aplicações'}</span>
               <ChevronDown className="size-3.5 shrink-0 opacity-70" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-72">
@@ -95,5 +101,19 @@ export function GlobalHeader({ activeAppId }: { activeAppId: string | null }) {
         <UserMenu variant="header" />
       </div>
     </header>
+  );
+}
+
+/** Seletor de empresa com a divisória à direita; nada quando não há o que escolher. */
+function CompanySwitcherSlot({ appId }: { appId: string }) {
+  const { me, company } = useWorkspace();
+  if (!company || !hasCompanyChoice(me)) return null;
+  return (
+    <>
+      <div className="mr-1 min-w-0 shrink max-md:hidden">
+        <CompanySwitcher appId={appId} compact withRole />
+      </div>
+      <span aria-hidden className="mr-2 h-6 w-px shrink-0 bg-border max-md:hidden" />
+    </>
   );
 }
