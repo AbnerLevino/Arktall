@@ -997,6 +997,19 @@ Primeiro dia), e os documentos ficavam espalhados em três cards.
   vê "Departamento a definir" porque o candidato não lê a lista de departamentos (a visão do admitido precisaria trazer o
   nome do departamento e do gestor).
 
+### DEC-RH-75 — Plano do RH/DP e fronteira com o contador · `PROPOSTA` (2026-12-03)
+- **[F] Pedido do fundador:** o RH do Arktall faz tudo o que um RH/DP faz; o contador, como ator do sistema, faz só o que
+  é dele. O RH não deve ser simples, e sim funcional.
+- **Achado da pesquisa:** a lei não reserva rotina de DP ao contador (a obrigação é do empregador); a fronteira é escolha
+  de produto, coerente com o `DEC-RH-42` (sem folha oficial nem transmissão ao governo pelo Arktall).
+- **Proposta:** o RH decide, registra, documenta, acompanha e cobra prazos; o contador calcula, transmite e emite guias,
+  e **devolve os comprovantes** ao Arktall, que confere a devolução contra o que mandou. Peças novas do núcleo: **prazo
+  legal** como dado versionado e **tarefa com responsável, prazo e devolução** (a mesma do Acessos e dos Chamados,
+  desenhada uma vez na rodada do Acessos v1). Ponto oficial (REP-P, Portaria 671) por último ou por integração.
+- Catálogo de funcionalidades, prazos legais (a validar na P-6) e ordem em ondas: `docs/PLANO-RH-DP.md`. Rodada de
+  confirmação: P-10 do `CLAUDE.md`. Absorve o assunto que o `DEC-RH-74` deixou "para depois" (checklist de conferência
+  por tipo de documento, RH agindo em nome do admitido, admissão presencial).
+
 ### DEC-RH-76 — Temas de aparência: escuro + três claros para comparar · `DECIDIDO` (2026-12-01; tema padrão `EM ABERTO`)
 Pedido do fundador depois de olhar o detalhe da admissão: o azul atual não convence, e um bege bem claro pode ser melhor.
 (O número 75 fica reservado para a rodada do RH agindo em nome do admitido, já citada no `claudedoc.md`.)

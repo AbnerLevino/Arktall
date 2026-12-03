@@ -128,6 +128,8 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
 
 ## 5. Decisões importantes e pendências
 
+- **Plano do RH/DP (`DEC-RH-75`, `PROPOSTA`, 2026-12-03):** `docs/PLANO-RH-DP.md`. Rodada pendente: **P-10**.
+
 - **Contratos (`DEC-RH-53`):** o tipo (CLT, experiência/prazo determinado, aprendiz, estágio, temporário, PJ), a vigência,
   a data de fim e o **motivo de término** moram no **`employment_contract`** com vigência, não no vínculo. Um `CHECK` no
   contrato amarra motivo × tipo. **O que a lei fixa o sistema impõe; a política da empresa ela configura.** A matriz é
@@ -195,9 +197,12 @@ retomar, cumprimente e pergunte ao fundador por onde seguir:
 1. **"revisão"** — o fundador pediu a **revisão da fase Admissão commit a commit** (`git log --oneline f58b9cc^..c2fa70b`):
    o que cada commit faz, uma mini aula de Java + Spring Boot do que as funções fazem e o que ele pode aprender. Não
    precisa ser super didático. Quando ele disser "revisão", comece por aqui.
-2. **Assunto do RH (esperando a pesquisa do fundador):** o RH fazer tudo o que o contador faria, menos o que é só dele —
-   checklist de conferência por tipo de documento (dado no catálogo), anexar em nome do admitido, corrigir a ficha com
-   antes/depois, admissão presencial. Mexe em backend: rodada curta antes (`DEC-RH-75`).
+2. **Plano do RH/DP (2026-12-03):** pesquisa feita e plano completo em `docs/PLANO-RH-DP.md` (`DEC-RH-75`, `PROPOSTA`):
+   o RH faz tudo o que um RH/DP faz, o contador calcula, transmite e devolve comprovantes; catálogo por processo
+   (admissão, prazos de contrato, cadastro vivo, férias, ausências, benefícios, fechamento, desligamento, SST,
+   autoatendimento, ponto, RH estratégico) e **ondas 0–9**. Próximo: rodada **P-10** (fronteira, ordem das ondas × Acessos
+   v1, peças "prazo legal" e "tarefa com devolução"). A onda 1 absorve o que estava aqui (checklist de conferência, RH em
+   nome do admitido, admissão presencial).
 3. Pendências de tela anotadas: "O que vai fazer" e "Benefícios" na proposta (campos novos na admissão); admitido vê
    "Departamento a definir" (a visão dele precisa trazer o nome do departamento e do gestor); "SOFTWARE" no logo × a
    `DEC-RH-72` (perguntado ao fundador se registra que o logo mantém o "Software" como desenho).

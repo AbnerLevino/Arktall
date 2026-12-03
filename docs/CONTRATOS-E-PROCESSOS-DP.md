@@ -93,6 +93,9 @@ precisa receber em cada término.
 
 ## 6. O que o Arktall faz e o que fica com o contador
 
+> **2026-12-03:** fronteira refinada e catálogo completo do RH/DP em `docs/PLANO-RH-DP.md` §2 e §6 (`DEC-RH-75`,
+> `PROPOSTA`). A tabela abaixo continua válida como resumo.
+
 | O Arktall faz | Fica com o contador |
 |---|---|
 | Cadastro com os dados certos por tipo de contrato | Folha de pagamento e encargos |

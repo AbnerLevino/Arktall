@@ -101,6 +101,7 @@ Backend: `cd apps/api && ./mvnw verify` (JDK 21 + `podman.socket`). Passo a pass
 | `docs/CONTRATOS-E-PROCESSOS-DP.md` | Tipos de contrato, processos por tipo, matriz provisória; base do passo 0.8 |
 | `docs/MVP-1-DESENHO-TECNICO.md` | Como fazer a Fase 1 (backend, telas, Tauri, `Platform`) |
 | `docs/ADMISSAO-TECNICO.md` | Especificação da fase Admissão (fluxo, estados, telas, modelo, retenção, API, passos A0–A13); decisões em `DEC-RH-65`…`71` |
+| `docs/PLANO-RH-DP.md` | **Plano completo do RH/DP**: fronteira RH × contador, atores, catálogo de funcionalidades por processo, prazos legais, ondas de construção; `PROPOSTA` (`DEC-RH-75`) |
 
 **Referência (abrir quando o assunto chegar):**
 
@@ -145,6 +146,10 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
    dos dados (admissão, rescisão com cálculo, férias, ponto, atestados validados digitalmente), desligamento completo com
    assinatura digital, ponto pelo celular com biometria, promoção com confirmação humana após ver o desempenho. **O contador é
    ator do sistema, mas o Arktall não vira sistema de contabilidade** (`DEC-RH-42`, `DEC-RH-44`).
+7b. **[F]** O RH faz no Arktall **tudo o que um RH/DP faz**; o contador faz **só o que é dele** (pedido do fundador em
+   2026-12-03). **[R]** Fronteira: o RH decide, registra, documenta, acompanha e cobra prazos; o contador calcula, transmite
+   ao governo e emite guias, e **devolve os comprovantes** ao Arktall, que confere e fecha o ciclo. Plano completo, com
+   todas as funcionalidades e a ordem em ondas: `docs/PLANO-RH-DP.md` (`DEC-RH-75`, `PROPOSTA`).
 8. **[F]** **Acessos** é o diferencial do RH para software houses, não o produto inteiro. A jornada é do **colaborador** (todo
    cargo), e o dev é o caso mais forte para o marketing.
 9. **[F]** **Chamados internos** (solicitações de funcionários: TI, e depois férias, compras etc.) são área própria, separada do
@@ -299,6 +304,9 @@ Regra: documento novo só quando nenhum dos acima comporta o assunto; ao criar, 
   (`docs/CONTRATOS-E-PROCESSOS-DP.md`, `DEC-RH-53`).
 - **P-7** — Confirmar a proposta `DEC-RH-57` (API externa fora da transação). A `DEC-RH-56` foi confirmada no `DEC-RH-68`.
 - **P-8** — Rodada da Fase 2: `DEC-RH-58` (administrador do módulo, catálogo de funções com nível).
+- **P-10** — Rodada do plano de RH/DP (`DEC-RH-75`, `docs/PLANO-RH-DP.md`): confirmar a fronteira RH × contador, a ordem
+  das ondas em relação ao Acessos v1 e as peças novas do núcleo (prazo legal, tarefa com devolução). Ponto oficial (REP-P)
+  fica para decisão própria.
 - **P-9** · prioridade **média** · **adiada pelo `DEC-RH-65`** (depois da Admissão; as regras de integração já valem) — Rodada do **modelo de dados de plataforma** (pedido do fundador em 2026-11-30): um banco só,
   muitas tabelas penduradas num núcleo comum, deixando prontos os **pontos de encaixe** dos módulos futuros (Desk, TI, BI…) sem
   construí-los agora. Proposta a discutir, em três camadas: (1) núcleo completo, tabela por tabela (empresa, pessoa interna e
@@ -393,6 +401,24 @@ login real nas telas, operação básica.
 | F5 | README + banco de desenvolvimento em container Podman (`scripts/dev-db.sh`, `scripts/dev-api.sh`) | Concluído (2026-12-03) |
 | F6 | Telas: login (senha), sessão com renovação, chave Dados simulados/backend real em Aparência, React Hook Form + Zod | Concluído (2026-12-03) |
 | F7 | Login com Google e Microsoft (backend + telas); falta o fundador criar as credenciais (passo a passo no `DEC-RH-81`) | Concluído (2026-12-03) |
+
+## Trilha RH/DP · `Proposta` (`DEC-RH-75`; detalhe em `docs/PLANO-RH-DP.md` §7)
+
+**Objetivo:** o RH faz tudo o que um RH/DP faz; o contador recebe tarefas com dados prontos e prazo e devolve comprovantes.
+As ondas se encaixam entre as fases (ordem a confirmar na P-10):
+
+| Onda | O quê | Status |
+|---|---|---|
+| 0 | Admissão | Concluído (Fase Admissão) |
+| 1 | Completar a admissão (RH em nome do admitido, presencial, campos do eSocial, dados para Acessos/TI, checklist de conferência) + motor de prazos legais com experiência | A fazer |
+| 2 | Desligamento do lado do DP + movimentações (junto da Fase 2) | A fazer |
+| 3 | Portal do contador mínimo: fila, prazo, devolução de comprovantes, conferência | A fazer |
+| 4 | Cadastro vivo (alterações com aprovação) + autoatendimento do colaborador | A fazer |
+| 5 | Férias, ausências e atestados (Atesta CFM), benefícios | A fazer |
+| 6 | Fechamento mensal, holerites, 13º | A fazer |
+| 7 | Saúde e segurança, cotas, indicadores | A fazer |
+| 8 | RH estratégico: recrutamento (Fase 4), onboarding 30/60/90, desempenho, cargos e salários, pesquisas | A fazer |
+| 9 | Ponto: integração com fornecedor ou REP-P (Portaria 671) — decisão própria | A fazer |
 
 ## Fase 2 — Acessos v1, manual e custo zero · `A fazer` (vem logo depois da Fase 1 — `DEC-RH-47`)
 
@@ -536,6 +562,8 @@ segmentos via pacotes de configuração.
 - **2026-12-03 — fundação de engenharia (`DEC-RH-78`…`84`):** backend em `apps/api`, CI, Spring Security negando por
   padrão, login real nas telas (chave Dados em Aparência), Google/Microsoft prontos esperando credenciais, README e banco
   de desenvolvimento em container. Detalhe e atritos encontrados no `claudedoc.md` §6.
+- **2026-12-03:** pesquisa e plano completo do RH/DP em `docs/PLANO-RH-DP.md` (`DEC-RH-75`, `PROPOSTA`; trilha em ondas
+  no "Plano de Execução"). Antes de qualquer onda: rodada P-10.
 - **Próximo passo:** perguntar ao fundador (opções no `claudedoc.md` §6): revisar a fase commit a commit, login
   nas telas para ligar no backend real, portão do dado real (criptografia + contador/jurídico), Acessos v1 ou mural.
   Fase 0 ainda tem pendente só a P-9 (adiada) — 0.5, 0.6 e 0.8 estão feitos.
