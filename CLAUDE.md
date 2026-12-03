@@ -379,6 +379,21 @@ orientação jurídica (dados de demonstração até lá).
 | A12 | Frontend do admitido (mobile first) | Concluído (2026-11-30) |
 | A13 | Playwright: história completa sobre os mocks MSW | Concluído (2026-11-30; Chromium desktop e celular — WebKit sem dependências no Fedora) |
 
+## Fundação de engenharia · `Concluído` (2026-12-03 — `DEC-RH-78`…`84`)
+
+**Objetivo:** pôr o entorno do código no padrão de mercado antes de crescer: estrutura, CI, segurança negando por padrão,
+login real nas telas, operação básica.
+
+| Passo | O quê | Status |
+|---|---|---|
+| F1 | Rodada de decisões `DEC-RH-78`…`84` | Concluído (2026-12-03) |
+| F2 | Backend em `apps/api` + Maven Wrapper | Concluído (2026-12-03) |
+| F3 | CI no GitHub Actions + `git push work` (ramo `wip`, sem CI) | Concluído (2026-12-03) |
+| F4 | Spring Security negando por padrão + `/actuator/health` + teste que cruza rotas reais com `PublicRoutes` | Concluído (2026-12-03) |
+| F5 | README + banco de desenvolvimento em container Podman (`scripts/dev-db.sh`, `scripts/dev-api.sh`) | Concluído (2026-12-03) |
+| F6 | Telas: login (senha), sessão com renovação, chave Dados simulados/backend real em Aparência, React Hook Form + Zod | Concluído (2026-12-03) |
+| F7 | Login com Google e Microsoft (backend + telas); falta o fundador criar as credenciais (passo a passo no `DEC-RH-81`) | Concluído (2026-12-03) |
+
 ## Fase 2 — Acessos v1, manual e custo zero · `A fazer` (vem logo depois da Fase 1 — `DEC-RH-47`)
 
 **Rodada antes:** `DEC-RH-58` (administrador do módulo, catálogo de funções com nível), confirmação da `DEC-RH-56`.
@@ -518,9 +533,12 @@ segmentos via pacotes de configuração.
 - **2026-12-01:** telas da admissão reorganizadas pelo uso do fundador (`DEC-RH-74`: card Vaga, Ficha, Documentos com
   seleção e visualização do arquivo) e logo novo na barra de apps. Quando o fundador disser **"revisão"**, faça a revisão
   da fase Admissão commit a commit (detalhe no `claudedoc.md` §6).
+- **2026-12-03 — fundação de engenharia (`DEC-RH-78`…`84`):** backend em `apps/api`, CI, Spring Security negando por
+  padrão, login real nas telas (chave Dados em Aparência), Google/Microsoft prontos esperando credenciais, README e banco
+  de desenvolvimento em container. Detalhe e atritos encontrados no `claudedoc.md` §6.
 - **Próximo passo:** perguntar ao fundador (opções no `claudedoc.md` §6): revisar a fase commit a commit, login
   nas telas para ligar no backend real, portão do dado real (criptografia + contador/jurídico), Acessos v1 ou mural.
   Fase 0 ainda tem pendente só a P-9 (adiada) — 0.5, 0.6 e 0.8 estão feitos.
 - **Testes:** backend com o **JDK 21** (`~/.local/opt/jdk-21.0.13.1+2`; o `java` 25 do Fedora quebra o Mockito):
-  `systemctl --user start podman.socket` e `cd apps/api && ./mvnw verify` (**131 verdes** em 2026-11-30, com as 8 regras do ArchUnit). Telas: `npm test` (21),
+  `systemctl --user start podman.socket` e `cd apps/api && ./mvnw verify` (**150 verdes** em 2026-12-03, com as regras do ArchUnit e o `PublicRoutesTest`). Telas: `npm test` (21),
   `npm run lint`, `npm run build`; E2E `cd apps/ui && npm run e2e` (5 verdes, Chromium; WebKit só fora do Fedora).

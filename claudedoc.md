@@ -166,6 +166,26 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
 
 ## 6. Próximo passo (ponto exato de retomada)
 
+**2026-12-03 — fundação de engenharia (`DEC-RH-78`…`84`, commits `520fd47`…, ainda não enviados ao GitHub):** backend
+movido para `apps/api` (com `./mvnw`); CI no GitHub Actions (`git push` roda; `git push work` salva no ramo `wip` sem CI,
+configurado por `scripts/setup-git.sh`); **Spring Security negando por padrão** (`shared/authorization/SecurityConfig`,
+`PublicRoutes` + `PublicRoutesTest` que cruza as rotas reais); `/actuator/health`; README; banco de desenvolvimento em
+container Podman (porta 5433, `scripts/dev-api.sh` sobe banco + backend com o perfil `demo`); telas com **login real**,
+sessão que se renova e a chave **Configurações → Aparência → Dados** (simulados × backend real, só em dev); React Hook
+Form + Zod começando pelo login; **login com Google e Microsoft** pronto no backend e nas telas, esperando o fundador criar
+as credenciais (passo a passo no `DEC-RH-81`). Backend: 150 testes verdes.
+
+**Atrito já conhecido para ligar as telas no backend real (próximo trabalho natural):**
+- O seed `demo` do backend cria só o administrador da plataforma (`painel@arktall.demo` / `demo-arktall-123`) e uma
+  empresa sem ninguém: no modo real só o Painel aparece. Precisa de um seed parecido com o do mock (Marina, departamentos,
+  Carla em revisão, Daniel convidado).
+- O mock tem `GET /api/companies/{id}/department-managers`, que **não existe** no backend; `GET /api/companies` no backend
+  é a busca do administrador da plataforma (exige `q`), não a lista do mock.
+- As telas de 01/12 (`DEC-RH-74`) foram feitas sobre o mock: conferir campo a campo o que o backend devolve.
+- Próximo passo técnico sugerido: contrato de API (OpenAPI gerado pelo backend → tipos do front gerados), para mock e
+  backend não divergirem de novo.
+
+
 **2026-12-01:** telas da admissão reorganizadas (`DEC-RH-74`, incluindo a Ficha mascarada), logo novo e **temas de
 aparência** (`DEC-RH-76`: Escuro, Petróleo, Terracota, Grafite em Configurações → Aparência), dropdowns com seletor
 próprio (Radix Select) e o **padrão global de seleção** (`DEC-RH-77`: pílula, 13 px, `components/ui/selection.ts`),
@@ -181,7 +201,9 @@ retomar, cumprimente e pergunte ao fundador por onde seguir:
 3. Pendências de tela anotadas: "O que vai fazer" e "Benefícios" na proposta (campos novos na admissão); admitido vê
    "Departamento a definir" (a visão dele precisa trazer o nome do departamento e do gestor); "SOFTWARE" no logo × a
    `DEC-RH-72` (perguntado ao fundador se registra que o logo mantém o "Software" como desenho).
-4. As opções anteriores continuam: login nas telas (`features/auth`), portão do dado real, Acessos v1, mural.
+4. As opções anteriores continuam: portão do dado real, Acessos v1, mural. (Login nas telas: feito em 2026-12-03.)
+5. **Aula** pedida pelo fundador sobre os tópicos de estudo (Spring Security, CI, contrato de API, operação, LGPD
+   para dado sensível, conversa de descoberta com cliente) — primeiro conversar, depois a aula.
 
 ## 7. Ambiente
 
