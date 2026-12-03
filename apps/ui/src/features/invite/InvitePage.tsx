@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { dateBR } from '@/features/admission/labels';
 import { useAcceptInvite, useInvitePreview } from '@/features/admission/api';
 import { displayName } from '@/shell/workspace';
+import { loginPath } from '@/features/auth/loginPath';
 
 /**
  * Entrada do admitido pelo link (DEC-RH-67): mostra de qual empresa é o convite antes de qualquer coisa e, com a
@@ -72,6 +73,11 @@ export function InvitePage() {
                 {accept.error.message}
               </p>
             )}
+            {!MOCKS_ENABLED && !me.data && !me.isPending ? (
+              <Button className="mt-6 w-full" onClick={() => navigate(loginPath(`/convite/${token}`))}>
+                Entrar ou criar conta para aceitar <ArrowRight className="size-4" />
+              </Button>
+            ) : (
             <Button
               className="mt-6 w-full"
               disabled={accept.isPending || !me.data}
@@ -79,6 +85,7 @@ export function InvitePage() {
             >
               {accept.isPending ? <Loader2 className="size-4 animate-spin" /> : null} Aceitar e começar <ArrowRight className="size-4" />
             </Button>
+            )}
           </>
         )}
       </Card>

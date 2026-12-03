@@ -1,5 +1,6 @@
-import { Bell, Check, Palette, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { Bell, Check, FlaskConical, Palette, Server, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
+import { DATA_SOURCE, DATA_SOURCE_SWITCHABLE, setDataSource, type DataSource } from '@/api/mode';
 import { Field, Select } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { DialogContent } from '@/components/ui/dialog';
@@ -105,6 +106,7 @@ function Appearance() {
   return (
     <div className="flex flex-col gap-6">
       <Themes />
+      <DataSourceOption />
       <section>
         <SectionHeader
           id="navigation-title"
@@ -114,6 +116,61 @@ function Appearance() {
         <LayoutOptions labelledBy="navigation-title" />
       </section>
     </div>
+  );
+}
+
+const DATA_SOURCES: { id: DataSource; label: string; description: string; icon: LucideIcon }[] = [
+  { id: 'mock', label: 'Dados simulados', description: 'Exemplos no navegador, sem backend. Para cuidar do visual.', icon: FlaskConical },
+  { id: 'real', label: 'Backend real', description: 'O servidor na porta 8080, com login e banco de verdade.', icon: Server },
+];
+
+/**
+ * De onde vêm os dados (DEC-RH-82). Só em desenvolvimento: o build de produção usa sempre o backend. Trocar recarrega
+ * a página, porque os dados simulados só ligam ou desligam no carregamento.
+ */
+function DataSourceOption() {
+  if (!DATA_SOURCE_SWITCHABLE) return null;
+  return (
+    <section>
+      <SectionHeader
+        id="data-source-title"
+        title="Dados"
+        description="Só no desenvolvimento. Trocar recarrega a página e volta para o início."
+      />
+      <div role="radiogroup" aria-labelledby="data-source-title" className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        {DATA_SOURCES.map((d) => {
+          const selected = d.id === DATA_SOURCE;
+          const Icon = d.icon;
+          return (
+            <button
+              key={d.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => !selected && setDataSource(d.id)}
+              className={cn(
+                'flex items-start gap-3 rounded-card border p-3 text-left outline-none transition-all focus-visible:ring-2 focus-visible:ring-brand',
+                selected ? 'border-brand ring-1 ring-brand' : 'border-border hover:border-border-active hover:bg-select-hover',
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  'flex size-8 shrink-0 items-center justify-center rounded-full',
+                  selected ? 'bg-brand text-brand-fg' : 'bg-elevated text-muted',
+                )}
+              >
+                {selected ? <Check className="size-4" strokeWidth={3} /> : <Icon className="size-4" />}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-medium leading-tight">{d.label}</span>
+                <span className="block text-xs text-muted">{d.description}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

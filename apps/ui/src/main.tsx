@@ -3,6 +3,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { MOCKS_ENABLED } from '@/api/mode';
+import { initSession, onSessionEnded } from '@/api/session';
+import { loginPath } from '@/features/auth/loginPath';
 import { applyTheme } from '@/lib/theme';
 import { PlatformProvider } from '@/platform/PlatformProvider';
 import { webPlatform } from '@/platform/web';
@@ -15,6 +17,11 @@ const queryClient = new QueryClient({
 
 async function start() {
   applyTheme();
+  initSession(webPlatform);
+  // Sessão encerrada por fora (refresh token vencido ou revogado): volta para o login, guardando a tela.
+  onSessionEnded(() => {
+    if (!window.location.pathname.startsWith('/entrar')) window.location.assign(loginPath(window.location.pathname));
+  });
   if (MOCKS_ENABLED) {
     const { worker } = await import('@/api/mocks/browser');
     // Requisição sem handler vai para a rede de verdade, mas avisa no console.

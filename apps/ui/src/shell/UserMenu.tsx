@@ -1,6 +1,7 @@
-import { Check, FlaskConical, ShieldCheck, UserRound } from 'lucide-react';
+import { Check, FlaskConical, LogOut, ShieldCheck, UserRound } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import { MOCKS_ENABLED } from '@/api/mode';
+import { endSession } from '@/api/session';
 import { Avatar } from '@/components/Avatar';
 import { allPersonas, switchPersona } from '@/api/mocks/persona';
 import {
@@ -89,6 +90,19 @@ export function UserMenu({ variant = 'rail' }: { variant?: 'rail' | 'header' }) 
                 ))}
               </>
             )}
+          </>
+        )}
+        {!MOCKS_ENABLED && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={async () => {
+                await endSession();
+                window.location.assign('/entrar');
+              }}
+            >
+              <LogOut className="size-4" /> Sair
+            </DropdownMenuItem>
           </>
         )}
         {MOCKS_ENABLED && (

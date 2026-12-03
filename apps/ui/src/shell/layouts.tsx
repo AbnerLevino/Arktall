@@ -4,7 +4,10 @@ import { Loader2 } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { Navigate, Outlet, useLocation, useParams } from 'react-router';
 import { cn } from '@/lib/cn';
+import { ApiError } from '@/api/client';
+import { MOCKS_ENABLED } from '@/api/mode';
 import { useMe } from '@/api/queries';
+import { loginPath } from '@/features/auth/loginPath';
 import type { MeResponse } from '@/api/types';
 import { companyApps, platformApps, visibleNav, type AppDef } from './apps';
 import { AppRail } from './AppRail';
@@ -24,12 +27,16 @@ function FullScreen({ children }: { children: ReactNode }) {
 /** Carrega o GET /api/me antes de qualquer tela logada. */
 function WithMe({ children }: { children: (me: MeResponse) => ReactNode }) {
   const { data: me, isPending, isError, error } = useMe();
+  const location = useLocation();
   if (isPending)
     return (
       <FullScreen>
         <Loader2 className="mr-2 size-4 animate-spin" /> Abrindo o Arktall…
       </FullScreen>
     );
+  // Modo real sem sessão (ou com sessão encerrada): login, voltando depois para esta mesma tela.
+  if (isError && !MOCKS_ENABLED && error instanceof ApiError && error.status === 401)
+    return <Navigate to={loginPath(location.pathname + location.search)} replace />;
   if (isError) return <FullScreen>Não foi possível carregar sua conta: {error.message}</FullScreen>;
   return <>{children(me)}</>;
 }
