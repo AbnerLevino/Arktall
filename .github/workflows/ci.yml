@@ -1,0 +1,51 @@
+# CI do Arktall (DEC-RH-79). Roda em push na main, em pull request e à mão (aba Actions → Run workflow).
+# O ramo wip (git push work) fica de fora de propósito: é o "salvar progresso" sem automação.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Dois pushes seguidos no mesmo ramo: o primeiro é cancelado, para não gastar minutos à toa.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: Backend (mvn verify)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: apps/api/pom.xml
+      # Testcontainers usa o Docker que já vem na máquina do GitHub (Postgres real, nunca H2).
+      - run: ./mvnw -B verify
+
+  ui:
+    name: Telas (lint, testes, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
