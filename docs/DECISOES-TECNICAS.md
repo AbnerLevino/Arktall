@@ -1165,3 +1165,125 @@ por padrão, CI, contrato entre telas e backend, operação básica. Decisões a
   5433, volume `arktall-db-data`), sem `sudo` e igual aos testes: o app entra com usuário sem superusuário e sem
   `BYPASSRLS`, então o RLS vale como em produção. `scripts/dev-api.sh` sobe o banco e o backend (perfil `demo`). Não é
   compose nem imagem do app: o Docker de deploy continua na Fase 7.
+
+## Rodada da experiência do RH/DP — 2026-12-03 (em andamento)
+
+Aberta depois da análise da admissão pedida pelo fundador: o backend está bem estruturado, mas as telas mostram o estado
+sem guiar o caminho (cards empilhados, ações todas juntas, a mesma moldura repetida). Esta rodada decide o fluxo do
+RH/DP e só no fim o esqueleto do design. As perguntas abertas vão para o `claudedoc.md` §6 ao fim da sessão.
+
+### DEC-RH-85 — Admissão com duas entradas · `DECIDIDO` (2026-12-03)
+- A admissão nasce **do funil de vagas** (portal de vagas, Fase 4) **ou de uma entrada manual** (indicação, PJ que já
+  presta serviço, readmissão, empresa que ainda não recruta pelo Arktall). As duas levam ao mesmo caminho.
+- **Ordem de construção:** a entrada manual (que já existe) agora; a do funil quando o recrutamento chegar, com a porta
+  prevista no desenho.
+
+### DEC-RH-86 — Foco em RH/DP e núcleo antes do Acessos · `DECIDIDO` (2026-12-03)
+- Primeiro: RH/DP, departamentos e a "intranet" (núcleo compartilhado por todos os apps). Acessos, TI e o preparo do
+  primeiro dia vêm depois. **Revê a ordem do `DEC-RH-47`** (Acessos v1 logo depois da base).
+- **Risco registrado:** o Acessos e o desligamento seguro com comprovante eram o diferencial para software houses; o
+  RH/DP sozinho é o pedaço mais disputado do mercado. Rever esta ordem depois das conversas da P-5.
+
+### DEC-RH-87 — Modelos de documento da empresa, com a marca dela · `DECIDIDO` no conceito (2026-12-03)
+- A Arktall entrega modelos prontos (contrato, termos, ficha); **cada empresa edita os seus**: texto, campos que se
+  preenchem sozinhos e logo. O que o admitido e o colaborador veem leva a marca da empresa, não a da Arktall.
+- O documento gerado de uma pessoa continua imutável depois de emitido (RI-19); corrigir = gerar nova versão.
+- **Implantação feita pela Arktall** para cada cliente novo (empresa configurada e organizada antes do uso): intenção
+  comercial do fundador; preço e escopo na Fase 7.
+- Em aberto: o editor (como se edita), assinatura, o que sobra da marca Arktall (nenhuma ou discreta).
+
+### DEC-RH-88 — Contador e DP trabalham dentro do Arktall · `DECIDIDO` nível (a); nível (b) `EM ESTUDO` (2026-12-03)
+- **(a) Decidido:** o contador (ou quem cuida do DP/eSocial) recebe a tarefa no Arktall, com dados prontos e prazo,
+  e devolve o recibo, que o RH confere. O pacote ZIP deixa de ser o caminho principal. Compatível com `DEC-RH-42`/`44`.
+- **(b) Em estudo:** o próprio Arktall transmitir ao eSocial. O fundador quer o processo completo; separar
+  **(b1) eventos não periódicos** (admissão S-2200, alterações, afastamentos, desligamento S-2299, SST) de **(b2) folha**
+  (eventos periódicos, cálculo, guias). (b2) é outro produto e revê o `DEC-RH-42`. Decidir depois da P-6, com a
+  pergunta central: como não colidir com o sistema de folha que o contador já usa para o mesmo trabalhador.
+
+### DEC-RH-74 — revisão aberta (2026-12-03)
+- Os cards empilhados no detalhe da admissão (Vaga, Ficha, Documentos) foram avaliados pelo fundador como a pior
+  decisão da tela: a admissão deve vir **em etapas**, e a mudança de etapa deve ser visível como mudança de lugar. Novo
+  desenho na parte de design desta rodada.
+
+### DEC-RH-89 — Convite por e-mail enviado pela conta da empresa · `DECIDIDO` (2026-12-04)
+- O RH confirma que a pessoa passou e **o e-mail sai na hora** (sem passo extra). O RH acompanha ao vivo o que a
+  pessoa envia (feed de atividade na admissão).
+- O e-mail sai da **conta que a empresa conectar**: Google Workspace, Microsoft 365 ou conta pessoal (Gmail,
+  Outlook.com). O destinatário pode ter qualquer endereço. Provedor transacional próprio só com clientes e aprovação.
+  - Google: API do Gmail com o escopo `gmail.send` (sensível, não restrito: verificação do app pelo Google, sem custo;
+    sem verificação o app fica limitado a 100 usuários novos). Nunca SMTP (exige escopo restrito).
+  - Microsoft: Graph `POST /me/sendMail` com `Mail.Send` delegado, que vale para contas corporativas e pessoais
+    (app multilocatário, endpoint `/common`).
+  - Link copiável na tela continua como plano B.
+- O e-mail traz uma **prévia da proposta sem dado pessoal** (cargo, empresa, data de início); salário, documentos e o
+  que falta só depois do login, no Arktall.
+- O admitido aceita ou recusa a proposta no Arktall (sem negociação dentro do sistema).
+- **Conta criada pela empresa (2026-12-04):** a admissão cria o acesso do admitido ao ecossistema da empresa (vínculo,
+  cargo, departamento, papel); a pessoa só **ativa** no primeiro clique do e-mail, sem cadastro. A empresa nunca define nem conhece a senha: a ativação é pelo link do e-mail (e, se a pessoa quiser, Google/Microsoft).
+  Se o RH souber a senha, o aceite e a assinatura da pessoa perdem valor de prova. (Aceito em 2026-12-04.)
+
+### DEC-RH-90 — O caminho da admissão, puxado pela data de início · `DECIDIDO` (2026-12-04)
+- Etapas: **Proposta → Coleta (dados, documentos) → Exame admissional → Assinaturas → Registro → Primeiro dia**
+  (primeiro dia detalhado depois). Itens andam em paralelo; as etapas são organizadas e fecham em ordem.
+- **Exame antes da assinatura do contrato** (aceito em 2026-12-04): a NR-7 (item 7.4.3.1) exige o exame antes de a pessoa
+  assumir as atividades; assinar só depois do ASO "apto" evita contrato assinado com alguém inapto. O fundador
+  tinha posto as assinaturas junto da coleta.
+- **Data de início guia tudo** (contagem regressiva, prazos legais) e o RH pode mudá-la a qualquer momento; mudar
+  recalcula os prazos e avisa os envolvidos.
+- **Lembretes:** e-mail para a pessoa; aviso no Arktall para quem admitiu e para o gestor. Prazo padrão de mercado
+  (48 h a 5 dias), configurável pela empresa; no 2º dia sem resposta, alerta ao RH.
+- **Passou do prazo** (aceito em 2026-12-04): nada automático; o RH decide com um clique (em espera de documento,
+  prorrogar, cancelar, reabrir a vaga), conversando com a pessoa pela mensageria do Arktall quando ela existir (Fase 3).
+- Admissão presencial possível; o normal é celular ou computador, a partir do e-mail.
+- Cada envio do admitido fica no servidor assim que acontece (**rascunho no servidor**, por seção, separado do dado
+  enviado; nada se perde e não precisa de cadastro provisório, porque a pessoa já está autenticada pelo convite), com data, IP e
+  aparelho na auditoria (IP é dado pessoal: entra na retenção).
+- Avisos ao admitido por e-mail. WhatsApp fica para depois (API oficial tem custo por conversa).
+
+### DEC-RH-91 — Conferência em etapa própria, configurável, com devolução de uma vez · `DECIDIDO` (2026-12-04)
+- A conferência é uma etapa em foco: só os documentos, lado a lado, com tela cheia.
+- A lista do que conferir por tipo de documento vem pronta da Arktall e **a empresa configura**.
+- **Devolução em lote:** a pessoa recebe **um** e-mail com tudo o que precisa corrigir. O RH confere
+  cada documento quando ele chega (não espera todos) e as devoluções se acumulam até ele enviar o lote (aceito em
+  2026-12-04).
+- Erro de digitação: o RH corrige direto, com antes e depois na auditoria; quem está acima do RH vê quem mudou o quê.
+
+### DEC-RH-92 — Documentos: editor por blocos e duas formas de assinar, custo zero · `DECIDIDO` no rumo (2026-12-04)
+- Modelos prontos da Arktall (com a marca "feito com Arktall" discreta) que a empresa edita por **blocos**: texto,
+  campos automáticos, imagem/logo, tabela, cabeçalho e rodapé. Editor de documento em fluxo de texto (TipTap/
+  ProseMirror, MIT), não tela livre (aceito em 2026-12-04). **Guardado para o futuro:** editor livre estilo Canva para
+  peças visuais (boas-vindas, crachá, comunicados).
+- Modelos prontos por **pacote de segmento** (regra 32 do CLAUDE.md): software house primeiro (cessão de software,
+  NDA, política de TI, teletrabalho); outros segmentos depois.
+- Assinatura: **(1) eletrônica simples** (aceite no Arktall, reforçado) e **(2) com certificado** (empresa com e-CNPJ
+  A1 assinando no servidor; admitido com a assinatura gov.br, gratuita e avançada pela Lei 14.063/2020, validada pelo
+  Arktall). Sem serviço pago.
+- **Pesquisa 2026-12-04:** a API de assinatura do gov.br é exclusiva de órgãos públicos; para empresa privada o caminho
+  é a pessoa baixar o PDF, assinar no portal gov.br (exige conta prata/ouro) e enviar de volta; o Arktall valida.
+  A CLT não exige forma especial para o contrato (art. 443); a eletrônica simples é o que serviços como Clicksign e
+  DocuSign fazem. A eletrônica no Arktall é o padrão (sem atrito) e a gov.br é a opção forte (aceito em 2026-12-04).
+- Implantação do cliente: assunto para a Fase 7.
+
+### DEC-RH-93 — "Responsável pelo registro" como papel configurável · `DECIDIDO` (2026-12-04)
+- Quem registra a admissão e devolve o recibo pode ser o **contador de fora** ou um **analista da própria empresa**;
+  a empresa configura. O Portal do contador vira um lado desse papel, não um produto à parte.
+- Ele recebe a tarefa com dados prontos e, se quiser, um arquivo para o sistema de folha dele; ele confere o recibo.
+
+### DEC-RH-94 — Visão: RH + eventos do DP + folha no mesmo sistema · `VISÃO` (2026-12-04)
+- O fundador quer o processo completo no Arktall: depois do RH, os eventos não periódicos do eSocial (b1) e a folha de
+  pagamento (b2). Revê, como visão, o `DEC-RH-42` ("não vira contabilidade"): folha é DP, não contabilidade.
+- O fundador decidiu **não** levar a pergunta da b1 aos contadores (P-6). Risco registrado: com a b1 sem a b2, o
+  Arktall e o sistema de folha do contador transmitem o mesmo trabalhador; o caminho sem colisão é b1 e b2 chegarem
+  juntas ou a b1 valer só para empresas cujo eSocial inteiro é feito no Arktall.
+
+### DEC-RH-95 — Admissão em etapas numeradas e a intranet por setor · `DECIDIDO` no conceito (2026-12-04)
+- A página da admissão de uma pessoa vira um **caminho numerado** (1, 2, 3…) com etapas concluídas marcadas, uma etapa
+  por vez na tela, em vez de cards empilhados. As **estações de trabalho** (`DEC-RH-90`) são a visão do RH sobre todas
+  as admissões; a etapa da pessoa e a estação usam a mesma tela de trabalho.
+- Cada papel vê o próprio trabalho no Início. Rumo da **intranet**: cada setor (departamento) com suas pessoas,
+  gestores e tarefas, conectado ao resto da empresa — liga com a P-9 (modelo de dados de plataforma).
+
+### DEC-RH-96 — eSocial agora: preparar os dados, não transmitir · `PROPOSTA` (2026-12-04)
+- O objetivo é o Arktall ser o único sistema (`DEC-RH-94`). Agora: mapear o leiaute do S-2200 contra a ficha e o
+  contrato e completar os campos que faltam (Onda 1), para o dado nascer pronto para o eSocial e para a folha.
+  Transmissão e folha depois do RH.
