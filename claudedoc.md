@@ -1,4 +1,4 @@
-# claudedoc.md — Passagem de contexto do Arktall (atualizado em 2026-12-01)
+# claudedoc.md — Passagem de contexto do Arktall (atualizado em 2026-12-04)
 
 > **Único documento de status do projeto, com dois usos:**
 > 1. **Próxima sessão de trabalho:** leia `CLAUDE.md` inteiro e depois este arquivo. **Ponto exato de retomada: seção 6.**
@@ -168,6 +168,40 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
 
 ## 6. Próximo passo (ponto exato de retomada)
 
+**2026-12-03/04 — rodada da experiência do RH/DP (`DEC-RH-85`…`98`, commits `6cee983`, `e81bb83` e o desta
+atualização; nada enviado ao GitHub).** O fundador avaliou que o backend da admissão é bom mas as telas não guiam o
+caminho (cards empilhados, a mesma moldura em tudo) e sentiu o produto perder valor; a conversa virou um redesenho do
+fluxo. O que ficou decidido, em ordem de uso:
+- **Entrada:** admissão nasce do funil de vagas (Fase 4) ou manual (`85`). **Foco:** RH/DP e núcleo antes do Acessos,
+  com o risco registrado (`86`).
+- **Convite:** o RH confirma e o e-mail sai na hora pela conta que a empresa conectar (Workspace, 365, Gmail ou
+  Outlook pessoal), com prévia sem dado pessoal; a empresa cria o acesso e a pessoa só ativa, com senha só dela
+  (`89`).
+- **Caminho:** Proposta → Coleta → Exame → Assinaturas → Registro → Primeiro dia, puxado pela data de início;
+  lembretes sem ação automática; rascunho no servidor (`90`). **O RH trabalha pela pessoa, do começo ao fim; o painel
+  é a porta e o lugar para onde ele volta quando o caminho trava** (`97`, revisa o `95`).
+- **Conferência:** tela de foco, checklist configurável, devolução em lote num e-mail só, RH corrige digitação com
+  auditoria (`91`).
+- **Documentos:** modelos editáveis por blocos com a marca da empresa (`87`, `92`); editor estilo Canva guardado para
+  peças visuais. **Assinatura:** eletrônica própria do Arktall como padrão (`98`, proposta: selo com e-CNPJ da Arktall
+  precisa de aprovação de custo) e gov.br como opção (sem API para empresa privada: baixa, assina, envia, o Arktall
+  valida).
+- **Registro:** "responsável pelo registro" é um papel (contador de fora ou analista da empresa) (`93`). **Visão:** RH +
+  eSocial + folha no mesmo sistema (`94`); agora só **preparar os dados** do S-2200 e da empresa, sem transmitir (`96`).
+- **Protótipo clicável** (privado do fundador): https://claude.ai/artifact/Es9RrMmRxccdDEwqNFFUJ9 — 1 painel com as
+  estações, 2 conferência em tela de foco, 3 admissão da Carla em etapas numeradas, 4 tela do admitido com a marca da
+  empresa. Pelo `97`, a conferência da tela 2 entra filtrada dentro do caminho da pessoa.
+- Feito em código: rascunho da ficha saiu do localStorage (sessionStorage, nada da seção sensível, apagado ao sair) e
+  a página RH parou de mostrar "Admissão em breve" (`6cee983`).
+
+**Ao retomar:** perguntar ao fundador se o protótipo precisa de mais uma volta (caminho único da tela 3 levando à
+conferência só da pessoa e voltando ao painel) e então planejar a implementação em passos, nesta ordem sugerida:
+(1) esqueleto de tipos de página (painel, caminho da pessoa, tela de foco, assistente, configuração — `DEC-RH-74` em
+revisão); (2) caminho da pessoa + conferência com devolução em lote; (3) rascunho no servidor; (4) mapa S-2200 e campos
+que faltam; (5) e-mail pela conta da empresa; (6) modelos por blocos; (7) assinatura própria. Cada um com rodada curta
+antes. Pendências do fundador: aprovar ou não o e-CNPJ da Arktall (`98`); P-5 (conversas com software houses).
+
+
 **2026-12-03 — fundação de engenharia (`DEC-RH-78`…`84`, commits `520fd47`…, ainda não enviados ao GitHub):** backend
 movido para `apps/api` (com `./mvnw`); CI no GitHub Actions (`git push` roda; `git push work` salva no ramo `wip` sem CI,
 configurado por `scripts/setup-git.sh`); **Spring Security negando por padrão** (`shared/authorization/SecurityConfig`,
@@ -224,3 +258,5 @@ retomar, cumprimente e pergunte ao fundador por onde seguir:
 - Falta para o Tauri (Fase 1, passo 5): Rust (`rustup`) e `webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel`
   (o fundador roda com `! sudo dnf install ...`).
 - Banco local de desenvolvimento, se for criado: nome `arktall`.
+- **Claude Code dentro do VS Code em Flatpak:** `podman`, `node` e `npm` não existem no sandbox; rodar no sistema com
+  `flatpak-spawn --host --directory=<pasta> <comando>` (ex.: `flatpak-spawn --host --directory=$HOME/Arktall npm test`).

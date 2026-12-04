@@ -1283,7 +1283,33 @@ RH/DP e só no fim o esqueleto do design. As perguntas abertas vão para o `clau
 - Cada papel vê o próprio trabalho no Início. Rumo da **intranet**: cada setor (departamento) com suas pessoas,
   gestores e tarefas, conectado ao resto da empresa — liga com a P-9 (modelo de dados de plataforma).
 
-### DEC-RH-96 — eSocial agora: preparar os dados, não transmitir · `PROPOSTA` (2026-12-04)
+### DEC-RH-96 — eSocial agora: preparar os dados, não transmitir · `DECIDIDO` (2026-12-04)
 - O objetivo é o Arktall ser o único sistema (`DEC-RH-94`). Agora: mapear o leiaute do S-2200 contra a ficha e o
   contrato e completar os campos que faltam (Onda 1), para o dado nascer pronto para o eSocial e para a folha.
   Transmissão e folha depois do RH.
+- **Confirmado pelo fundador (2026-12-04): deixar preparado já.** Inclui os dados **da empresa** que os eventos de
+  tabela pedem antes de qualquer admissão (empregador S-1000, estabelecimentos S-1005, lotações S-1020): entram no
+  cadastro completo da empresa (Fase 1, passo 2). As **rubricas** (S-1010) são da folha e ficam para ela.
+  Monta-se o dado; não se gera XML nem se transmite.
+
+### DEC-RH-97 — Um caminho único por pessoa; o painel é a porta · `DECIDIDO` (2026-12-04)
+- O RH trabalha **pela pessoa**: abre o candidato e segue o caminho dele **até o fim** (vaga → candidato → documentos →
+  exame → assinaturas → registro), cada etapa na sua tela de foco. A **conferência acontece dentro do caminho da
+  pessoa**, só com os documentos dela; ao terminar, segue para a etapa seguinte.
+- Quando o caminho trava (devolveu documentos, espera o exame, espera o contador), o RH **volta ao painel**. O painel
+  de admissões (estações, "precisa de você hoje", lista de pessoas) é a entrada: mostra onde cada pessoa parou e leva
+  direto à etapa certa dela. Não é lugar de trabalho por lote.
+- Revisa o `DEC-RH-95`: as estações deixam de ser filas de trabalho de várias pessoas e viram a visão geral do painel.
+- Protótipo de referência (privado do fundador): https://claude.ai/artifact/Es9RrMmRxccdDEwqNFFUJ9 — a tela 2
+  (conferência de várias pessoas) fica como referência visual da tela de foco, filtrada para uma pessoa.
+
+### DEC-RH-98 — Assinatura própria do Arktall para o admitido · `PROPOSTA` (2026-12-04)
+- O fundador quer uma assinatura **desenvolvida no Arktall** para o admitido assinar sem sair do sistema.
+- "Assinatura digital" no sentido legal brasileiro é a com certificado ICP-Brasil; emitir certificados exigiria o
+  Arktall virar Autoridade Certificadora (credenciamento no ITI, auditoria): fora de questão. O que o Arktall constrói
+  é a **assinatura eletrônica própria** (MP 2.200-2, art. 10, §2º; o modelo de Clicksign e DocuSign): identidade pela
+  conta ativada pela pessoa + código no e-mail, hash SHA-256 do PDF, data e hora, IP e aparelho, página de assinaturas
+  com código de verificação e uma página pública para conferir. O PDF final é **selado** pelo Arktall com um
+  certificado da própria Arktall (e-CNPJ A1, custo anual: **precisa de aprovação do fundador**); sem ele, o selo usa um
+  certificado próprio, que prova integridade mas não é reconhecido por validadores externos.
+- A gov.br continua como opção mais forte (`DEC-RH-92`).

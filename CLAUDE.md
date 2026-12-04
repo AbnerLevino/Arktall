@@ -564,7 +564,12 @@ segmentos via pacotes de configuração.
   de desenvolvimento em container. Detalhe e atritos encontrados no `claudedoc.md` §6.
 - **2026-12-03:** pesquisa e plano completo do RH/DP em `docs/PLANO-RH-DP.md` (`DEC-RH-75`, `PROPOSTA`; trilha em ondas
   no "Plano de Execução"). Antes de qualquer onda: rodada P-10.
-- **Próximo passo:** perguntar ao fundador (opções no `claudedoc.md` §6): revisar a fase commit a commit, login
+- **2026-12-03/04 — rodada da experiência do RH/DP (`DEC-RH-85`…`98`):** admissão redesenhada como **caminho único por
+  pessoa** (o painel é a porta), convite por e-mail pela conta da empresa, conferência em tela de foco com devolução em
+  lote, modelos editáveis com a marca da empresa, assinatura eletrônica própria, dados prontos para o eSocial.
+  Protótipo clicável e ordem de implementação no `claudedoc.md` §6. **Ao retomar, comece por ali** (vale mais que o
+  item abaixo).
+- **Próximo passo (anterior à rodada):** perguntar ao fundador (opções no `claudedoc.md` §6): revisar a fase commit a commit, login
   nas telas para ligar no backend real, portão do dado real (criptografia + contador/jurídico), Acessos v1 ou mural.
   Fase 0 ainda tem pendente só a P-9 (adiada) — 0.5, 0.6 e 0.8 estão feitos.
 - **Testes:** backend com o **JDK 21** (`~/.local/opt/jdk-21.0.13.1+2`; o `java` 25 do Fedora quebra o Mockito):
