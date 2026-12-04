@@ -91,7 +91,7 @@ test('navegação de cada layout leva às páginas do RH', async ({ page }) => {
   await chooseLayout(page, 'Duas barras, menu recolhível');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Recolher menu' }).click();
-  await page.getByRole('link', { name: 'Admissões' }).click();
+  await page.getByRole('link', { name: 'Admissões', exact: true }).click();
   await expect(page).toHaveURL(new RegExp('/rh/admissoes$'));
   await page.getByRole('button', { name: 'Expandir menu' }).click();
 

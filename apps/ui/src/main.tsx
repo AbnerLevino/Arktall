@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router';
 import { MOCKS_ENABLED } from '@/api/mode';
 import { initSession, onSessionEnded } from '@/api/session';
 import { loginPath } from '@/features/auth/loginPath';
+import { purgeLegacyDrafts } from '@/lib/drafts';
 import { applyTheme } from '@/lib/theme';
 import { PlatformProvider } from '@/platform/PlatformProvider';
 import { webPlatform } from '@/platform/web';
@@ -17,6 +18,7 @@ const queryClient = new QueryClient({
 
 async function start() {
   applyTheme();
+  purgeLegacyDrafts();
   initSession(webPlatform);
   // Sessão encerrada por fora (refresh token vencido ou revogado): volta para o login, guardando a tela.
   onSessionEnded(() => {

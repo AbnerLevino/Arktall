@@ -2,43 +2,36 @@ import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Choice, Field, Input, Select } from '@/components/ui/field';
+import { readDraft, removeDraft, writeDraft } from '@/lib/drafts';
 import { BANKS, digits, formatCep, formatCpf, formatPhone, formatPis, rules, UFS } from '../format';
 import type { FormCode, RecordView } from '../types';
 
 // Formulários da ficha, um por FormCode (mesmos campos e regras de RecordForms.java). Obrigatórios com "*", máscara
-// ao digitar, erro embaixo do campo (depois de sair dele ou ao tentar salvar). Rascunho salvo automaticamente no
-// aparelho ("salvamento automático por seção", §5.2); o servidor confere tudo de novo.
+// ao digitar, erro embaixo do campo (depois de sair dele ou ao tentar salvar). Rascunho salvo automaticamente na aba
+// ("salvamento automático por seção", §5.2; sessionStorage, ver lib/drafts.ts) — exceto a seção de dados sensíveis,
+// que nunca fica no aparelho. O servidor confere tudo de novo.
 
 type Values = Record<string, unknown>;
 type Errors = Record<string, string | null>;
 
 const str = (v: unknown) => (v == null ? '' : String(v));
 
-function useForm(key: string, initial: Values, validate: (v: Values) => Errors) {
-  const storageKey = `arktall.draft.${key}`;
+function useForm(key: string, initial: Values, validate: (v: Values) => Errors, { draft = true } = {}) {
   const [values, setValues] = useState<Values>(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      return saved ? { ...initial, ...(JSON.parse(saved) as Values) } : initial;
-    } catch {
-      return initial;
-    }
+    const saved = draft ? readDraft<Values>(key) : null;
+    return saved ? { ...initial, ...saved } : initial;
   });
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
 
   useEffect(() => {
+    if (!draft) return;
     const t = setTimeout(() => {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(values));
-        setSavedAt(new Date());
-      } catch {
-        // sem armazenamento: o rascunho vale só nesta tela
-      }
+      if (writeDraft(key, values)) setSavedAt(new Date());
     }, 600);
     return () => clearTimeout(t);
-  }, [storageKey, values]);
+  }, [draft, key, values]);
 
   const all = validate(values);
   const errorOf = (k: string) => (submitted || touched[k] ? (all[k] ?? null) : null);
@@ -52,13 +45,7 @@ function useForm(key: string, initial: Values, validate: (v: Values) => Errors) 
     submitted,
     markSubmitted: () => setSubmitted(true),
     savedAt,
-    clear: () => {
-      try {
-        localStorage.removeItem(storageKey);
-      } catch {
-        // idem
-      }
-    },
+    clear: () => removeDraft(key),
   };
 }
 
@@ -124,7 +111,7 @@ function Shell({ children, f, p, onValid }: { children: ReactNode; f: Form; p: F
       {!p.disabled && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
           <span className="text-xs text-muted">
-            <span className="text-brand-light">*</span> obrigatório{f.savedAt ? ' · rascunho salvo neste aparelho' : ''}
+            <span className="text-brand-light">*</span> obrigatório{f.savedAt ? ' · rascunho salvo até fechar a aba' : ''}
           </span>
           <Button type="submit" disabled={p.busy}>
             {p.busy && <Loader2 className="size-4 animate-spin" />} Salvar
@@ -306,6 +293,8 @@ function SensitiveForm(p: FormProps) {
       hasDisability: v.hasDisability == null ? 'Obrigatório' : null,
       disabilityType: v.hasDisability === true ? rules.required(str(v.disabilityType)) : null,
     }),
+    // Raça/cor e deficiência são dado sensível (LGPD art. 11): sem rascunho no aparelho.
+    { draft: false },
   );
   return (
     <Shell f={f} p={p} onValid={() => p.onSave({ ...f.values, disabilityType: f.values.hasDisability ? f.values.disabilityType : null })}>

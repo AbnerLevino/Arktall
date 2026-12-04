@@ -2,6 +2,7 @@
 // secureStore da Platform — no desktop, o cofre do sistema; na web, o armazenamento do navegador (DEC-RH-39).
 // A renovação acontece sozinha um pouco antes de o access token vencer, e uma renovação em andamento é compartilhada.
 
+import { clearAllDrafts } from '@/lib/drafts';
 import type { Platform } from '@/platform/platform';
 import { API_URL } from './mode';
 
@@ -81,5 +82,6 @@ export async function endSession() {
 
 async function clear() {
   accessToken = null;
+  clearAllDrafts();
   await platform?.secureStore.remove(REFRESH_KEY);
 }
