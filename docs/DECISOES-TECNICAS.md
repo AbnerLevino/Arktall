@@ -1345,12 +1345,18 @@ Fecha a rodada da experiência do RH/DP (`DEC-RH-85`…`98`) com o **como constr
   sem ASO apto** onde o exame se aplica. Ajusta o `DEC-RH-90`, que punha o exame depois da coleta.
 - A tela desenha só as etapas que a API devolve; **nenhum `if` de tipo de contrato nas telas**.
 
-### DEC-RH-100 — Cargo no núcleo e modelo de admissão ("combo") · `DECIDIDO` (2026-12-05)
-- **Cargo** (`job_position`): catálogo de funções do núcleo (nome, nível, CBO, departamento padrão). Confirma a parte
-  "catálogo de funções com nível" do `DEC-RH-58`; a parte "administrador do módulo" segue para a P-8.
-- **Modelo de admissão** (`hiring_template`): cargo + tipo de contrato + padrões (faixa salarial, jornada,
-  experiência, documentos, termos, itens do Primeiro dia e, depois, a receita do notebook). Um cargo pode ter vários
-  modelos ("Dev backend pleno · CLT" e "· PJ"). A empresa monta os seus combos.
+### DEC-RH-100 — Combos de contrato e cargo em lista · `DECIDIDO` (2026-12-05, corrigido no mesmo dia)
+- **Correção:** a primeira versão desta decisão entendeu "combo" como modelo de admissão por cargo. O fundador
+  esclareceu: **combo é o pacote pronto por tipo de contrato**. Para cada tipo (CLT, experiência, prazo determinado,
+  aprendiz, estágio, temporário, PJ), a Arktall entrega as etapas, os documentos pedidos, os termos gerados, os prazos
+  legais e os marcos. **A empresa liga os combos que usa e ajusta só a política dela** (exame no estágio, padrão de
+  experiência); o que a lei fixa não se desliga.
+- O que vem da lei mora em `contract_step_rule`, tabela de referência da plataforma versionada por `valid_from` (como a
+  `retention_policy`, `DEC-RH-99`); a política da empresa mora numa configuração por empresa e por tipo.
+- **Cargo:** catálogo simples da empresa (`job_position`: nome e família opcional, para agrupar na lista), escolhido
+  num **dropdown** na admissão, com "novo cargo" ali mesmo; o **nível** (Júnior, Pleno, Sênior, Especialista) é um
+  campo separado. O desenho completo família → cargo → nível, com CBO, fica para uma rodada própria.
+- Modelo de admissão por cargo (salário, jornada pré-preenchidos) **não entra agora**.
 
 ### DEC-RH-101 — Turma: várias admissões contratadas de uma vez · `DECIDIDO` (2026-12-05)
 - Cada pessoa tem **a sua admissão e o seu caminho**; uma **turma** (`admission_group`) as amarra (mesmo modelo, mesma
@@ -1423,3 +1429,18 @@ Fecha a rodada da experiência do RH/DP (`DEC-RH-85`…`98`) com o **como constr
 - O mock segue o formato exato da API e calcula regras numa função pura testada que espelha o Java; um teste por fatia
   confere que mock e backend devolvem o mesmo formato. Resolve o atrito de 2026-12-03 (mock e backend divergindo).
 - Revisa o `DEC-RH-74` (cards empilhados): tipos de página **Quadro, Caminho, Tela de foco, Assistente, Configuração**.
+
+### DEC-RH-110 — Devolução em lote: aviso no Arktall agora, e-mail como consumidor do evento · `DECIDIDO` (2026-12-05)
+- O lote de devoluções fica registrado e a pessoa vê tudo destacado no Arktall; o RH tem a **mensagem pronta**
+  (assunto, HTML com a marca da empresa e texto simples, gerada pelo backend) para copiar e enviar.
+- O envio grava o evento `AdmissionItemsReturned` na outbox. O e-mail pela conta da empresa (`DEC-RH-89`) entra depois
+  como **consumidor desse evento**, usando a mesma mensagem, sem mexer na devolução. Depende das credenciais do
+  `DEC-RH-81`.
+
+### DEC-RH-111 — Exame e registro na rajada 2–5 · `DECIDIDO` (2026-12-05)
+- **ASO:** o RH ou a pessoa anexam (a origem fica marcada) e o RH registra o resultado (apto/inapto). Sem apto, a
+  pessoa não assina.
+- **Registro:** o responsável pelo registro ainda **não entra** no Arktall. A tarefa de registro fica com o RH: ele
+  envia o pacote ao contador como hoje e anexa o recibo quando volta. O acesso do contador chega com o Portal do
+  contador (onda 3), usando a mesma tarefa.
+

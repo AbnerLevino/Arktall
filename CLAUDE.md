@@ -410,10 +410,10 @@ onda 1 da Trilha RH/DP. **Cada fatia entrega as telas sobre o mock e o backend p
 
 | Fatia | O quê | Status |
 |---|---|---|
-| R | Rodada `DEC-RH-99`…`109` e este plano | Concluído (2026-12-05) |
+| R | Rodada `DEC-RH-99`…`111` e este plano | Concluído (2026-12-05) |
 | 1 | Contrato do caminho (tipos, regra por tipo de contrato, `nextAction`) + tipos de página (Quadro, Caminho, Tela de foco, Assistente, Configuração) + componente de etapas | Concluído (2026-12-05): `journey` na resposta da admissão (`JourneyCalculator.java` + espelho `journey/calculate.ts`, mesmos 13 casos); regra de proposta e registro no código até a fatia 5 |
-| 2 | Cargos (`job_position`) e modelos de admissão (`hiring_template`) | A fazer |
-| 3 | Nova admissão: tipo → modelo → pessoa ou turma | A fazer |
+| 2 | **Combos de contrato** (pacote pronto por tipo; a empresa liga e ajusta a política) + cargo em lista com nível (`DEC-RH-100`) | A fazer |
+| 3 | Nova admissão: combo → pessoa ou turma | A fazer |
 | 4 | Caminho, etapas 1–2: proposta, coleta, conferência em foco com teclado, devolução em lote, anexo do RH como item | A fazer |
 | 5 | `task` no núcleo + etapas 3–5: exame com trava, assinaturas (aceite simples), registro com prazo e recibo | A fazer |
 | 6 | Primeiro dia: pedido de requisitos que vira tarefas | A fazer |
