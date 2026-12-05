@@ -2,6 +2,7 @@
 // AdmissionController.java, MyAdmissionController.java, RecordView.java e AdmissionHomeController.java.
 
 import type { EmploymentType, Id, IsoDate, IsoInstant, MembershipRole } from '@/api/types';
+import type { Journey } from './journey/types';
 
 export type AdmissionStatus = 'AWAITING_ADMITTEE' | 'IN_REVIEW' | 'RETURNED' | 'WITH_ACCOUNTANT' | 'CONCLUDED' | 'CANCELLED';
 export type ItemStatus = 'PENDING' | 'SUBMITTED' | 'APPROVED' | 'RETURNED' | 'WAIVED';
@@ -111,6 +112,8 @@ export interface AdmissionDetail {
   invite: { state: InviteState; createdAt: IsoInstant; expiresAt: IsoInstant; usedAt: IsoInstant | null } | null;
   /** Só para o RH (auditoria). */
   timeline: TimelineEntry[];
+  /** O caminho da admissão, calculado pelo servidor (DEC-RH-99). */
+  journey: Journey;
 }
 
 export interface StartAdmissionRequest {

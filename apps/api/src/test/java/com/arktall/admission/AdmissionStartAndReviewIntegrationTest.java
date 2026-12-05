@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
@@ -29,7 +30,13 @@ class AdmissionStartAndReviewIntegrationTest extends AdmissionTestSupport {
                 .andExpect(jsonPath("$.sections[0].section").value("PERSONAL"))
                 .andExpect(jsonPath("$.sections[*].items[*].code").value(hasItem("ASO")))
                 .andExpect(jsonPath("$.sections[*].items[*].code").value(not(hasItem("CNPJ_CARD"))))
-                .andExpect(jsonPath("$.timeline[*].action").value(hasItem("CREATE")));
+                .andExpect(jsonPath("$.timeline[*].action").value(hasItem("CREATE")))
+                // O caminho (DEC-RH-99) vem pronto na resposta: CLT com as seis etapas, esperando o aceite.
+                .andExpect(jsonPath("$.journey.steps[*].code").value(contains("PROPOSAL", "COLLECTION",
+                        "MEDICAL_EXAM", "SIGNATURES", "REGISTRATION", "FIRST_DAY")))
+                .andExpect(jsonPath("$.journey.current").value("PROPOSAL"))
+                .andExpect(jsonPath("$.journey.next.kind").value("WAIT_ACCEPTANCE"))
+                .andExpect(jsonPath("$.journey.steps[?(@.code == 'REGISTRATION')].legalBasis").value(hasItem("S-2200")));
 
         // mesma pessoa duas vezes não
         postAs(org.hr(), """

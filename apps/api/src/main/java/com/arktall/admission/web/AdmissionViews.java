@@ -4,6 +4,8 @@ import com.arktall.admission.Admission;
 import com.arktall.admission.AdmissionItem;
 import com.arktall.admission.AdmissionService;
 import com.arktall.admission.ItemView;
+import com.arktall.admission.Journey;
+import com.arktall.admission.JourneyCalculator;
 import com.arktall.admission.requirement.RequirementSection;
 import com.arktall.admission.web.dto.DetailResponse;
 import com.arktall.admission.web.dto.DocumentResponse;
@@ -126,7 +128,18 @@ public class AdmissionViews {
                 money ? a.getContractValue() : null, a.getFirstDayNotes(), a.getCreatedAt(), a.getSubmittedAt(),
                 a.getExportedAt(), a.getConcludedAt(), a.getCancelledAt(), hr || admittee ? a.getCancelReason() : null,
                 a.getMembershipId() != null, details.progress(), sections, invite,
-                hr ? timeline(a) : List.of());
+                hr ? timeline(a) : List.of(), journey(details));
+    }
+
+    /** O caminho da admissão (DEC-RH-99): calculado do estado, igual para todos os públicos. */
+    public static Journey journey(AdmissionService.Details details) {
+        Admission a = details.admission();
+        List<JourneyCalculator.ItemFact> facts = details.items().stream()
+                .map(v -> new JourneyCalculator.ItemFact(v.requirement().getSection(), v.requirement().getKind(),
+                        v.item().isRequired(), v.item().getStatus()))
+                .toList();
+        return JourneyCalculator.calculate(new JourneyCalculator.Input(a.getStatus(), a.getEmploymentType(),
+                a.getStartDate(), a.getMembershipId() != null, facts, LocalDate.now()));
     }
 
     private List<TimelineEntry> timeline(Admission admission) {

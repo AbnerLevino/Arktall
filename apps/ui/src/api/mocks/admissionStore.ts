@@ -2,6 +2,7 @@
 // AdmissionViews, validações principais) num estado em memória, gravado no localStorage para sobreviver à troca de
 // persona (que recarrega a página). Puro: sem MSW, testável no Vitest. Os handlers ficam em admissionHandlers.ts.
 
+import { calculateJourney } from '@/features/admission/journey/calculate';
 import type { EmploymentType, MemberResponse, MembershipRole } from '@/api/types';
 import type {
   AdmissionDetail,
@@ -543,6 +544,14 @@ function detail(a: StoredAdmission, audience: Audience): AdmissionDetail {
           }
         : null,
     timeline: hr ? a.timeline : [],
+    journey: calculateJourney({
+      status: a.status,
+      employmentType: a.employmentType,
+      startDate: a.startDate,
+      inviteAccepted: a.membershipId !== null,
+      items: a.items.map((i) => ({ section: byCode(i.code).section, kind: byCode(i.code).kind, required: i.required, status: i.status })),
+      today: new Date().toISOString().slice(0, 10),
+    }),
   };
 }
 

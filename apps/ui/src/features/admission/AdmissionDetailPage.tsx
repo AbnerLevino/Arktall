@@ -29,6 +29,8 @@ import { Band, JobCard } from './JobProposal';
 import { ProgressBar, StatusBadge } from './components';
 import { dateBR, dateTimeBR, timelineLabel } from './labels';
 import { blockingConclusion, canConclude, canExport, canGenerate, isTerminal } from './logic';
+import { JourneySteps, NextActionBar } from './journey/JourneySteps';
+import type { NextAction } from './journey/types';
 import type { AdmissionDetail, AdmissionItem } from './types';
 
 type Ask = { kind: 'return' | 'waive'; item: AdmissionItem } | { kind: 'cancel' | 'reopen' } | null;
@@ -62,6 +64,14 @@ export function AdmissionDetailPage() {
     onAsk: (kind, item) => setAsk({ kind, item }),
     onRegenerate: (item) => actions.generate.mutate({ itemIds: [item.id] }),
     onUploadSigned: (item, file) => actions.uploadSigned.mutate({ itemId: item.id, file }),
+  };
+
+  // Liga o botão de próximo passo às ações que já existem nesta página.
+  const actOn = (next: NextAction) => {
+    if (next.kind === 'SEND_TO_REGISTRATION') setExportOpen(true);
+    else if (next.kind === 'CONCLUDE') actions.conclude.mutate();
+    else if (next.kind === 'GENERATE' && next.count > 0) setGenerateOpen(true);
+    else document.getElementById(next.step === 'COLLECTION' ? 'ficha' : 'documentos')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
@@ -100,6 +110,12 @@ export function AdmissionDetailPage() {
         </div>
       </header>
 
+      {/* O caminho (DEC-RH-99) e o próximo passo (DEC-RH-107). Na fatia 4 esta página vira o Caminho da pessoa. */}
+      <JourneySteps journey={a.journey} className="mb-4" />
+      <div className="mb-6">
+        <NextActionBar next={a.journey.next} firstName={a.inviteeName.split(' ')[0]} onAct={actOn} />
+      </div>
+
       <div className="mb-6 max-w-xl">
         <ProgressBar done={a.progress.resolved} total={a.progress.total} tone={a.status === 'CONCLUDED' ? 'ok' : 'brand'} />
         <p className="mt-2 text-xs text-muted">
@@ -133,11 +149,11 @@ export function AdmissionDetailPage() {
       <div className="space-y-6">
         <JobCard a={a} departmentName={dept} managerName={manager} />
 
-        <Group title="Ficha do candidato">
+        <Group id="ficha" title="Ficha do candidato">
           <RecordReview row={rowProps} />
         </Group>
 
-        <Group title="Documentos">
+        <Group id="documentos" title="Documentos">
           <DocumentReview row={rowProps} />
         </Group>
 
@@ -178,9 +194,9 @@ export function AdmissionDetailPage() {
 }
 
 /** Card de trabalho da tela (DEC-RH-74): linha inteira, com os itens que o RH revisa. */
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <section aria-label={title}>
+    <section id={id} aria-label={title} className="scroll-mt-6">
       <Band title={title}>
         <div className="space-y-6">{children}</div>
       </Band>

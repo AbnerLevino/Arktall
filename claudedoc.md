@@ -180,7 +180,13 @@ Também em 2026-12-05: Testcontainers 1.21.4 no `pom.xml` para o CI voltar a rod
 `DEC-RH-79`) e os commits de 03 e 04/12 enviados ao GitHub.
 
 **Ao retomar:** seguir a fase "Caminho do RH" do `CLAUDE.md`, fatia a fatia (cada fatia: telas sobre o mock + backend
-da mesma fatia, migrations só com confirmação). Fatia 1 em andamento.
+da mesma fatia, migrations só com confirmação). **Fatia 1 concluída** (2026-12-05): a resposta da admissão traz
+`journey` (etapas que se aplicam ao tipo de contrato, estado, com quem, prazo, trava, `next`), calculado por
+`admission/JourneyCalculator.java` e espelhado no mock por `features/admission/journey/calculate.ts` com os mesmos 13
+casos; `JourneySteps` + `NextActionBar` no detalhe da admissão; tipos de página em `components/page/PageTypes.tsx`.
+Exame e assinaturas vêm do catálogo (já é dado); proposta e registro ficam no código até a fatia 5, que cria o seed
+versionado (migration, pedir confirmação). Hoje o RH só confere depois do envio total; a fatia 4 tira essa trava
+(`DEC-RH-91`). **Próximo: fatia 2** (cargos e modelos de admissão; tem migration).
 
 **2026-12-03/04 — rodada da experiência do RH/DP (`DEC-RH-85`…`98`, commits `6cee983`, `e81bb83` e o desta
 atualização; nada enviado ao GitHub).** O fundador avaliou que o backend da admissão é bom mas as telas não guiam o

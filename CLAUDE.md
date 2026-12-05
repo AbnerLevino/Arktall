@@ -411,7 +411,7 @@ onda 1 da Trilha RH/DP. **Cada fatia entrega as telas sobre o mock e o backend p
 | Fatia | O quê | Status |
 |---|---|---|
 | R | Rodada `DEC-RH-99`…`109` e este plano | Concluído (2026-12-05) |
-| 1 | Contrato do caminho (tipos, regra por tipo de contrato, `nextAction`) + tipos de página (Quadro, Caminho, Tela de foco, Assistente, Configuração) + componente de etapas | Em andamento |
+| 1 | Contrato do caminho (tipos, regra por tipo de contrato, `nextAction`) + tipos de página (Quadro, Caminho, Tela de foco, Assistente, Configuração) + componente de etapas | Concluído (2026-12-05): `journey` na resposta da admissão (`JourneyCalculator.java` + espelho `journey/calculate.ts`, mesmos 13 casos); regra de proposta e registro no código até a fatia 5 |
 | 2 | Cargos (`job_position`) e modelos de admissão (`hiring_template`) | A fazer |
 | 3 | Nova admissão: tipo → modelo → pessoa ou turma | A fazer |
 | 4 | Caminho, etapas 1–2: proposta, coleta, conferência em foco com teclado, devolução em lote, anexo do RH como item | A fazer |
@@ -599,5 +599,5 @@ segmentos via pacotes de configuração.
   nas telas para ligar no backend real, portão do dado real (criptografia + contador/jurídico), Acessos v1 ou mural.
   Fase 0 ainda tem pendente só a P-9 (adiada) — 0.5, 0.6 e 0.8 estão feitos.
 - **Testes:** backend com o **JDK 21** (`~/.local/opt/jdk-21.0.13.1+2`; o `java` 25 do Fedora quebra o Mockito):
-  `systemctl --user start podman.socket` e `cd apps/api && ./mvnw verify` (**150 verdes** em 2026-12-03, com as regras do ArchUnit e o `PublicRoutesTest`). Telas: `npm test` (21),
-  `npm run lint`, `npm run build`; E2E `cd apps/ui && npm run e2e` (5 verdes, Chromium; WebKit só fora do Fedora).
+  `systemctl --user start podman.socket` e `cd apps/api && ./mvnw verify` (**163 verdes** em 2026-12-05, com as regras do ArchUnit e o `PublicRoutesTest`). Telas: `npm test` (38),
+  `npm run lint`, `npm run build`; E2E `cd apps/ui && npm run e2e` (7 verdes, Chromium; WebKit só fora do Fedora).
