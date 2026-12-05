@@ -37,6 +37,8 @@ export interface AdmissionSummary {
   status: AdmissionStatus;
   progress: Progress;
   startsSoonWithPending: boolean;
+  /** Turma a que a admissão pertence (DEC-RH-101). */
+  groupId: Id | null;
 }
 
 export interface AdmissionDocument {
@@ -117,6 +119,7 @@ export interface AdmissionDetail {
   /** Cargo do catálogo e nível (DEC-RH-100). */
   jobPositionId: Id | null;
   jobLevel: JobLevel | null;
+  groupId: Id | null;
 }
 
 export interface StartAdmissionRequest {
@@ -228,4 +231,29 @@ export interface JobPositionResponse {
   id: Id;
   name: string;
   family: string | null;
+}
+
+// ---------- Turma (DEC-RH-101), espelhando AdmissionController /admissions/groups ----------
+
+export type GroupTerms = Omit<StartAdmissionRequest, 'inviteeName' | 'inviteeEmail'>;
+
+export interface StartGroupRequest {
+  name: string;
+  terms: GroupTerms;
+  /** startDate vazio = a data da turma. */
+  people: { name: string; email: string; startDate?: IsoDate | null }[];
+}
+
+export interface GroupStartedResponse {
+  id: Id;
+  name: string;
+  admissions: StartedResponse[];
+}
+
+export interface GroupResponse {
+  id: Id;
+  name: string;
+  employmentType: EmploymentType;
+  startDate: IsoDate;
+  admissions: AdmissionSummary[];
 }

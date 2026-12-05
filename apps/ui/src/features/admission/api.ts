@@ -9,6 +9,9 @@ import type {
   AdmissionStatus,
   AdmissionSummary,
   ComboResponse,
+  GroupResponse,
+  GroupStartedResponse,
+  StartGroupRequest,
   InvitePreview,
   JobPositionResponse,
   RecordView,
@@ -102,6 +105,21 @@ export function useStartAdmission(companyId: string) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admissions', companyId] }),
   });
 }
+
+export function useStartGroup(companyId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: StartGroupRequest) => apiSend<GroupStartedResponse>('POST', `${base(companyId)}/groups`, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admissions', companyId] }),
+  });
+}
+
+export const useAdmissionGroup = (companyId: string, groupId: string | null) =>
+  useQuery({
+    queryKey: ['admission-group', companyId, groupId],
+    queryFn: () => apiGet<GroupResponse>(`${base(companyId)}/groups/${groupId}`),
+    enabled: !!groupId,
+  });
 
 /** Ações do admitido na própria admissão. */
 export function useMyAdmissionActions(companyId: string) {

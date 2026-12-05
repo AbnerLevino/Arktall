@@ -1,7 +1,7 @@
 // Textos de tela da admissão. Termo geral "colaborador" (DEC-RH-52); nunca "vínculo"/"membership" (DEC-RH-35).
 
 import type { EmploymentType } from '@/api/types';
-import type { AdmissionStatus, ItemStatus, RequirementSection } from './types';
+import type { AdmissionStatus, ItemStatus, JobLevel, RequirementSection } from './types';
 
 export const statusLabel: Record<AdmissionStatus, string> = {
   AWAITING_ADMITTEE: 'Com o admitido',
@@ -49,6 +49,13 @@ export const employmentTypeLabel: Record<EmploymentType, string> = {
   INTERN: 'Estágio',
   TEMPORARY: 'Temporário',
   CONTRACTOR: 'PJ',
+};
+
+export const jobLevelLabel: Record<JobLevel, string> = {
+  JUNIOR: 'Júnior',
+  MID: 'Pleno',
+  SENIOR: 'Sênior',
+  SPECIALIST: 'Especialista',
 };
 
 /** Tipos com prazo legal: a data de fim é obrigatória (mesma regra do backend, DEC-RH-66). */

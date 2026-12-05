@@ -15,6 +15,9 @@ import com.arktall.admission.web.dto.GenerateRequest;
 import com.arktall.admission.web.dto.OptionalCommentRequest;
 import com.arktall.admission.web.dto.StartRequest;
 import com.arktall.admission.web.dto.StartedResponse;
+import com.arktall.admission.web.dto.GroupResponse;
+import com.arktall.admission.web.dto.GroupStartedResponse;
+import com.arktall.admission.web.dto.StartGroupRequest;
 import com.arktall.admission.web.dto.SummaryResponse;
 import com.arktall.membership.MembershipRole;
 import com.arktall.shared.authorization.CompanyContext;
@@ -75,6 +78,32 @@ public class AdmissionController {
         return ResponseEntity.status(HttpStatus.CREATED).body(new StartedResponse(
                 views.detail(started.admission(), AdmissionViews.Audience.HR), started.inviteLink(),
                 started.inviteExpiresAt()));
+    }
+
+    /** Turma (DEC-RH-101): várias pessoas com os mesmos termos, cada uma com a sua admissão. */
+    @PostMapping("/groups")
+    public ResponseEntity<GroupStartedResponse> startGroup(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @Valid @RequestBody StartGroupRequest request) {
+        AdmissionService.GroupStarted started = admissionService.startGroup(context, request.name(),
+                request.terms().toCommand(), request.people().stream()
+                        .map(p -> new AdmissionService.GroupPerson(p.name(), p.email(), p.startDate())).toList());
+        return ResponseEntity.status(HttpStatus.CREATED).body(new GroupStartedResponse(
+                started.group().getId(), started.group().getName(),
+                started.admissions().stream().map(s -> new StartedResponse(
+                        views.detail(s.admission(), AdmissionViews.Audience.HR), s.inviteLink(),
+                        s.inviteExpiresAt())).toList()));
+    }
+
+    @GetMapping("/groups/{groupId}")
+    public ResponseEntity<GroupResponse> group(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN, MembershipRole.MANAGER}) CompanyContext context,
+            @PathVariable UUID groupId) {
+        AdmissionService.GroupOverview overview = admissionService.group(context, groupId);
+        AdmissionViews.Audience audience = audience(context);
+        return ResponseEntity.ok(new GroupResponse(overview.group().getId(), overview.group().getName(),
+                overview.group().getEmploymentType(), overview.group().getStartDate(),
+                overview.admissions().stream().map(o -> views.summary(o, audience)).toList()));
     }
 
     @GetMapping

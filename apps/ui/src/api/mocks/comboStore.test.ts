@@ -63,3 +63,28 @@ describe('combos de contrato (mock)', () => {
     expect(() => combos.createPosition(ARKTALL, { name: 'sre' })).toThrow(/Já existe/);
   });
 });
+
+describe('turma (mock)', () => {
+  beforeEach(() => {
+    combos.resetCombos();
+    store.resetMockAdmissions();
+  });
+
+  const terms = { role: 'MEMBER' as const, employmentType: 'CLT' as const, jobTitle: 'Dev', salaryAmount: 9000, weeklyHours: 40, contractValue: null, startDate: '2026-12-20', endDate: null, departmentId: null, managerMembershipId: null, firstDayNotes: null };
+
+  it('groupCreatesOneAdmissionPerPersonWithItsOwnInvite', () => {
+    const r = store.startGroup(ARKTALL, hr(), { name: 'Devs de janeiro', terms, people: [{ name: 'Ana Costa', email: 'ana@x.com' }, { name: 'Bruno Reis', email: 'bruno@x.com', startDate: '2026-12-27' }] }, 'http://localhost');
+    expect(r.admissions).toHaveLength(2);
+    expect(r.admissions[1].admission.startDate).toBe('2026-12-27');
+    expect(r.admissions[0].inviteLink).not.toBe(r.admissions[1].inviteLink);
+    expect(store.getGroup(ARKTALL, hr(), r.id).admissions.map((a) => a.groupId)).toEqual([r.id, r.id]);
+  });
+
+  it('groupIsAllOrNothing', () => {
+    startIntern();
+    const before = store.listAdmissions(ARKTALL, hr()).length;
+    expect(() => store.startGroup(ARKTALL, hr(), { name: 'T', terms, people: [{ name: 'Ana', email: 'ana@x.com' }, { name: 'Igor', email: 'igor@example.com' }] }, 'x')).toThrow(/em andamento/);
+    expect(store.listAdmissions(ARKTALL, hr())).toHaveLength(before);
+    expect(() => store.startGroup(ARKTALL, hr(), { name: 'T', terms, people: [{ name: 'A', email: 'a@x.com' }, { name: 'B', email: 'A@x.com' }] }, 'x')).toThrow(/repetidos/);
+  });
+});

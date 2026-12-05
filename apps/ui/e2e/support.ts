@@ -37,14 +37,16 @@ export function isoInDays(days: number) {
 /** RH inicia uma admissão CLT pelo assistente e devolve o caminho do link do convite. */
 export async function startAdmission(page: Page, name: string, email: string) {
   await page.goto(`/c/${COMPANY}/rh/admissoes/nova`);
-  await page.getByLabel('Nome da pessoa').fill(name);
-  await page.getByLabel('E-mail').fill(email);
+  await page.getByRole('button', { name: /^CLT\s*Prazo indeterminado/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByLabel('Cargo').fill('Dev Backend');
+  await page.getByLabel('Ou descreva').fill('Dev Backend');
   await page.getByLabel('Salário (R$)').fill('8500');
   await page.getByLabel('Início').fill(isoInDays(5));
   await page.getByRole('button', { name: 'Continuar' }).click();
   await pick(page, page.getByLabel('Departamento'), 'Plataforma');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByLabel('Nome da pessoa').fill(name);
+  await page.getByLabel('E-mail').fill(email);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('Dev Backend')).toBeVisible();
   await page.getByRole('button', { name: 'Iniciar admissão' }).click();

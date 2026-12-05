@@ -51,10 +51,12 @@ test('troca de layout preserva a tela e persiste', async ({ page }) => {
 
   // Formulário preenchido não perde o que foi digitado.
   await page.goto(`/c/${COMPANY}/rh/admissoes/nova`);
-  await page.getByLabel('Nome da pessoa').fill('Teste de Layout');
+  await page.getByRole('button', { name: /^CLT\s*Prazo indeterminado/ }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByLabel('Ou descreva').fill('Teste de Layout');
   for (const l of LAYOUTS) {
     await chooseLayout(page, l.label);
-    await expect(page.getByLabel('Nome da pessoa')).toHaveValue('Teste de Layout');
+    await expect(page.getByLabel('Ou descreva')).toHaveValue('Teste de Layout');
   }
 
   // Persistência: recarregar mantém o layout escolhido.

@@ -9,5 +9,5 @@ import java.util.UUID;
 
 public record SummaryResponse(UUID id, String inviteeName, String jobTitle, EmploymentType employmentType,
                               UUID departmentId, LocalDate startDate, AdmissionStatus status, Progress progress,
-                              boolean startsSoonWithPending) {
+                              boolean startsSoonWithPending, UUID groupId) {
 }

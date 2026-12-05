@@ -71,6 +71,14 @@ export const admissionHandlers = [
     await delay(120);
     return run(() => store.listAdmissions(cid(params), viewer(cid(params)), new URL(request.url).searchParams.get('status')));
   }),
+  http.post(`${C}/admissions/groups`, async ({ params, request }) => {
+    await delay(250);
+    const body = await request.json();
+    return run(() => store.startGroup(cid(params), viewer(cid(params)), body as never, location.origin));
+  }),
+  http.get(`${C}/admissions/groups/:groupId`, async ({ params }) =>
+    run(() => store.getGroup(cid(params), viewer(cid(params)), params.groupId as string)),
+  ),
   http.post(`${C}/admissions`, async ({ params, request }) => {
     await delay(200);
     const body = await request.json();

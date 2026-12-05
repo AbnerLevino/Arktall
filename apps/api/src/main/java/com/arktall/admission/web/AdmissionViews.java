@@ -78,7 +78,7 @@ public class AdmissionViews {
         boolean soon = !a.getStatus().isTerminal() && overview.progress().pending() > 0
                 && !a.getStartDate().isAfter(LocalDate.now().plusDays(7));
         return new SummaryResponse(a.getId(), a.getInviteeName(), a.getJobTitle(), a.getEmploymentType(),
-                a.getDepartmentId(), a.getStartDate(), a.getStatus(), overview.progress(), soon);
+                a.getDepartmentId(), a.getStartDate(), a.getStatus(), overview.progress(), soon, a.getGroupId());
     }
 
     @Transactional(readOnly = true)
@@ -131,7 +131,8 @@ public class AdmissionViews {
                 money ? a.getContractValue() : null, a.getFirstDayNotes(), a.getCreatedAt(), a.getSubmittedAt(),
                 a.getExportedAt(), a.getConcludedAt(), a.getCancelledAt(), hr || admittee ? a.getCancelReason() : null,
                 a.getMembershipId() != null, details.progress(), sections, invite,
-                hr ? timeline(a) : List.of(), journey(details), a.getJobPositionId(), a.getJobLevel());
+                hr ? timeline(a) : List.of(), journey(details), a.getJobPositionId(), a.getJobLevel(),
+                a.getGroupId());
     }
 
     /** O caminho da admissão (DEC-RH-99): calculado do estado, igual para todos os públicos. */

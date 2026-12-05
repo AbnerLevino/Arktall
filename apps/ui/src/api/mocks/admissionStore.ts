@@ -15,7 +15,10 @@ import type {
   AdmissionSummary,
   FormCode,
   InvitePreview,
+  GroupResponse,
+  GroupStartedResponse,
   JobLevel,
+  StartGroupRequest,
   ItemStatus,
   Progress,
   RecordView,
@@ -66,6 +69,7 @@ interface StoredAdmission {
   firstDayNotes: string | null;
   jobPositionId?: string | null;
   jobLevel?: JobLevel | null;
+  groupId?: string | null;
   createdAt: string;
   submittedAt: string | null;
   exportedAt: string | null;
@@ -87,7 +91,16 @@ interface StoredRecord {
   transportVoucherOptIn: boolean | null;
 }
 
+interface StoredGroup {
+  id: string;
+  companyId: string;
+  name: string;
+  employmentType: EmploymentType;
+  startDate: string;
+}
+
 interface State {
+  groups?: StoredGroup[];
   admissions: StoredAdmission[];
   records: Record<string, StoredRecord>;
   files: Record<string, { name: string; type: string; base64: string }>;
@@ -480,6 +493,7 @@ function summary(a: StoredAdmission): AdmissionSummary {
     status: a.status,
     progress: p,
     startsSoonWithPending: a.status !== 'CONCLUDED' && a.status !== 'CANCELLED' && p.pending > 0 && soon,
+    groupId: a.groupId ?? null,
   };
 }
 
@@ -556,6 +570,7 @@ function detail(a: StoredAdmission, audience: Audience): AdmissionDetail {
     }),
     jobPositionId: a.jobPositionId ?? null,
     jobLevel: a.jobLevel ?? null,
+    groupId: a.groupId ?? null,
   };
 }
 
@@ -607,6 +622,42 @@ export function startAdmission(companyId: string, v: Viewer | null, body: StartA
   const a = newAdmission({ ...body, jobTitle: position?.name ?? body.jobTitle, companyId, role: body.role ?? 'MEMBER' }, hr.name);
   state.admissions.push(a);
   return commit({ admission: detail(a, 'HR'), inviteLink: `${origin}/convite/${a.invite!.token}`, inviteExpiresAt: a.invite!.expiresAt });
+}
+
+/** Turma (DEC-RH-101): tudo ou nada, como a transação do AdmissionService.startGroup. */
+export function startGroup(companyId: string, v: Viewer | null, body: StartGroupRequest, origin: string): GroupStartedResponse {
+  requireEmployee(v, ['HR', 'ADMIN']);
+  if (!body.name?.trim()) throw new MockError(422, 'Dê um nome à turma.');
+  if (!body.people || body.people.length < 2) {
+    throw new MockError(422, 'Uma turma tem ao menos duas pessoas; para uma só, use a admissão comum.');
+  }
+  if (new Set(body.people.map((p) => p.email.trim().toLowerCase())).size < body.people.length) {
+    throw new MockError(422, 'Há e-mails repetidos na turma.');
+  }
+  const snapshot = JSON.stringify(state);
+  try {
+    const group: StoredGroup = { id: uid('grp'), companyId, name: body.name.trim(), employmentType: body.terms.employmentType, startDate: body.terms.startDate };
+    const admissions = body.people.map((p) => {
+      const started = startAdmission(companyId, v, { ...body.terms, inviteeName: p.name, inviteeEmail: p.email, startDate: p.startDate || body.terms.startDate }, origin);
+      const stored = state.admissions.find((a) => a.id === started.admission.id)!;
+      stored.groupId = group.id;
+      return { ...started, admission: { ...started.admission, groupId: group.id } };
+    });
+    state.groups = [...(state.groups ?? []), group];
+    return commit({ id: group.id, name: group.name, admissions });
+  } catch (e) {
+    state = JSON.parse(snapshot) as State;
+    save();
+    throw e;
+  }
+}
+
+export function getGroup(companyId: string, v: Viewer | null, groupId: string): GroupResponse {
+  const viewerOk = requireEmployee(v, ['HR', 'ADMIN', 'MANAGER']);
+  const group = state.groups?.find((g) => g.id === groupId && g.companyId === companyId);
+  if (!group) throw new MockError(404, 'Admissão não encontrada.');
+  const admissions = listAdmissions(companyId, viewerOk).filter((a) => a.groupId === groupId);
+  return { id: group.id, name: group.name, employmentType: group.employmentType, startDate: group.startDate, admissions };
 }
 
 export function reissueInvite(companyId: string, v: Viewer | null, id: string, origin: string) {

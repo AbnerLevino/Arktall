@@ -45,6 +45,7 @@ import java.util.stream.Collectors;
 public class AdmissionService {
 
     public static final String ENTITY = "admission";
+    static final String GROUP_ENTITY = "admission_group";
 
     private final AdmissionRepository admissionRepository;
     private final AdmissionItemRepository itemRepository;
@@ -60,13 +61,15 @@ public class AdmissionService {
     private final AdmissionAccess access;
     private final ContractCombos combos;
     private final JobPositionService positions;
+    private final AdmissionGroupRepository groupRepository;
 
     public AdmissionService(AdmissionRepository admissionRepository, AdmissionItemRepository itemRepository,
                             AdmissionRequirementRepository requirementRepository, RequirementCatalog catalog,
                             InviteService inviteService, DepartmentService departmentService,
                             MembershipService membershipService, MembershipRepository membershipRepository,
                             PersonDirectory personDirectory, AuditService auditService, DomainEventPublisher events,
-                            AdmissionAccess access, ContractCombos combos, JobPositionService positions) {
+                            AdmissionAccess access, ContractCombos combos, JobPositionService positions,
+                            AdmissionGroupRepository groupRepository) {
         this.admissionRepository = admissionRepository;
         this.itemRepository = itemRepository;
         this.requirementRepository = requirementRepository;
@@ -81,6 +84,7 @@ public class AdmissionService {
         this.access = access;
         this.combos = combos;
         this.positions = positions;
+        this.groupRepository = groupRepository;
     }
 
     /**
@@ -148,6 +152,45 @@ public class AdmissionService {
         events.publish(companyId, AdmissionEvents.STARTED, AdmissionEvents.AGGREGATE, admission.getId(),
                 payload(admission));
         return new Started(admission, invite.link(), invite.invite().getExpiresAt());
+    }
+
+    /**
+     * Turma (DEC-RH-101): várias admissões com os mesmos termos, numa transação só — ou todas nascem, ou nenhuma.
+     * Cada pessoa ganha a sua admissão, o seu convite e o seu caminho; a turma só as amarra.
+     */
+    @Transactional
+    public GroupStarted startGroup(CompanyContext hr, String name, StartAdmission terms, List<GroupPerson> people) {
+        if (name == null || name.isBlank()) {
+            throw new AdmissionRuleException("Dê um nome à turma.");
+        }
+        if (people == null || people.size() < 2) {
+            throw new AdmissionRuleException("Uma turma tem ao menos duas pessoas; para uma só, use a admissão comum.");
+        }
+        long distinct = people.stream().map(p -> p.email() == null ? "" : p.email().strip().toLowerCase())
+                .distinct().count();
+        if (distinct < people.size()) {
+            throw new AdmissionRuleException("Há e-mails repetidos na turma.");
+        }
+        AdmissionGroup group = groupRepository.save(new AdmissionGroup(UUID.randomUUID(), hr.companyId(),
+                name.strip(), terms.terms().employmentType(), terms.startDate(), hr.membership().getId(),
+                Instant.now()));
+        List<Started> started = people.stream().map(person -> {
+            Started s = start(hr, terms.forPerson(person.name(), person.email(), person.startDate()));
+            s.admission().joinGroup(group.getId());
+            return s;
+        }).toList();
+        auditService.record(hr.companyId(), actor(hr), AuditAction.CREATE, GROUP_ENTITY, group.getId(),
+                Map.of("name", group.getName(), "people", started.size()));
+        return new GroupStarted(group, started);
+    }
+
+    @Transactional(readOnly = true)
+    public GroupOverview group(CompanyContext viewer, UUID groupId) {
+        AdmissionGroup group = groupRepository.findByIdAndCompanyId(groupId, viewer.companyId())
+                .orElseThrow(() -> new AdmissionNotFoundException());
+        List<Overview> admissions = list(viewer, null).stream()
+                .filter(o -> groupId.equals(o.admission().getGroupId())).toList();
+        return new GroupOverview(group, admissions);
     }
 
     /** Gera um link novo (o anterior deixa de valer). Só antes de o admitido aceitar. */
@@ -312,6 +355,21 @@ public class AdmissionService {
     public record StartAdmission(String inviteeName, String inviteeEmail, MembershipRole role, ContractTerms terms,
                                  UUID departmentId, UUID managerMembershipId, LocalDate startDate,
                                  String firstDayNotes, UUID jobPositionId, JobLevel jobLevel) {
+
+        StartAdmission forPerson(String name, String email, LocalDate personStartDate) {
+            return new StartAdmission(name, email, role, terms, departmentId, managerMembershipId,
+                    personStartDate == null ? startDate : personStartDate, firstDayNotes, jobPositionId, jobLevel);
+        }
+    }
+
+    /** Uma pessoa da turma; a data de início é opcional (vazia = a da turma). */
+    public record GroupPerson(String name, String email, LocalDate startDate) {
+    }
+
+    public record GroupStarted(AdmissionGroup group, List<Started> admissions) {
+    }
+
+    public record GroupOverview(AdmissionGroup group, List<Overview> admissions) {
     }
 
     public record Started(Admission admission, String inviteLink, Instant inviteExpiresAt) {

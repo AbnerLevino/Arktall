@@ -52,6 +52,9 @@ public class Admission {
     @Column(name = "job_position_id")
     private UUID jobPositionId;
 
+    @Column(name = "group_id")
+    private UUID groupId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "job_level", length = 20)
     private JobLevel jobLevel;
@@ -223,6 +226,14 @@ public class Admission {
 
     public JobLevel getJobLevel() {
         return jobLevel;
+    }
+
+    public UUID getGroupId() {
+        return groupId;
+    }
+
+    void joinGroup(UUID groupId) {
+        this.groupId = groupId;
     }
 
     /** Cargo do catálogo e nível (DEC-RH-100); o nome do cargo vira o job_title dos documentos. */
