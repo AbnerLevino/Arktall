@@ -1087,6 +1087,10 @@ por padrão, CI, contrato entre telas e backend, operação básica. Decisões a
   `[skip ci]` na mensagem do commit.
 - Hoje o CI é **alarme** (avisa depois que entrou na `main`). Vira **portão** (bloqueia o merge) quando houver pull
   request e proteção da `main` — quando entrar outra pessoa.
+- **Testcontainers 1.21.4 (2026-12-05, aprovado pelo fundador):** o Docker 29 das máquinas do GitHub Actions recusa o
+  cliente do Testcontainers 1.19.8 que vem com o Boot 3.3.4 ("client version 1.32 is too old"), e o CI do backend
+  quebrava. A propriedade `testcontainers.version` no `apps/api/pom.xml` sobe só essa dependência de teste; a 1.21.4
+  negocia a versão da API do Docker. Sai quando o Spring Boot for atualizado (pendência registrada no `claudedoc.md`).
 
 ### DEC-RH-80 — Spring Security negando por padrão · `DECIDIDO` (2026-12-03)
 - **Antes:** a autenticação era opcional por rota — protegida quando o controller declarava um contexto
