@@ -59,7 +59,7 @@ export const catalog: MockRequirement[] = [
   r('SERVICE_AGREEMENT', 'CONTRACT', 'Contrato de prestação de serviços', 'Gerado pelo RH com o escopo e o valor combinados.', 'GENERATED_DOCUMENT', true, 10, ['CONTRACTOR'], { templateCode: 'SERVICE_AGREEMENT' }),
   r('REGISTRATION_SHEET', 'CONTRACT', 'Ficha de registro', 'Gerada dos seus dados; é o registro do emprego que a lei exige.', 'GENERATED_DOCUMENT', true, 20, EMP, { templateCode: 'REGISTRATION_SHEET' }),
   r('EQUIPMENT_TERM', 'CONTRACT', 'Termo de responsabilidade de equipamento', 'Se você receber notebook ou outro equipamento, o RH gera o termo e você confirma o recebimento aqui.', 'ACKNOWLEDGEMENT', false, 30, ALL, { templateCode: 'EQUIPMENT_TERM' }),
-  r('ASO', 'HEALTH', 'Exame admissional (ASO)', 'O atestado de saúde ocupacional é obrigatório antes do início (NR-7). O RH indica a clínica.', 'FILE', true, 10, EMP),
+  r('ASO', 'HEALTH', 'Exame admissional (ASO)', 'O atestado de saúde ocupacional é obrigatório antes do início (NR-7). O RH indica a clínica.', 'FILE', true, 10, [...EMP, 'INTERN']),
   r('BENEFITS', 'BENEFITS', 'Vale-transporte', 'Diga se quer receber vale-transporte. Por lei, pode haver desconto de até 6% do salário.', 'FORM_SECTION', true, 10, EMP, { formCode: 'BENEFITS' }),
   r('DEPENDENTS', 'DEPENDENTS', 'Dependentes', 'Para salário-família e imposto de renda. Pedimos o mínimo sobre cada dependente. Se não tiver, é só confirmar.', 'FORM_SECTION', true, 10, EMP, { formCode: 'DEPENDENTS' }),
   r('BANK_ACCOUNT', 'BANK', 'Dados bancários', 'Conta para receber o pagamento. No PJ, a conta da sua empresa.', 'FORM_SECTION', true, 10, [...EMP, 'INTERN', 'CONTRACTOR'], { formCode: 'BANK_ACCOUNT' }),

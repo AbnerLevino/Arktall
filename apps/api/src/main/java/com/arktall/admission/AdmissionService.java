@@ -8,6 +8,9 @@ import com.arktall.admission.requirement.AdmissionRequirementRepository;
 import com.arktall.admission.requirement.RequirementCatalog;
 import com.arktall.company.department.DepartmentService;
 import com.arktall.core.audit.Actor;
+import com.arktall.company.position.JobLevel;
+import com.arktall.company.position.JobPosition;
+import com.arktall.company.position.JobPositionService;
 import com.arktall.core.audit.AuditAction;
 import com.arktall.core.audit.AuditService;
 import com.arktall.identity.person.PersonDirectory;
@@ -55,13 +58,15 @@ public class AdmissionService {
     private final AuditService auditService;
     private final DomainEventPublisher events;
     private final AdmissionAccess access;
+    private final ContractCombos combos;
+    private final JobPositionService positions;
 
     public AdmissionService(AdmissionRepository admissionRepository, AdmissionItemRepository itemRepository,
                             AdmissionRequirementRepository requirementRepository, RequirementCatalog catalog,
                             InviteService inviteService, DepartmentService departmentService,
                             MembershipService membershipService, MembershipRepository membershipRepository,
                             PersonDirectory personDirectory, AuditService auditService, DomainEventPublisher events,
-                            AdmissionAccess access) {
+                            AdmissionAccess access, ContractCombos combos, JobPositionService positions) {
         this.admissionRepository = admissionRepository;
         this.itemRepository = itemRepository;
         this.requirementRepository = requirementRepository;
@@ -74,6 +79,8 @@ public class AdmissionService {
         this.auditService = auditService;
         this.events = events;
         this.access = access;
+        this.combos = combos;
+        this.positions = positions;
     }
 
     /**
@@ -111,12 +118,23 @@ public class AdmissionService {
             throw new AdmissionRuleException("Já existe uma admissão em andamento para esse e-mail.");
         }
 
+        // O combo do tipo de contrato (DEC-RH-100): precisa estar ligado na empresa, e só as etapas ativas geram itens.
+        ContractCombos.Combo combo = combos.combo(companyId, command.terms().employmentType());
+        if (!combo.enabled()) {
+            throw new AdmissionRuleException("Este tipo de contrato não está ligado na empresa. Ligue o combo em "
+                    + "Configurações do RH.");
+        }
+        JobPosition position = command.jobPositionId() == null ? null
+                : positions.findActive(companyId, command.jobPositionId());
+
         Instant now = Instant.now();
         Admission admission = admissionRepository.save(new Admission(UUID.randomUUID(), companyId,
                 command.inviteeName().strip(), email, command.role() == null ? MembershipRole.MEMBER : command.role(),
                 command.terms(), command.departmentId(), command.managerMembershipId(), command.startDate(),
                 command.firstDayNotes(), hr.membership().getId(), now));
-        List<AdmissionRequirement> requirements = catalog.forEmploymentType(command.terms().employmentType());
+        admission.assignPosition(position == null ? null : position.getId(),
+                position == null ? null : position.getName(), command.jobLevel());
+        List<AdmissionRequirement> requirements = combo.requirements();
         requirements.forEach(requirement -> itemRepository.save(new AdmissionItem(UUID.randomUUID(), companyId,
                 admission.getId(), requirement, now)));
         InviteService.IssuedInvite invite = inviteService.issueForAdmission(companyId, admission.getId(), email,
@@ -293,7 +311,7 @@ public class AdmissionService {
 
     public record StartAdmission(String inviteeName, String inviteeEmail, MembershipRole role, ContractTerms terms,
                                  UUID departmentId, UUID managerMembershipId, LocalDate startDate,
-                                 String firstDayNotes) {
+                                 String firstDayNotes, UUID jobPositionId, JobLevel jobLevel) {
     }
 
     public record Started(Admission admission, String inviteLink, Instant inviteExpiresAt) {

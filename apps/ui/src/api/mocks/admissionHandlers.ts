@@ -4,6 +4,7 @@
 import { delay, http, HttpResponse } from 'msw';
 import { currentPersona, currentPersonaId, personaForEmail, switchPersona } from './persona';
 import * as store from './admissionStore';
+import * as combos from './comboStore';
 
 const viewer = (companyId: string) => store.viewerIn(companyId, currentPersonaId());
 
@@ -38,7 +39,34 @@ const cid = (p: Record<string, unknown>) => String(p.companyId);
 const aid = (p: Record<string, unknown>) => String(p.admissionId);
 const iid = (p: Record<string, unknown>) => String(p.itemId);
 
+/** Só RH e administrador mexem nos combos (como o @RequireRole do ContractComboController). */
+function hrOnly(companyId: string) {
+  const v = viewer(companyId);
+  if (!v || v.membership.type !== 'EMPLOYEE' || (v.membership.role !== 'HR' && v.membership.role !== 'ADMIN')) {
+    throw new store.MockError(403, 'Sem permissão nesta empresa.');
+  }
+}
+
+function anyMember(companyId: string) {
+  if (!viewer(companyId)) throw new store.MockError(403, 'Sem permissão nesta empresa.');
+}
+
 export const admissionHandlers = [
+  // Combos de contrato e cargos (DEC-RH-100)
+  http.get(`${C}/contract-combos`, async ({ params }) => {
+    await delay(100);
+    return run(() => (hrOnly(cid(params)), combos.listCombos(cid(params))));
+  }),
+  http.put(`${C}/contract-combos/:type`, async ({ params, request }) => {
+    const body = await request.json();
+    return run(() => (hrOnly(cid(params)), combos.updateCombo(cid(params), params.type as never, body as never)));
+  }),
+  http.get(`${C}/job-positions`, async ({ params }) => run(() => (anyMember(cid(params)), combos.listPositions(cid(params))))),
+  http.post(`${C}/job-positions`, async ({ params, request }) => {
+    const body = await request.json();
+    return run(() => (hrOnly(cid(params)), combos.createPosition(cid(params), body as never)));
+  }),
+
   http.get(`${C}/admissions`, async ({ params, request }) => {
     await delay(120);
     return run(() => store.listAdmissions(cid(params), viewer(cid(params)), new URL(request.url).searchParams.get('status')));

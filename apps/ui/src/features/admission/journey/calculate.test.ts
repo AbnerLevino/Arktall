@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EmploymentType } from '@/api/types';
 import type { AdmissionStatus, ItemStatus, RequirementSection } from '../types';
-import { calculateJourney, type ItemFact } from './calculate';
+import { calculateJourney, type ItemFact, type StepRules } from './calculate';
 import type { Journey, StepCode } from './types';
 
 const TODAY = '2026-12-05';
@@ -21,8 +21,15 @@ const clt = (collection: ItemStatus, aso: ItemStatus, contract: ItemStatus): Ite
   { section: 'FIRST_DAY', kind: 'ACKNOWLEDGEMENT', required: false, status: 'PENDING' },
 ];
 
+/** As mesmas regras do seed da V23 (contract_step_rule). */
+const rules = (type: EmploymentType): StepRules => {
+  if (['CLT', 'CLT_TRIAL', 'CLT_FIXED_TERM', 'APPRENTICE'].includes(type)) return { proposal: true, registrationEvent: 'S-2200', registrationDueDaysBefore: 1 };
+  if (type === 'INTERN') return { proposal: true, registrationEvent: 'S-2300', registrationDueDaysBefore: null };
+  return { proposal: type !== 'TEMPORARY', registrationEvent: null, registrationDueDaysBefore: null };
+};
+
 const calc = (status: AdmissionStatus, employmentType: EmploymentType, inviteAccepted: boolean, items: ItemFact[]) =>
-  calculateJourney({ status, employmentType, startDate: START, inviteAccepted, items, today: TODAY });
+  calculateJourney({ status, employmentType, startDate: START, inviteAccepted, items, rules: rules(employmentType), today: TODAY });
 
 const codes = (j: Journey) => j.steps.map((s) => s.code);
 const step = (j: Journey, code: StepCode) => j.steps.find((s) => s.code === code)!;

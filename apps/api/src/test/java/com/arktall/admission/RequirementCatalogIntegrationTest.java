@@ -40,7 +40,8 @@ class RequirementCatalogIntegrationTest extends PostgresTestBase {
                 .contains("PERSONAL_DATA", "ASO", "EMPLOYMENT_CONTRACT", "REGISTRATION_SHEET", "DEPENDENTS")
                 .doesNotContain("ENROLLMENT_PROOF", "CNPJ_CARD", "SERVICE_AGREEMENT");
         assertThat(intern).extracting(AdmissionRequirement::getCode)
-                .contains("ENROLLMENT_PROOF", "INTERNSHIP_AGREEMENT").doesNotContain("ASO", "EMPLOYMENT_CONTRACT");
+                // O ASO é candidato no estágio: quem decide se entra é o combo (exame opcional, DEC-RH-100).
+                .contains("ENROLLMENT_PROOF", "INTERNSHIP_AGREEMENT", "ASO").doesNotContain("EMPLOYMENT_CONTRACT");
         // PJ não é tratado como funcionário: sem ASO, sem dependentes, sem dados para o eSocial
         assertThat(pj).extracting(AdmissionRequirement::getCode)
                 .contains("CNPJ_CARD", "SERVICE_AGREEMENT", "BANK_ACCOUNT")

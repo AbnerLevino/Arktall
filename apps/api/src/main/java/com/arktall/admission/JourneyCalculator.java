@@ -23,10 +23,10 @@ import java.util.Map;
  *
  * <p>O que se aplica a cada tipo de contrato vem de dois lugares:
  * <ul>
- *   <li><b>Exame, assinaturas e itens</b>: do catálogo de exigências ({@code admission_requirement}), que já é dado
- *       por tipo de contrato. A etapa existe quando a admissão tem itens dela;</li>
- *   <li><b>Proposta e registro</b>: de {@link #registrationEvent} e {@link #hasProposal}, regra da lei no código por
- *       enquanto. Vira dado (seed versionado) na fatia 5, quando registro e exame ganham comportamento próprio.</li>
+ *   <li><b>Exame, assinaturas e itens</b>: dos itens da admissão, criados do catálogo conforme as etapas ativas do
+ *       combo ({@link ContractCombos}) no dia em que a admissão começou;</li>
+ *   <li><b>Proposta e registro</b>: das regras vigentes da plataforma ({@code contract_step_rule}, V23), recebidas
+ *       prontas em {@link Input#rules()}.</li>
  * </ul>
  */
 public final class JourneyCalculator {
@@ -40,31 +40,12 @@ public final class JourneyCalculator {
 
     /** Fotografia da admissão para o cálculo; {@code today} entra de fora para o teste controlar o tempo. */
     public record Input(AdmissionStatus status, EmploymentType employmentType, LocalDate startDate,
-                        boolean inviteAccepted, List<ItemFact> items, LocalDate today) {
+                        boolean inviteAccepted, List<ItemFact> items, ContractCombos.StepRules rules,
+                        LocalDate today) {
     }
 
-    /** Evento do eSocial que registra a pessoa; {@code null} quando o tipo não tem registro (PJ, temporário). */
-    public static String registrationEvent(EmploymentType type) {
-        if (type.isEmployment()) {
-            return "S-2200";
-        }
-        return type == EmploymentType.INTERN ? "S-2300" : null;
-    }
-
-    /** Temporário vem da agência: não há proposta da empresa, só cadastro (DEC-RH-99). */
-    public static boolean hasProposal(EmploymentType type) {
-        return type != EmploymentType.TEMPORARY;
-    }
-
-    /**
-     * Prazo do registro. S-2200: até o dia anterior ao início. S-2300: a validar com contador (P-6), sem prazo por
-     * enquanto.
-     */
-    static LocalDate registrationDue(String event, LocalDate startDate) {
-        return "S-2200".equals(event) ? startDate.minusDays(1) : null;
-    }
-
-    static StepCode stepOf(RequirementSection section) {
+    /** A etapa a que um item pertence, pela seção do catálogo. */
+    public static StepCode stepOf(RequirementSection section) {
         return switch (section) {
             case PERSONAL, DOCUMENTS, BENEFITS, DEPENDENTS, BANK -> StepCode.COLLECTION;
             case HEALTH -> StepCode.MEDICAL_EXAM;
@@ -86,7 +67,7 @@ public final class JourneyCalculator {
 
         List<Step> steps = new ArrayList<>();
         boolean proposalDone = in.inviteAccepted() || concluded;
-        if (hasProposal(in.employmentType())) {
+        if (in.rules().proposal()) {
             steps.add(proposalDone ? done(StepCode.PROPOSAL, 0, 0, null, null)
                     : new Step(StepCode.PROPOSAL, StepState.IN_PROGRESS, Party.ADMITTEE, null, null, 0, 0, null));
         }
@@ -121,9 +102,10 @@ public final class JourneyCalculator {
         }
 
         boolean beforeRegistrationDone = steps.stream().allMatch(s -> s.state() == StepState.DONE);
-        String event = registrationEvent(in.employmentType());
+        String event = in.rules().registrationEvent();
         if (event != null) {
-            LocalDate due = registrationDue(event, in.startDate());
+            Integer days = in.rules().registrationDueDaysBefore();
+            LocalDate due = days == null ? null : in.startDate().minusDays(days);
             if (concluded) {
                 steps.add(done(StepCode.REGISTRATION, 0, 0, due, event));
             } else if (in.status() == AdmissionStatus.WITH_ACCOUNTANT) {

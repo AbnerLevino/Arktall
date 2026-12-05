@@ -51,7 +51,19 @@ class JourneyCalculatorTest {
     }
 
     private static Journey calc(AdmissionStatus status, EmploymentType type, boolean accepted, List<ItemFact> items) {
-        return JourneyCalculator.calculate(new Input(status, type, START, accepted, items, TODAY));
+        return JourneyCalculator.calculate(new Input(status, type, START, accepted, items, rules(type), TODAY));
+    }
+
+    /** As mesmas regras do seed da V23 (contract_step_rule). */
+    static ContractCombos.StepRules rules(EmploymentType type) {
+        if (type.isEmployment()) {
+            return new ContractCombos.StepRules(true, "S-2200", 1);
+        }
+        return switch (type) {
+            case INTERN -> new ContractCombos.StepRules(true, "S-2300", null);
+            case TEMPORARY -> new ContractCombos.StepRules(false, null, null);
+            default -> new ContractCombos.StepRules(true, null, null);
+        };
     }
 
     private static List<StepCode> codes(Journey j) {

@@ -2,7 +2,7 @@
 // AdmissionController.java, MyAdmissionController.java, RecordView.java e AdmissionHomeController.java.
 
 import type { EmploymentType, Id, IsoDate, IsoInstant, MembershipRole } from '@/api/types';
-import type { Journey } from './journey/types';
+import type { Journey, StepCode } from './journey/types';
 
 export type AdmissionStatus = 'AWAITING_ADMITTEE' | 'IN_REVIEW' | 'RETURNED' | 'WITH_ACCOUNTANT' | 'CONCLUDED' | 'CANCELLED';
 export type ItemStatus = 'PENDING' | 'SUBMITTED' | 'APPROVED' | 'RETURNED' | 'WAIVED';
@@ -114,6 +114,9 @@ export interface AdmissionDetail {
   timeline: TimelineEntry[];
   /** O caminho da admissão, calculado pelo servidor (DEC-RH-99). */
   journey: Journey;
+  /** Cargo do catálogo e nível (DEC-RH-100). */
+  jobPositionId: Id | null;
+  jobLevel: JobLevel | null;
 }
 
 export interface StartAdmissionRequest {
@@ -130,6 +133,8 @@ export interface StartAdmissionRequest {
   departmentId: Id | null;
   managerMembershipId: Id | null;
   firstDayNotes: string | null;
+  jobPositionId?: Id | null;
+  jobLevel?: JobLevel | null;
 }
 
 export interface StartedResponse {
@@ -175,4 +180,52 @@ export interface AdmissionHome {
   awaitingAdmittee: number;
   startingSoon: { admissionId: Id; name: string; startDate: IsoDate; pendingItems: number; status: AdmissionStatus }[];
   arrivingInMyTeam: { admissionId: Id; name: string; jobTitle: string | null; startDate: IsoDate; departmentId: Id | null; ready: boolean }[];
+}
+
+// ---------- Combos de contrato e cargos (DEC-RH-100), espelhando ContractComboController e JobPositionController ----------
+
+export type JobLevel = 'JUNIOR' | 'MID' | 'SENIOR' | 'SPECIALIST';
+export type StepMode = 'REQUIRED' | 'OPTIONAL';
+
+export interface ComboStep {
+  code: StepCode;
+  /** REQUIRED: a lei ou o contrato exigem (a empresa não desliga); OPTIONAL: política da empresa. */
+  mode: StepMode;
+  active: boolean;
+  esocialEvent: string | null;
+  dueDaysBeforeStart: number | null;
+  legalBasis: string | null;
+}
+
+export interface ComboRequirement {
+  code: string;
+  label: string;
+  section: RequirementSection;
+  kind: RequirementKind;
+  required: boolean;
+  step: StepCode;
+}
+
+export interface ComboResponse {
+  employmentType: EmploymentType;
+  enabled: boolean;
+  steps: ComboStep[];
+  requirements: ComboRequirement[];
+  /** Só no contrato de experiência. */
+  trialFirstDays: number | null;
+  trialSecondDays: number | null;
+}
+
+export interface UpdateComboRequest {
+  enabled: boolean;
+  medicalExam?: boolean | null;
+  signatures?: boolean | null;
+  trialFirstDays?: number | null;
+  trialSecondDays?: number | null;
+}
+
+export interface JobPositionResponse {
+  id: Id;
+  name: string;
+  family: string | null;
 }

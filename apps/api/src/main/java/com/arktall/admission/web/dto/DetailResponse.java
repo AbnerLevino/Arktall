@@ -2,6 +2,7 @@ package com.arktall.admission.web.dto;
 
 import com.arktall.admission.AdmissionStatus;
 import com.arktall.admission.Journey;
+import com.arktall.company.position.JobLevel;
 import com.arktall.admission.Progress;
 import com.arktall.membership.MembershipRole;
 import com.arktall.membership.contract.EmploymentType;
@@ -20,5 +21,5 @@ public record DetailResponse(UUID id, String inviteeName, String inviteeEmail, A
                              Instant concludedAt, Instant cancelledAt, String cancelReason,
                              boolean inviteAccepted, Progress progress, List<SectionResponse> sections,
                              InviteResponse invite, List<TimelineEntry> timeline,
-                             Journey journey) {
+                             Journey journey, UUID jobPositionId, JobLevel jobLevel) {
 }

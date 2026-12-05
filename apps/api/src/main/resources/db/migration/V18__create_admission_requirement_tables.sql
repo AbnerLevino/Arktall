@@ -109,7 +109,8 @@ insert into seed_requirement values
      'CLT,CLT_TRIAL,CLT_FIXED_TERM,APPRENTICE,INTERN,TEMPORARY,CONTRACTOR'),
     ('ASO', 'HEALTH', 'Exame admissional (ASO)',
      'O atestado de saúde ocupacional é obrigatório antes do início (NR-7). O RH indica a clínica.',
-     'FILE', null, 'ASO', null, true, 10, 'CLT,CLT_TRIAL,CLT_FIXED_TERM,APPRENTICE'),
+     'FILE', null, 'ASO', null, true, 10, 'CLT,CLT_TRIAL,CLT_FIXED_TERM,APPRENTICE,INTERN'),
+     -- INTERN: o exame no estágio é política da empresa (contract_step_rule OPTIONAL, desligado por padrão, V23).
     ('BENEFITS', 'BENEFITS', 'Vale-transporte',
      'Diga se quer receber vale-transporte. Por lei, pode haver desconto de até 6% do salário.',
      'FORM_SECTION', 'BENEFITS', null, null, true, 10, 'CLT,CLT_TRIAL,CLT_FIXED_TERM,APPRENTICE'),

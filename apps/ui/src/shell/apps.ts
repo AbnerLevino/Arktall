@@ -14,6 +14,7 @@ import {
   Sparkles,
   UserMinus,
   UserPlus,
+  Settings2,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -83,6 +84,7 @@ export const apps: AppDef[] = [
       { label: 'Admissões', path: 'admissoes', icon: UserPlus },
       { label: 'Contratos', path: 'contratos', icon: FileText, soon: true },
       { label: 'Desligamentos', path: 'desligamentos', icon: UserMinus, soon: true },
+      { label: 'Configurações', path: 'configuracoes', icon: Settings2 },
     ],
   },
   {

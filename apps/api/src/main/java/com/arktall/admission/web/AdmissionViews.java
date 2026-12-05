@@ -3,6 +3,7 @@ package com.arktall.admission.web;
 import com.arktall.admission.Admission;
 import com.arktall.admission.AdmissionItem;
 import com.arktall.admission.AdmissionService;
+import com.arktall.admission.ContractCombos;
 import com.arktall.admission.ItemView;
 import com.arktall.admission.Journey;
 import com.arktall.admission.JourneyCalculator;
@@ -56,16 +57,18 @@ public class AdmissionViews {
     private final AuditService auditService;
     private final InviteService inviteService;
     private final PersonDirectory personDirectory;
+    private final ContractCombos combos;
 
     public AdmissionViews(AdmissionService admissionService, DocumentService documentService,
                           FileService fileService, AuditService auditService, InviteService inviteService,
-                          PersonDirectory personDirectory) {
+                          PersonDirectory personDirectory, ContractCombos combos) {
         this.admissionService = admissionService;
         this.documentService = documentService;
         this.fileService = fileService;
         this.auditService = auditService;
         this.inviteService = inviteService;
         this.personDirectory = personDirectory;
+        this.combos = combos;
     }
 
     public enum Audience { HR, MANAGER, ADMITTEE }
@@ -128,18 +131,19 @@ public class AdmissionViews {
                 money ? a.getContractValue() : null, a.getFirstDayNotes(), a.getCreatedAt(), a.getSubmittedAt(),
                 a.getExportedAt(), a.getConcludedAt(), a.getCancelledAt(), hr || admittee ? a.getCancelReason() : null,
                 a.getMembershipId() != null, details.progress(), sections, invite,
-                hr ? timeline(a) : List.of(), journey(details));
+                hr ? timeline(a) : List.of(), journey(details), a.getJobPositionId(), a.getJobLevel());
     }
 
     /** O caminho da admissão (DEC-RH-99): calculado do estado, igual para todos os públicos. */
-    public static Journey journey(AdmissionService.Details details) {
+    public Journey journey(AdmissionService.Details details) {
         Admission a = details.admission();
         List<JourneyCalculator.ItemFact> facts = details.items().stream()
                 .map(v -> new JourneyCalculator.ItemFact(v.requirement().getSection(), v.requirement().getKind(),
                         v.item().isRequired(), v.item().getStatus()))
                 .toList();
         return JourneyCalculator.calculate(new JourneyCalculator.Input(a.getStatus(), a.getEmploymentType(),
-                a.getStartDate(), a.getMembershipId() != null, facts, LocalDate.now()));
+                a.getStartDate(), a.getMembershipId() != null, facts, combos.stepRules(a.getEmploymentType()),
+                LocalDate.now()));
     }
 
     private List<TimelineEntry> timeline(Admission admission) {

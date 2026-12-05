@@ -8,10 +8,13 @@ import type {
   AdmissionHome,
   AdmissionStatus,
   AdmissionSummary,
+  ComboResponse,
   InvitePreview,
+  JobPositionResponse,
   RecordView,
   StartAdmissionRequest,
   StartedResponse,
+  UpdateComboRequest,
 } from './types';
 
 const base = (companyId: string) => `/api/companies/${companyId}/admissions`;
@@ -146,3 +149,39 @@ export function useAcceptInvite() {
 
 /** Download autorizado de um arquivo (o servidor audita). */
 export const downloadFile = (companyId: string, fileId: string) => apiBlob('GET', `/api/companies/${companyId}/files/${fileId}`);
+
+// ---------- Combos de contrato e cargos (DEC-RH-100) ----------
+
+export const useCombos = (companyId: string, enabled = true) =>
+  useQuery({
+    queryKey: ['contract-combos', companyId],
+    queryFn: () => apiGet<ComboResponse[]>(`/api/companies/${companyId}/contract-combos`),
+    enabled,
+  });
+
+export function useUpdateCombo(companyId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { type: ComboResponse['employmentType']; body: UpdateComboRequest }) =>
+      apiSend<ComboResponse>('PUT', `/api/companies/${companyId}/contract-combos/${v.type}`, v.body),
+    onSuccess: (combo) =>
+      qc.setQueryData<ComboResponse[]>(['contract-combos', companyId], (list) =>
+        list?.map((c) => (c.employmentType === combo.employmentType ? combo : c)),
+      ),
+  });
+}
+
+export const useJobPositions = (companyId: string) =>
+  useQuery({
+    queryKey: ['job-positions', companyId],
+    queryFn: () => apiGet<JobPositionResponse[]>(`/api/companies/${companyId}/job-positions`),
+  });
+
+export function useCreateJobPosition(companyId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string; family: string | null }) =>
+      apiSend<JobPositionResponse>('POST', `/api/companies/${companyId}/job-positions`, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['job-positions', companyId] }),
+  });
+}

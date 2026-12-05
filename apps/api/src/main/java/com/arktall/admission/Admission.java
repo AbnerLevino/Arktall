@@ -1,5 +1,6 @@
 package com.arktall.admission;
 
+import com.arktall.company.position.JobLevel;
 import com.arktall.membership.MembershipRole;
 import com.arktall.membership.contract.ContractTerms;
 import com.arktall.membership.contract.EmploymentType;
@@ -48,8 +49,12 @@ public class Admission {
     @Column(name = "employment_type", nullable = false, length = 20)
     private EmploymentType employmentType;
 
-    @Column(name = "job_function_id")
-    private UUID jobFunctionId;
+    @Column(name = "job_position_id")
+    private UUID jobPositionId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "job_level", length = 20)
+    private JobLevel jobLevel;
 
     @Column(name = "job_title", length = 150)
     private String jobTitle;
@@ -212,8 +217,21 @@ public class Admission {
         return employmentType;
     }
 
-    public UUID getJobFunctionId() {
-        return jobFunctionId;
+    public UUID getJobPositionId() {
+        return jobPositionId;
+    }
+
+    public JobLevel getJobLevel() {
+        return jobLevel;
+    }
+
+    /** Cargo do catálogo e nível (DEC-RH-100); o nome do cargo vira o job_title dos documentos. */
+    void assignPosition(UUID positionId, String positionName, JobLevel level) {
+        this.jobPositionId = positionId;
+        if (positionName != null) {
+            this.jobTitle = positionName;
+        }
+        this.jobLevel = level;
     }
 
     public String getJobTitle() {

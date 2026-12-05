@@ -3,6 +3,8 @@
 // persona (que recarrega a página). Puro: sem MSW, testável no Vitest. Os handlers ficam em admissionHandlers.ts.
 
 import { calculateJourney } from '@/features/admission/journey/calculate';
+import { comboFor, positionIn, stepRules } from './comboStore';
+import { MockError } from './errors';
 import type { EmploymentType, MemberResponse, MembershipRole } from '@/api/types';
 import type {
   AdmissionDetail,
@@ -13,24 +15,18 @@ import type {
   AdmissionSummary,
   FormCode,
   InvitePreview,
+  JobLevel,
   ItemStatus,
   Progress,
   RecordView,
   StartAdmissionRequest,
   TimelineEntry,
 } from '@/features/admission/types';
-import { byCode, forType, SECTION_ORDER } from './catalog';
+import { byCode, SECTION_ORDER } from './catalog';
 import { companies, departmentManagers, members } from './data';
 import { makeZip } from './zip';
 
-export class MockError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export { MockError };
 
 type Audience = 'HR' | 'MANAGER' | 'ADMITTEE';
 
@@ -68,6 +64,8 @@ interface StoredAdmission {
   weeklyHours: number | null;
   contractValue: number | null;
   firstDayNotes: string | null;
+  jobPositionId?: string | null;
+  jobLevel?: JobLevel | null;
   createdAt: string;
   submittedAt: string | null;
   exportedAt: string | null;
@@ -271,7 +269,10 @@ function newAdmission(d: StartData, actorName: string): StoredAdmission {
     concludedAt: null,
     cancelledAt: null,
     cancelReason: null,
-    items: forType(d.employmentType).map((req) => ({
+    jobPositionId: d.jobPositionId ?? null,
+    jobLevel: d.jobLevel ?? null,
+    // Só as etapas ativas do combo geram itens (DEC-RH-100): ex. ASO no estágio quando a empresa liga o exame.
+    items: comboFor(d.companyId, d.employmentType).requirements.map((req) => ({
       id: uid('item'),
       code: req.code,
       required: req.required,
@@ -550,8 +551,11 @@ function detail(a: StoredAdmission, audience: Audience): AdmissionDetail {
       startDate: a.startDate,
       inviteAccepted: a.membershipId !== null,
       items: a.items.map((i) => ({ section: byCode(i.code).section, kind: byCode(i.code).kind, required: i.required, status: i.status })),
+      rules: stepRules(a.employmentType),
       today: new Date().toISOString().slice(0, 10),
     }),
+    jobPositionId: a.jobPositionId ?? null,
+    jobLevel: a.jobLevel ?? null,
   };
 }
 
@@ -596,7 +600,11 @@ export function startAdmission(companyId: string, v: Viewer | null, body: StartA
   if (state.admissions.some((a) => a.companyId === companyId && a.status !== 'CONCLUDED' && a.status !== 'CANCELLED' && a.inviteeEmail.toLowerCase() === email)) {
     throw new MockError(422, 'Já existe uma admissão em andamento para esse e-mail.');
   }
-  const a = newAdmission({ ...body, companyId, role: body.role ?? 'MEMBER' }, hr.name);
+  if (!comboFor(companyId, body.employmentType).enabled) {
+    throw new MockError(422, 'Este tipo de contrato não está ligado na empresa. Ligue o combo em Configurações do RH.');
+  }
+  const position = body.jobPositionId ? positionIn(companyId, body.jobPositionId) : null;
+  const a = newAdmission({ ...body, jobTitle: position?.name ?? body.jobTitle, companyId, role: body.role ?? 'MEMBER' }, hr.name);
   state.admissions.push(a);
   return commit({ admission: detail(a, 'HR'), inviteLink: `${origin}/convite/${a.invite!.token}`, inviteExpiresAt: a.invite!.expiresAt });
 }

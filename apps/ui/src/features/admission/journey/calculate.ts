@@ -18,27 +18,24 @@ export interface JourneyInput {
   startDate: IsoDate;
   inviteAccepted: boolean;
   items: ItemFact[];
+  /** Regras vigentes da plataforma (contract_step_rule, V23): proposta e registro. */
+  rules: StepRules;
   today: IsoDate;
 }
 
-const EMPLOYMENT: EmploymentType[] = ['CLT', 'CLT_TRIAL', 'CLT_FIXED_TERM', 'APPRENTICE'];
-
-export function registrationEvent(type: EmploymentType): string | null {
-  if (EMPLOYMENT.includes(type)) return 'S-2200';
-  return type === 'INTERN' ? 'S-2300' : null;
+export interface StepRules {
+  proposal: boolean;
+  registrationEvent: string | null;
+  registrationDueDaysBefore: number | null;
 }
 
-export const hasProposal = (type: EmploymentType) => type !== 'TEMPORARY';
-
-const dayBefore = (date: IsoDate) => {
+const daysBefore = (date: IsoDate, days: number) => {
   const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
+  d.setUTCDate(d.getUTCDate() - days);
   return d.toISOString().slice(0, 10);
 };
 
-const registrationDue = (event: string, start: IsoDate) => (event === 'S-2200' ? dayBefore(start) : null);
-
-const stepOf = (section: RequirementSection): StepCode => {
+export const stepOf = (section: RequirementSection): StepCode => {
   switch (section) {
     case 'HEALTH':
       return 'MEDICAL_EXAM';
@@ -102,7 +99,7 @@ export function calculateJourney(input: JourneyInput): Journey {
 
   const steps: JourneyStep[] = [];
   const proposalDone = input.inviteAccepted || concluded;
-  if (hasProposal(input.employmentType)) {
+  if (input.rules.proposal) {
     steps.push(proposalDone ? step('PROPOSAL', 'DONE') : step('PROPOSAL', 'IN_PROGRESS', { waitingOn: 'ADMITTEE' }));
   }
 
@@ -131,9 +128,10 @@ export function calculateJourney(input: JourneyInput): Journey {
   }
 
   const beforeRegistrationDone = steps.every((s) => s.state === 'DONE');
-  const event = registrationEvent(input.employmentType);
+  const event = input.rules.registrationEvent;
   if (event) {
-    const due = registrationDue(event, input.startDate);
+    const days = input.rules.registrationDueDaysBefore;
+    const due = days == null ? null : daysBefore(input.startDate, days);
     const base = { dueDate: due, legalBasis: event };
     if (concluded) steps.push(step('REGISTRATION', 'DONE', base));
     else if (input.status === 'WITH_ACCOUNTANT') steps.push(step('REGISTRATION', 'IN_PROGRESS', { ...base, waitingOn: 'ACCOUNTANT' }));

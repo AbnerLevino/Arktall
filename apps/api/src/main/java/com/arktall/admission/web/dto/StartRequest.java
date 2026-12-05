@@ -1,6 +1,7 @@
 package com.arktall.admission.web.dto;
 
 import com.arktall.admission.AdmissionService;
+import com.arktall.company.position.JobLevel;
 import com.arktall.membership.MembershipRole;
 import com.arktall.membership.contract.ContractTerms;
 import com.arktall.membership.contract.EmploymentType;
@@ -27,10 +28,12 @@ public record StartRequest(@NotBlank @Size(max = 150) String inviteeName,
                            LocalDate endDate,
                            UUID departmentId,
                            UUID managerMembershipId,
-                           @Size(max = 1000) String firstDayNotes) {
+                           @Size(max = 1000) String firstDayNotes,
+                           UUID jobPositionId,
+                           JobLevel jobLevel) {
     public AdmissionService.StartAdmission toCommand() {
         return new AdmissionService.StartAdmission(inviteeName, inviteeEmail, role,
                 new ContractTerms(employmentType, jobTitle, salaryAmount, weeklyHours, contractValue, endDate),
-                departmentId, managerMembershipId, startDate, firstDayNotes);
+                departmentId, managerMembershipId, startDate, firstDayNotes, jobPositionId, jobLevel);
     }
 }

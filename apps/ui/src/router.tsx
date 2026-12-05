@@ -1,3 +1,4 @@
+import { HrSettingsPage } from '@/features/admission/settings/HrSettingsPage';
 import { createBrowserRouter, Navigate } from 'react-router';
 import { AdmissionCrumb } from '@/features/admission/AdmissionCrumb';
 import { AdmissionDetailPage } from '@/features/admission/AdmissionDetailPage';
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
       { path: 'organizacao/empresa', element: <CompanyPage /> },
       { path: 'rh', element: <HrOverviewPage /> },
       { path: 'rh/admissoes', element: <AdmissionsPage /> },
+      { path: 'rh/configuracoes', element: <HrSettingsPage /> },
       { path: 'rh/admissoes/nova', element: <NewAdmissionPage />, handle: { crumb: 'Nova admissão' } satisfies RouteHandle },
       {
         path: 'rh/admissoes/:admissionId',
