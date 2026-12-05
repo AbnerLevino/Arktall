@@ -113,7 +113,19 @@ export const admissionHandlers = [
     await delay(150);
     return run(() => store.sendReturnBatch(cid(params), viewer(cid(params)), aid(params)));
   }),
+  http.put(`${A}/medical-exam`, async ({ params, request }) => {
+    const body = await request.json();
+    return run(() => store.scheduleExam(cid(params), viewer(cid(params)), aid(params), body as never));
+  }),
+  http.post(`${A}/medical-exam/result`, async ({ params, request }) => {
+    const body = await request.json();
+    return run(() => store.examResult(cid(params), viewer(cid(params)), aid(params), body as never));
+  }),
   http.get(`${A}/return-message`, async ({ params }) => run(() => store.returnMessage(cid(params), viewer(cid(params)), aid(params), location.origin))),
+  http.post(`${A}/registration-receipt`, async ({ params, request }) => {
+    const f = await fileOf(request);
+    return run(() => store.registrationReceipt(cid(params), viewer(cid(params)), aid(params), f.name, f.type, f.base64));
+  }),
   http.post(`${A}/items/:itemId/files`, async ({ params, request }) => {
     const f = await fileOf(request);
     return run(() => store.uploadSigned(cid(params), viewer(cid(params)), aid(params), iid(params), f.name, f.type, f.base64));
@@ -164,6 +176,7 @@ export const admissionHandlers = [
     const f = await fileOf(request);
     return run(() => store.uploadFile(cid(params), viewer(cid(params)), iid(params), f.name, f.type, f.base64));
   }),
+  http.post(`${M}/items/:itemId/sign`, async ({ params }) => run(() => store.sign(cid(params), viewer(cid(params)), iid(params)))),
   http.post(`${M}/items/:itemId/acknowledge`, async ({ params }) =>
     run(() => store.acknowledge(cid(params), viewer(cid(params)), iid(params))),
   ),

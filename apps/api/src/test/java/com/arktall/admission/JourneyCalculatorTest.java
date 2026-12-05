@@ -51,7 +51,7 @@ class JourneyCalculatorTest {
     }
 
     private static Journey calc(AdmissionStatus status, EmploymentType type, boolean accepted, List<ItemFact> items) {
-        return JourneyCalculator.calculate(new Input(status, type, START, accepted, items, rules(type), TODAY));
+        return JourneyCalculator.calculate(new Input(status, type, START, accepted, items, rules(type), false, TODAY));
     }
 
     /** As mesmas regras do seed da V23 (contract_step_rule). */
@@ -199,5 +199,25 @@ class JourneyCalculatorTest {
         assertThat(j.current()).isNull();
         assertThat(j.next()).isNull();
         assertThat(j.steps()).allMatch(s -> s.waitingOn() == null);
+    }
+
+    @Test
+    void generatedDocumentWaitsForThePersonToSign() {
+        List<ItemFact> items = List.of(form(RequirementSection.PERSONAL, APPROVED),
+                new ItemFact(RequirementSection.CONTRACT, RequirementKind.GENERATED_DOCUMENT, true, SUBMITTED, true));
+        Journey j = calc(AdmissionStatus.IN_REVIEW, EmploymentType.CONTRACTOR, true, items);
+
+        assertThat(step(j, StepCode.SIGNATURES).waitingOn()).isEqualTo(Party.ADMITTEE);
+        assertThat(j.next().kind()).isEqualTo(ActionKind.WAIT_ADMITTEE);
+        assertThat(j.next().count()).isEqualTo(1);
+    }
+
+    @Test
+    void receiptClosesRegistrationAndHrConcludes() {
+        Journey j = JourneyCalculator.calculate(new Input(AdmissionStatus.WITH_ACCOUNTANT, EmploymentType.CLT, START,
+                true, clt(APPROVED, APPROVED, APPROVED), rules(EmploymentType.CLT), true, TODAY));
+
+        assertThat(step(j, StepCode.REGISTRATION).state()).isEqualTo(StepState.DONE);
+        assertThat(j.next().kind()).isEqualTo(ActionKind.CONCLUDE);
     }
 }

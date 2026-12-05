@@ -53,7 +53,7 @@ export const catalog: MockRequirement[] = [
   r('CIVIL_CERTIFICATE', 'DOCUMENTS', 'Certidão de nascimento ou casamento', 'Exigida para o registro do emprego.', 'FILE', true, 40, EMP),
   r('ENROLLMENT_PROOF', 'DOCUMENTS', 'Declaração de matrícula', 'O estágio só existe com matrícula ativa (Lei 11.788/2008).', 'FILE', true, 50, ['INTERN']),
   r('CNPJ_CARD', 'DOCUMENTS', 'Cartão CNPJ', 'Comprovante da sua empresa, para o contrato de prestação de serviços.', 'FILE', true, 60, ['CONTRACTOR']),
-  r('EMPLOYMENT_CONTRACT', 'CONTRACT', 'Contrato de trabalho', 'Gerado pelo RH com os termos combinados. Você recebe para ler; a assinatura é feita à parte.', 'GENERATED_DOCUMENT', true, 10, CLT_ALL, { templateCode: 'CLT_CONTRACT' }),
+  r('EMPLOYMENT_CONTRACT', 'CONTRACT', 'Contrato de trabalho', 'Gerado pelo RH com os termos combinados. Você lê e aceita aqui no Arktall, depois do exame apto.', 'GENERATED_DOCUMENT', true, 10, CLT_ALL, { templateCode: 'CLT_CONTRACT' }),
   r('APPRENTICE_CONTRACT', 'CONTRACT', 'Contrato de aprendizagem', 'Gerado pelo RH com os termos combinados (CLT art. 428).', 'GENERATED_DOCUMENT', true, 10, ['APPRENTICE'], { templateCode: 'APPRENTICE_CONTRACT' }),
   r('INTERNSHIP_AGREEMENT', 'CONTRACT', 'Termo de compromisso de estágio', 'Gerado pelo RH; é assinado por você, pela empresa e pela instituição de ensino.', 'GENERATED_DOCUMENT', true, 10, ['INTERN'], { templateCode: 'INTERNSHIP_AGREEMENT' }),
   r('SERVICE_AGREEMENT', 'CONTRACT', 'Contrato de prestação de serviços', 'Gerado pelo RH com o escopo e o valor combinados.', 'GENERATED_DOCUMENT', true, 10, ['CONTRACTOR'], { templateCode: 'SERVICE_AGREEMENT' }),

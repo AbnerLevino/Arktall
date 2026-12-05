@@ -56,7 +56,7 @@ export function ReviewSplit({
   };
   // Depois de aprovar, segue para o próximo esperando revisão (primeiro os de baixo, depois os de cima).
   const afterApprove = () => {
-    const pending = (i: AdmissionItem) => i.id !== selectedId && i.status === 'SUBMITTED';
+    const pending = (i: AdmissionItem) => i.id !== selectedId && i.status === 'SUBMITTED' && !i.awaitingSignature;
     const next = all.slice(index + 1).find(pending) ?? all.slice(0, index).find(pending);
     if (next) setSelectedId(next.id);
   };
@@ -66,7 +66,7 @@ export function ReviewSplit({
     // Conferência pelo teclado (DEC-RH-91): A aprova e segue; D marca para devolver.
     const key = e.key.toLowerCase();
     if (selected && canReview(row.a.status) && !row.busy && (key === 'a' || key === 'd')) {
-      if (key === 'a' && selected.status === 'SUBMITTED' && !selected.returnDraft) {
+      if (key === 'a' && selected.status === 'SUBMITTED' && !selected.returnDraft && !selected.awaitingSignature) {
         e.preventDefault();
         row.onApprove(selected);
         afterApprove();

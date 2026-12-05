@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { as, COMPANY, fillEverything, item, resetMocks, startAdmission, uploadPdf } from './support';
+import { as, COMPANY, fillEverything, item, open, resetMocks, startAdmission, uploadPdf } from './support';
 
 // A13 — a história completa da admissão (ADMISSAO-TECNICO §11): iniciar → aceitar convite → preencher → devolver →
 // reenviar → gerar → exportar → concluir. Roda sobre os mocks MSW com estado (DEC-RH-69).
@@ -64,14 +64,32 @@ test('história completa da admissão', async ({ page }) => {
   await page.getByRole('button', { name: 'Reenviar' }).click();
   await expect(page.getByTestId('admission-status')).toContainText('O RH está revisando seus documentos.');
 
-  // 6. O RH gera os documentos e aprova tudo
+  // 6. O RH registra o exame (apto), gera os documentos; a Beatriz aceita; o RH aprova tudo (fatia 5)
   await as(page, 'p-marina');
   await page.goto(`/c/${COMPANY}/rh/admissoes`);
   await page.getByText('Beatriz Souza').click();
+  await page.getByLabel('Clínica').fill('Clínica Centro');
+  await page.getByRole('button', { name: 'Agendar' }).click();
+  await page.getByRole('button', { name: 'Apto', exact: true }).click();
+  await expect(page.getByText('Apto', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Gerar documentos' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Gerar' }).click();
-  await expect(item(page, 'EMPLOYMENT_CONTRACT').getByText('Gerado pelo Arktall')).toBeVisible();
+  await expect(item(page, 'EMPLOYMENT_CONTRACT').getByText('aguardando o aceite da pessoa')).toBeVisible();
+
+  await as(page, 'p-beatriz');
+  await page.goto(`/c/${COMPANY}/admissao`);
+  for (const code of ['EMPLOYMENT_CONTRACT', 'REGISTRATION_SHEET']) {
+    await expect(item(page, code).getByText('Para assinar')).toBeVisible();
+    await open(page, code);
+    await item(page, code).getByRole('button', { name: 'Li e aceito' }).click();
+    await expect(item(page, code).getByText('Para assinar')).toHaveCount(0);
+  }
+
+  await as(page, 'p-marina');
+  await page.goto(`/c/${COMPANY}/rh/admissoes`);
+  await page.getByText('Beatriz Souza').click();
   const approve = page.getByRole('button', { name: /^Aprovar / });
+  await expect(approve.first()).toBeVisible();
   // Ficha: um botão por linha. Documentos: um só, no painel, que segue sozinho para o próximo esperando revisão.
   while ((await approve.count()) > 0) {
     const label = (await approve.first().getAttribute('aria-label'))!;
@@ -80,12 +98,14 @@ test('história completa da admissão', async ({ page }) => {
   }
   await expect(page.getByText(/12 de 12 obrigatórios resolvidos/)).toBeVisible();
 
-  // 7. Pacote ao contador (ZIP)
+  // 7. Pacote ao contador (ZIP) e o recibo do registro volta
   await page.getByRole('button', { name: 'Enviar ao contador' }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('dialog').getByRole('button', { name: 'Gerar pacote' }).click();
   expect((await download).suggestedFilename()).toBe('admissao-beatriz-souza.zip');
   await expect(page.getByText('Com o contador').first()).toBeVisible();
+  await page.getByTestId('registration-receipt').setInputFiles({ name: 'recibo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n') });
+  await expect(page.getByText('Recibo recebido')).toBeVisible();
 
   // 8. Concluir: a Beatriz vira colaboradora
   await page.getByRole('button', { name: 'Concluir admissão' }).click();

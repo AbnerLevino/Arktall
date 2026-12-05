@@ -9,6 +9,7 @@ import type {
   AdmissionStatus,
   AdmissionSummary,
   ComboResponse,
+  ExamResult,
   GroupResponse,
   GroupStartedResponse,
   StartGroupRequest,
@@ -104,6 +105,15 @@ export function useAdmissionActions(companyId: string, admissionId: string) {
       onSuccess: set,
     }),
     sendReturns: useMutation({ mutationFn: () => post('/return-batch'), onSuccess: set }),
+    scheduleExam: useMutation({
+      mutationFn: (v: { clinic: string | null; scheduledAt: string | null }) => apiSend<AdmissionDetail>('PUT', `${url}/medical-exam`, v),
+      onSuccess: set,
+    }),
+    examResult: useMutation({ mutationFn: (v: { result: ExamResult; notes?: string }) => post('/medical-exam/result', v), onSuccess: set }),
+    registrationReceipt: useMutation({
+      mutationFn: (file: File) => apiUpload<AdmissionDetail>(`${url}/registration-receipt`, file, file.name),
+      onSuccess: set,
+    }),
     cancel: useMutation({ mutationFn: (text: string) => post('/cancel', { text }), onSuccess: set }),
   };
 }
@@ -151,6 +161,10 @@ export function useMyAdmissionActions(companyId: string) {
     }),
     acknowledge: useMutation({
       mutationFn: (itemId: string) => apiSend<AdmissionDetail>('POST', `${mine(companyId)}/items/${itemId}/acknowledge`),
+      onSuccess: set,
+    }),
+    sign: useMutation({
+      mutationFn: (itemId: string) => apiSend<AdmissionDetail>('POST', `${mine(companyId)}/items/${itemId}/sign`),
       onSuccess: set,
     }),
     submit: useMutation({

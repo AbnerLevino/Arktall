@@ -2,6 +2,7 @@ package com.arktall.admission.web;
 
 import com.arktall.admission.AdmissionAccess;
 import com.arktall.admission.AdmissionFileService;
+import com.arktall.admission.AdmissionStepService;
 import com.arktall.admission.AdmissionFormService;
 import com.arktall.admission.AdmissionService;
 import com.arktall.admission.RecordView;
@@ -36,10 +37,13 @@ public class MyAdmissionController {
     private final AdmissionViews views;
     private final AdmissionFormService formService;
     private final AdmissionFileService fileService;
+    private final AdmissionStepService steps;
 
     public MyAdmissionController(AdmissionService admissionService, AdmissionAccess access, AdmissionViews views,
-                                 AdmissionFormService formService, AdmissionFileService fileService) {
+                                 AdmissionFormService formService, AdmissionFileService fileService,
+                                 AdmissionStepService steps) {
         this.fileService = fileService;
+        this.steps = steps;
         this.admissionService = admissionService;
         this.access = access;
         this.views = views;
@@ -84,6 +88,13 @@ public class MyAdmissionController {
     public ResponseEntity<DetailResponse> acknowledge(MemberContext context,
                                                                      @PathVariable UUID itemId) {
         fileService.acknowledge(context, itemId);
+        return mine(context);
+    }
+
+    /** Assinatura com aceite simples do documento gerado (fatia 5); travada sem ASO apto (NR-7). */
+    @PostMapping("/items/{itemId}/sign")
+    public ResponseEntity<DetailResponse> sign(MemberContext context, @PathVariable UUID itemId) {
+        steps.sign(context, itemId);
         return mine(context);
     }
 }

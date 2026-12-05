@@ -15,6 +15,7 @@ import type {
   AdmissionSummary,
   FormCode,
   InvitePreview,
+  ExamView,
   GroupResponse,
   GroupStartedResponse,
   JobLevel,
@@ -42,6 +43,8 @@ interface StoredItem {
   /** Marcado para devolver no próximo lote (DEC-RH-91). */
   returnDraft?: string | null;
   submittedBy?: 'ADMITTEE' | 'HR' | null;
+  /** Documento gerado aceito pela pessoa (fatia 5). */
+  acknowledgedDocumentId?: string | null;
   waiveReason: string | null;
   submittedAt: string | null;
   reviewedAt: string | null;
@@ -73,6 +76,8 @@ interface StoredAdmission {
   jobPositionId?: string | null;
   jobLevel?: JobLevel | null;
   groupId?: string | null;
+  exam?: ExamView | null;
+  registration?: { taskId: string; status: 'OPEN' | 'DONE' | 'CANCELLED'; dueDate: string | null; receiptFileId: string | null; receivedAt: string | null } | null;
   createdAt: string;
   submittedAt: string | null;
   exportedAt: string | null;
@@ -529,6 +534,7 @@ function detail(a: StoredAdmission, audience: Audience): AdmissionDetail {
           documents: manager ? [] : a.documents.filter((d) => d.itemId === i.id).map(publicDoc),
           returnDraft: hr ? (i.returnDraft ?? null) : null,
           submittedBy: i.submittedBy ?? null,
+          awaitingSignature: awaitingSignature(a, i),
         };
       }),
   })).filter((s) => s.items.length > 0);
@@ -572,13 +578,16 @@ function detail(a: StoredAdmission, audience: Audience): AdmissionDetail {
       employmentType: a.employmentType,
       startDate: a.startDate,
       inviteAccepted: a.membershipId !== null,
-      items: a.items.map((i) => ({ section: byCode(i.code).section, kind: byCode(i.code).kind, required: i.required, status: i.status })),
+      items: a.items.map((i) => ({ section: byCode(i.code).section, kind: byCode(i.code).kind, required: i.required, status: i.status, awaitingSignature: awaitingSignature(a, i) })),
       rules: stepRules(a.employmentType),
+      registrationReceived: a.registration?.status === 'DONE',
       today: new Date().toISOString().slice(0, 10),
     }),
     jobPositionId: a.jobPositionId ?? null,
     jobLevel: a.jobLevel ?? null,
     groupId: a.groupId ?? null,
+    exam: a.exam ? { ...a.exam, result: manager ? null : a.exam.result, notes: hr ? a.exam.notes : null } : null,
+    registration: hr ? registrationView(a) : null,
   };
 }
 
@@ -685,6 +694,7 @@ export function reviewItem(companyId: string, v: Viewer | null, id: string, item
   if (kind !== 'approve' && !text?.trim()) {
     throw new MockError(400, kind === 'return' ? 'Escreva o que precisa ser corrigido.' : 'Informe o motivo da dispensa.');
   }
+  if (kind === 'approve') requireApprovable(a, i);
   i.returnDraft = null;
   if (kind === 'approve') {
     if (i.status !== 'SUBMITTED') throw new MockError(409, 'Só um item enviado pode ser aprovado.');
@@ -812,6 +822,107 @@ export function returnMessage(companyId: string, v: Viewer | null, id: string, o
   return { subject, html, text: `Olá, ${first}!\n\n${body}\n\n${link}\n\n${company}`, count };
 }
 
+// ---------- exame, assinaturas e registro (fatia 5), como o AdmissionStepService ----------
+
+const ACTIVE: AdmissionStatus[] = ['AWAITING_ADMITTEE', 'IN_REVIEW', 'RETURNED'];
+const asoItem = (a: StoredAdmission) => a.items.find((i) => byCode(i.code).section === 'HEALTH');
+const latestDoc = (a: StoredAdmission, i: StoredItem) => [...a.documents].reverse().find((d) => d.itemId === i.id && !d.superseded);
+
+function awaitingSignature(a: StoredAdmission, i: StoredItem) {
+  if (byCode(i.code).kind !== 'GENERATED_DOCUMENT' || i.status !== 'SUBMITTED') return false;
+  const doc = latestDoc(a, i);
+  return !!doc && doc.origin === 'GENERATED' && i.acknowledgedDocumentId !== doc.id;
+}
+
+function requireCanSign(a: StoredAdmission) {
+  const aso = asoItem(a);
+  if (!aso || aso.status === 'WAIVED') return;
+  if (a.exam?.result !== 'FIT') throw new MockError(422, 'O exame admissional precisa estar apto antes das assinaturas (NR-7).');
+}
+
+function requireApprovable(a: StoredAdmission, i: StoredItem) {
+  const req = byCode(i.code);
+  if (req.section === 'HEALTH' && a.exam?.result !== 'FIT') throw new MockError(422, 'Registre o resultado do exame (apto) para aprovar o ASO.');
+  if (req.kind === 'GENERATED_DOCUMENT') {
+    requireCanSign(a);
+    if (awaitingSignature(a, i)) throw new MockError(422, 'A pessoa ainda não aceitou este documento. Peça o aceite dela no Arktall ou anexe a cópia assinada.');
+  }
+}
+
+function activeForHr(companyId: string, v: Viewer | null, id: string) {
+  const a = forHr(companyId, v, id);
+  if (!ACTIVE.includes(a.status)) throw new MockError(409, 'O exame se registra antes do envio ao contador.');
+  if (!asoItem(a)) throw new MockError(422, 'Este tipo de contrato não tem exame admissional nesta empresa.');
+  return a;
+}
+
+export function scheduleExam(companyId: string, v: Viewer | null, id: string, body: { clinic?: string | null; scheduledAt?: string | null }) {
+  const a = activeForHr(companyId, v, id);
+  a.exam = { clinic: body.clinic?.trim() || null, scheduledAt: body.scheduledAt ?? null, result: a.exam?.result ?? null, notes: a.exam?.notes ?? null, resultAt: a.exam?.resultAt ?? null };
+  a.timeline.push(entry('SCHEDULE_EXAM', v!.name, { clinic: a.exam.clinic }));
+  return commit(detail(a, 'HR'));
+}
+
+export function examResult(companyId: string, v: Viewer | null, id: string, body: { result?: 'FIT' | 'UNFIT'; notes?: string | null }) {
+  if (!body.result) throw new MockError(400, 'Informe o resultado: apto ou inapto.');
+  const a = activeForHr(companyId, v, id);
+  const aso = asoItem(a)!;
+  if (aso.status !== 'SUBMITTED' && aso.status !== 'APPROVED') throw new MockError(422, 'Anexe o ASO (a pessoa ou o RH) antes de registrar o resultado.');
+  a.exam = { clinic: a.exam?.clinic ?? null, scheduledAt: a.exam?.scheduledAt ?? null, result: body.result, notes: body.notes?.trim() || null, resultAt: now() };
+  if (body.result === 'FIT' && aso.status === 'SUBMITTED') {
+    aso.status = 'APPROVED';
+    aso.reviewedAt = now();
+  }
+  a.timeline.push(entry('EXAM_RESULT', v!.name, { result: body.result }));
+  return commit(detail(a, 'HR'));
+}
+
+export function sign(companyId: string, v: Viewer | null, itemId: string) {
+  const a = forAdmittee(companyId, v);
+  if (!ACTIVE.includes(a.status)) throw new MockError(409, 'A admissão não está aberta para assinaturas.');
+  const i = item(a, itemId);
+  if (byCode(i.code).kind !== 'GENERATED_DOCUMENT') throw new MockError(422, 'Esse item não é um documento para assinar.');
+  const doc = latestDoc(a, i);
+  if (!doc || doc.origin !== 'GENERATED') throw new MockError(422, 'O RH ainda não gerou esse documento.');
+  requireCanSign(a);
+  submitItem(i);
+  i.acknowledgedAt = now();
+  i.acknowledgedDocumentId = doc.id;
+  a.timeline.push(entry('ACCEPT_DOCUMENT', v!.name, { requirement: i.code }));
+  return commit(detail(a, 'ADMITTEE'));
+}
+
+function openRegistration(a: StoredAdmission) {
+  const rules = stepRules(a.employmentType);
+  if (!rules.registrationEvent || a.registration?.status === 'OPEN') return;
+  let due: string | null = null;
+  if (rules.registrationDueDaysBefore != null) {
+    const d = new Date(`${a.startDate}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - rules.registrationDueDaysBefore);
+    due = d.toISOString().slice(0, 10);
+  }
+  a.registration = { taskId: uid('task'), status: 'OPEN', dueDate: due, receiptFileId: null, receivedAt: null };
+}
+
+function registrationView(a: StoredAdmission) {
+  const event = stepRules(a.employmentType).registrationEvent;
+  if (!event) return null;
+  const r = a.registration;
+  return { event, taskId: r?.taskId ?? null, status: r?.status ?? null, dueDate: r?.dueDate ?? null, receiptFileId: r?.receiptFileId ?? null, receivedAt: r?.receivedAt ?? null };
+}
+
+export function registrationReceipt(companyId: string, v: Viewer | null, id: string, name: string, type: string, base64: string) {
+  const a = forHr(companyId, v, id);
+  if (a.status !== 'WITH_ACCOUNTANT') throw new MockError(409, 'O recibo entra depois de enviar a admissão ao contador.');
+  if (a.registration?.status !== 'OPEN') throw new MockError(422, 'Não há registro esperando recibo nesta admissão.');
+  checkFile(name, type, base64);
+  const fileId = uid('file');
+  state.files[fileId] = { name, type, base64 };
+  a.registration = { ...a.registration, status: 'DONE', receiptFileId: fileId, receivedAt: now() };
+  a.timeline.push(entry('REGISTRATION_RECEIPT', v!.name, {}));
+  return commit(detail(a, 'HR'));
+}
+
 function blocking(a: StoredAdmission) {
   return a.items.filter((i) => i.required && i.status !== 'APPROVED' && i.status !== 'WAIVED');
 }
@@ -842,6 +953,7 @@ export function exportPackage(companyId: string, v: Viewer | null, id: string, i
   files.push({ name: 'LEIA-ME.txt', data: new TextEncoder().encode(`Pacote de admissão simulado — ${a.inviteeName}\n`) });
   a.status = next(a.status, 'EXPORT');
   a.exportedAt = now();
+  openRegistration(a);
   a.timeline.push(entry('EXPORT', v!.name, { documents: files.length - 2, includeSensitive }));
   save();
   return { fileName: `admissao-${slug(a.inviteeName)}.zip`, data: makeZip(files) };
@@ -850,6 +962,7 @@ export function exportPackage(companyId: string, v: Viewer | null, id: string, i
 export function reopen(companyId: string, v: Viewer | null, id: string, text?: string) {
   const a = forHr(companyId, v, id);
   a.status = next(a.status, 'REOPEN');
+  if (a.registration?.status === 'OPEN') a.registration.status = 'CANCELLED';
   a.timeline.push(entry('REOPEN', v!.name, text ? { reason: text } : {}));
   return commit(detail(a, 'HR'));
 }
@@ -858,6 +971,9 @@ export function conclude(companyId: string, v: Viewer | null, id: string) {
   const a = forHr(companyId, v, id);
   next(a.status, 'CONCLUDE');
   requireResolved(a);
+  if (stepRules(a.employmentType).registrationEvent && a.registration?.status !== 'DONE') {
+    throw new MockError(422, 'Anexe o recibo do registro no eSocial antes de concluir.');
+  }
   const m = state.admittedMembers.find((x) => x.membership.id === a.membershipId);
   if (!m) throw new MockError(422, 'O admitido ainda não aceitou o convite.');
   m.membership = { ...m.membership, type: 'EMPLOYEE', role: a.role, departmentId: a.departmentId, jobTitle: a.jobTitle, startDate: a.startDate };

@@ -38,11 +38,13 @@ public class AdmissionClosingService {
     private final AuditService auditService;
     private final DomainEventPublisher events;
 
+    private final AdmissionStepService steps;
+
     public AdmissionClosingService(AdmissionAccess access, AdmissionService admissionService,
                                    AdmissionRepository admissionRepository, MembershipService membershipService,
                                    ContractService contractService, InviteService inviteService,
                                    DocumentService documentService, AuditService auditService,
-                                   DomainEventPublisher events) {
+                                   DomainEventPublisher events, AdmissionStepService steps) {
         this.access = access;
         this.admissionService = admissionService;
         this.admissionRepository = admissionRepository;
@@ -51,6 +53,7 @@ public class AdmissionClosingService {
         this.inviteService = inviteService;
         this.documentService = documentService;
         this.auditService = auditService;
+        this.steps = steps;
         this.events = events;
     }
 
@@ -60,6 +63,7 @@ public class AdmissionClosingService {
         Admission admission = access.forHr(hr, admissionId);
         AdmissionStateMachine.next(admission.getStatus(), AdmissionAction.CONCLUDE);
         requireAllRequiredResolved(admission);
+        steps.requireRegistrationIfApplies(admission);
         if (admission.getMembershipId() == null) {
             throw new AdmissionRuleException("O admitido ainda não aceitou o convite.");
         }
@@ -115,6 +119,7 @@ public class AdmissionClosingService {
         Admission admission = access.forHr(hr, admissionId);
         admission.apply(AdmissionAction.REOPEN, Instant.now());
         admissionRepository.save(admission);
+        steps.cancelRegistration(admission);
         auditService.record(hr.companyId(), AdmissionService.actor(hr), AuditAction.REOPEN, AdmissionService.ENTITY,
                 admission.getId(), reason == null || reason.isBlank() ? Map.of() : Map.of("reason", reason.strip()));
         return admission;

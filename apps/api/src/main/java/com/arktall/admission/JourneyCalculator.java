@@ -34,14 +34,25 @@ public final class JourneyCalculator {
     private JourneyCalculator() {
     }
 
-    /** O que o cálculo precisa saber de cada item. */
-    public record ItemFact(RequirementSection section, RequirementKind kind, boolean required, ItemStatus status) {
+    /**
+     * O que o cálculo precisa saber de cada item. {@code awaitingSignature}: documento gerado, enviado, que a pessoa
+     * ainda não aceitou e que não tem cópia assinada — é a vez dela, não do RH (fatia 5).
+     */
+    public record ItemFact(RequirementSection section, RequirementKind kind, boolean required, ItemStatus status,
+                           boolean awaitingSignature) {
+        public ItemFact(RequirementSection section, RequirementKind kind, boolean required, ItemStatus status) {
+            this(section, kind, required, status, false);
+        }
+
+        boolean reviewable() {
+            return status == ItemStatus.SUBMITTED && !awaitingSignature;
+        }
     }
 
     /** Fotografia da admissão para o cálculo; {@code today} entra de fora para o teste controlar o tempo. */
     public record Input(AdmissionStatus status, EmploymentType employmentType, LocalDate startDate,
                         boolean inviteAccepted, List<ItemFact> items, ContractCombos.StepRules rules,
-                        LocalDate today) {
+                        boolean registrationReceived, LocalDate today) {
     }
 
     /** A etapa a que um item pertence, pela seção do catálogo. */
@@ -107,7 +118,7 @@ public final class JourneyCalculator {
         if (event != null) {
             Integer days = in.rules().registrationDueDaysBefore();
             LocalDate due = days == null ? null : in.startDate().minusDays(days);
-            if (concluded) {
+            if (concluded || (in.registrationReceived() && in.status() == AdmissionStatus.WITH_ACCOUNTANT)) {
                 steps.add(done(StepCode.REGISTRATION, 0, 0, due, event));
             } else if (in.status() == AdmissionStatus.WITH_ACCOUNTANT) {
                 steps.add(new Step(StepCode.REGISTRATION, StepState.IN_PROGRESS, Party.ACCOUNTANT, due, null, 0, 0,
@@ -124,7 +135,7 @@ public final class JourneyCalculator {
             steps.add(in.today().isBefore(in.startDate())
                     ? new Step(StepCode.FIRST_DAY, StepState.IN_PROGRESS, Party.HR, in.startDate(), null, 0, 0, null)
                     : done(StepCode.FIRST_DAY, 0, 0, in.startDate(), null));
-        } else if (event == null && beforeRegistrationDone && !cancelled) {
+        } else if ((event == null || in.registrationReceived()) && beforeRegistrationDone && !cancelled) {
             steps.add(new Step(StepCode.FIRST_DAY, StepState.IN_PROGRESS, Party.HR, in.startDate(), null, 0, 0,
                     null));
         } else {
@@ -153,7 +164,7 @@ public final class JourneyCalculator {
                 case COLLECTION, MEDICAL_EXAM, SIGNATURES -> {
                     List<ItemFact> items = byStep.getOrDefault(s.code(), List.of());
                     int toReview = reviewable ? (int) items.stream()
-                            .filter(i -> i.status() == ItemStatus.SUBMITTED).count() : 0;
+                            .filter(ItemFact::reviewable).count() : 0;
                     if (toReview > 0) {
                         return new NextAction(s.code(), ActionKind.REVIEW, Party.HR, toReview);
                     }
@@ -191,8 +202,7 @@ public final class JourneyCalculator {
         if (concluded || count[0] == count[1]) {
             return done(code, count[0], count[1], null, null);
         }
-        boolean hrWork = (reviewable && items.stream().anyMatch(i -> i.status() == ItemStatus.SUBMITTED))
-                || toGenerate(items) > 0;
+        boolean hrWork = (reviewable && items.stream().anyMatch(ItemFact::reviewable)) || toGenerate(items) > 0;
         return new Step(code, StepState.IN_PROGRESS, hrWork ? Party.HR : Party.ADMITTEE, null, null, count[0],
                 count[1], code == StepCode.MEDICAL_EXAM ? "NR-7" : null);
     }
@@ -219,10 +229,10 @@ public final class JourneyCalculator {
                 .filter(i -> i.status() == ItemStatus.PENDING || i.status() == ItemStatus.RETURNED).count();
     }
 
-    /** Obrigatórios que a pessoa ainda deve (pendentes ou devolvidos, fora os documentos do RH). */
+    /** Obrigatórios que a pessoa ainda deve: pendentes ou devolvidos, e documentos esperando a assinatura dela. */
     private static int admitteeOwes(List<ItemFact> items) {
         return (int) items.stream().filter(ItemFact::required)
-                .filter(i -> i.kind() != RequirementKind.GENERATED_DOCUMENT)
-                .filter(i -> i.status() == ItemStatus.PENDING || i.status() == ItemStatus.RETURNED).count();
+                .filter(i -> i.awaitingSignature() || (i.kind() != RequirementKind.GENERATED_DOCUMENT
+                        && (i.status() == ItemStatus.PENDING || i.status() == ItemStatus.RETURNED))).count();
     }
 }

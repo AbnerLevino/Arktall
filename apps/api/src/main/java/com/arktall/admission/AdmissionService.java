@@ -62,6 +62,7 @@ public class AdmissionService {
     private final ContractCombos combos;
     private final JobPositionService positions;
     private final AdmissionGroupRepository groupRepository;
+    private final AdmissionStepService steps;
 
     public AdmissionService(AdmissionRepository admissionRepository, AdmissionItemRepository itemRepository,
                             AdmissionRequirementRepository requirementRepository, RequirementCatalog catalog,
@@ -69,7 +70,7 @@ public class AdmissionService {
                             MembershipService membershipService, MembershipRepository membershipRepository,
                             PersonDirectory personDirectory, AuditService auditService, DomainEventPublisher events,
                             AdmissionAccess access, ContractCombos combos, JobPositionService positions,
-                            AdmissionGroupRepository groupRepository) {
+                            AdmissionGroupRepository groupRepository, AdmissionStepService steps) {
         this.admissionRepository = admissionRepository;
         this.itemRepository = itemRepository;
         this.requirementRepository = requirementRepository;
@@ -85,6 +86,7 @@ public class AdmissionService {
         this.combos = combos;
         this.positions = positions;
         this.groupRepository = groupRepository;
+        this.steps = steps;
     }
 
     /**
@@ -275,6 +277,7 @@ public class AdmissionService {
     @Transactional
     public AdmissionItem approveItem(CompanyContext hr, UUID admissionId, UUID itemId) {
         ReviewTarget target = reviewTarget(hr, admissionId, itemId);
+        steps.requireApprovable(target.admission(), target.item());
         target.item().approve(hr.membership().getId(), Instant.now());
         return saveReview(hr, target, AuditAction.APPROVE, Map.of());
     }

@@ -17,6 +17,9 @@ import com.arktall.admission.web.dto.StartRequest;
 import com.arktall.admission.web.dto.StartedResponse;
 import com.arktall.admission.web.dto.ReturnMessageResponse;
 import com.arktall.admission.AdmissionReturnService;
+import com.arktall.admission.AdmissionStepService;
+import com.arktall.admission.web.dto.ExamResultRequest;
+import com.arktall.admission.web.dto.ScheduleExamRequest;
 import com.arktall.admission.web.dto.GroupResponse;
 import com.arktall.admission.web.dto.GroupStartedResponse;
 import com.arktall.admission.web.dto.StartGroupRequest;
@@ -57,13 +60,14 @@ public class AdmissionController {
     private final AdmissionFormService formService;
     private final AdmissionFileService fileService;
     private final AdmissionReturnService returnService;
+    private final AdmissionStepService steps;
     private final AdmissionDocumentService documentService;
     private final AdmissionClosingService closingService;
     private final AdmissionExportService exportService;
 
     public AdmissionController(AdmissionService admissionService, AdmissionAccess access, AdmissionViews views,
                                AdmissionFormService formService, AdmissionFileService fileService,
-                               AdmissionReturnService returnService,
+                               AdmissionReturnService returnService, AdmissionStepService steps,
                                AdmissionDocumentService documentService, AdmissionClosingService closingService,
                                AdmissionExportService exportService) {
         this.closingService = closingService;
@@ -71,6 +75,7 @@ public class AdmissionController {
         this.documentService = documentService;
         this.fileService = fileService;
         this.returnService = returnService;
+        this.steps = steps;
         this.admissionService = admissionService;
         this.access = access;
         this.views = views;
@@ -262,6 +267,33 @@ public class AdmissionController {
             @PathVariable UUID admissionId) {
         AdmissionReturnService.Message m = returnService.message(context, admissionId);
         return ResponseEntity.ok(new ReturnMessageResponse(m.subject(), m.html(), m.text(), m.count()));
+    }
+
+    /** Agenda do exame admissional (clínica e data). */
+    @PutMapping("/{admissionId}/medical-exam")
+    public ResponseEntity<DetailResponse> scheduleExam(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId, @Valid @RequestBody ScheduleExamRequest request) {
+        steps.schedule(context, admissionId, request.clinic(), request.scheduledAt());
+        return hrDetail(context, admissionId);
+    }
+
+    /** Resultado do ASO: apto aprova o ASO; inapto trava as assinaturas (DEC-RH-111). */
+    @PostMapping("/{admissionId}/medical-exam/result")
+    public ResponseEntity<DetailResponse> examResult(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId, @Valid @RequestBody ExamResultRequest request) {
+        steps.recordResult(context, admissionId, request.result(), request.notes());
+        return hrDetail(context, admissionId);
+    }
+
+    /** Recibo do registro no eSocial: fecha a tarefa do registro (DEC-RH-111). */
+    @PostMapping(value = "/{admissionId}/registration-receipt", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<DetailResponse> registrationReceipt(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId, @RequestParam("file") MultipartFile file) throws IOException {
+        steps.receipt(context, admissionId, file.getOriginalFilename(), file.getBytes());
+        return hrDetail(context, admissionId);
     }
 
     /** Ficha do admitido para o RH: CPF, conta e Pix mascarados, sem dados sensíveis. */

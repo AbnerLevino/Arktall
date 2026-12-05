@@ -67,6 +67,7 @@ export function WelcomePage() {
     saveForm: (itemId, body) => track(itemId, (cb) => act.saveForm.mutate({ itemId, body }, cb)),
     upload: (itemId, file) => track(itemId, (cb) => act.upload.mutate({ itemId, file }, cb)),
     acknowledge: (itemId) => track(itemId, (cb) => act.acknowledge.mutate(itemId, cb)),
+    sign: (itemId) => track(itemId, (cb) => act.sign.mutate(itemId, cb)),
     pendingItemId: pendingItem,
     errorItemId: errorItem?.id ?? null,
     error: errorItem?.message ?? null,

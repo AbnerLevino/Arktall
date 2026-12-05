@@ -191,11 +191,24 @@ abstract class AdmissionTestSupport extends PostgresTestBase {
                 .andExpect(status().isOk());
     }
 
-    /** O RH gera os documentos e aprova todos os itens enviados. */
-    protected void generateAndApproveAll(Org org, UUID admissionId) throws Exception {
+    /**
+     * O RH registra o exame (apto), gera os documentos, a pessoa assina cada um e o RH aprova o que foi enviado
+     * (fatia 5: ASO só com apto; documento gerado só aceito pela pessoa).
+     */
+    protected void generateAndApproveAll(Org org, UUID admittee, UUID admissionId) throws Exception {
+        postAs(org.hr(), "{\"result\":\"FIT\"}", "/api/companies/{c}/admissions/{a}/medical-exam/result",
+                org.companyId(), admissionId).andExpect(status().isOk());
         postAs(org.hr(), "{}", "/api/companies/{c}/admissions/{a}/documents/generate", org.companyId(), admissionId)
                 .andExpect(status().isOk());
         String json = getAs(org.hr(), "/api/companies/{c}/admissions/{a}", org.companyId(), admissionId)
+                .andReturn().getResponse().getContentAsString();
+        java.util.List<String> toSign = JsonPath.read(json,
+                "$.sections[*].items[?(@.awaitingSignature == true)].id");
+        for (String id : toSign) {
+            postAs(admittee, null, "/api/companies/{c}/my-admission/items/{i}/sign", org.companyId(), id)
+                    .andExpect(status().isOk());
+        }
+        json = getAs(org.hr(), "/api/companies/{c}/admissions/{a}", org.companyId(), admissionId)
                 .andReturn().getResponse().getContentAsString();
         java.util.List<String> submitted = JsonPath.read(json, "$.sections[*].items[?(@.status == 'SUBMITTED')].id");
         for (String id : submitted) {

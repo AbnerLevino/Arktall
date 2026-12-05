@@ -10,6 +10,8 @@ export interface ItemFact {
   kind: RequirementKind;
   required: boolean;
   status: ItemStatus;
+  /** Documento gerado esperando o aceite da pessoa (sem cópia assinada): é a vez dela, não do RH. */
+  awaitingSignature?: boolean;
 }
 
 export interface JourneyInput {
@@ -20,6 +22,7 @@ export interface JourneyInput {
   items: ItemFact[];
   /** Regras vigentes da plataforma (contract_step_rule, V23): proposta e registro. */
   rules: StepRules;
+  registrationReceived?: boolean;
   today: IsoDate;
 }
 
@@ -49,6 +52,7 @@ export const stepOf = (section: RequirementSection): StepCode => {
 };
 
 const isResolved = (s: ItemStatus) => s === 'APPROVED' || s === 'WAIVED';
+const reviewableItem = (i: ItemFact) => i.status === 'SUBMITTED' && !i.awaitingSignature;
 
 const step = (code: StepCode, state: JourneyStep['state'], extra: Partial<JourneyStep> = {}): JourneyStep => ({
   code,
@@ -71,12 +75,12 @@ const toGenerate = (items: ItemFact[]) =>
   items.filter((i) => i.kind === 'GENERATED_DOCUMENT' && (i.status === 'PENDING' || i.status === 'RETURNED')).length;
 
 const admitteeOwes = (items: ItemFact[]) =>
-  items.filter((i) => i.required && i.kind !== 'GENERATED_DOCUMENT' && (i.status === 'PENDING' || i.status === 'RETURNED')).length;
+  items.filter((i) => i.required && (i.awaitingSignature || (i.kind !== 'GENERATED_DOCUMENT' && (i.status === 'PENDING' || i.status === 'RETURNED')))).length;
 
 function itemStep(code: StepCode, items: ItemFact[], concluded: boolean, reviewable: boolean): JourneyStep {
   const count = requiredCount(items);
   if (concluded || count.resolved === count.total) return step(code, 'DONE', count);
-  const hrWork = (reviewable && items.some((i) => i.status === 'SUBMITTED')) || toGenerate(items) > 0;
+  const hrWork = (reviewable && items.some(reviewableItem)) || toGenerate(items) > 0;
   return step(code, 'IN_PROGRESS', {
     ...count,
     waitingOn: hrWork ? 'HR' : 'ADMITTEE',
@@ -133,7 +137,7 @@ export function calculateJourney(input: JourneyInput): Journey {
     const days = input.rules.registrationDueDaysBefore;
     const due = days == null ? null : daysBefore(input.startDate, days);
     const base = { dueDate: due, legalBasis: event };
-    if (concluded) steps.push(step('REGISTRATION', 'DONE', base));
+    if (concluded || (input.registrationReceived && input.status === 'WITH_ACCOUNTANT')) steps.push(step('REGISTRATION', 'DONE', base));
     else if (input.status === 'WITH_ACCOUNTANT') steps.push(step('REGISTRATION', 'IN_PROGRESS', { ...base, waitingOn: 'ACCOUNTANT' }));
     else if (beforeRegistrationDone) steps.push(step('REGISTRATION', 'IN_PROGRESS', { ...base, waitingOn: 'HR' }));
     else steps.push(step('REGISTRATION', 'NOT_STARTED', base));
@@ -142,7 +146,7 @@ export function calculateJourney(input: JourneyInput): Journey {
   const firstDay = { dueDate: input.startDate };
   if (concluded) {
     steps.push(input.today < input.startDate ? step('FIRST_DAY', 'IN_PROGRESS', { ...firstDay, waitingOn: 'HR' }) : step('FIRST_DAY', 'DONE', firstDay));
-  } else if (!event && beforeRegistrationDone && !cancelled) {
+  } else if ((!event || input.registrationReceived) && beforeRegistrationDone && !cancelled) {
     steps.push(step('FIRST_DAY', 'IN_PROGRESS', { ...firstDay, waitingOn: 'HR' }));
   } else {
     steps.push(step('FIRST_DAY', 'NOT_STARTED', firstDay));
@@ -161,7 +165,7 @@ function nextAction(steps: JourneyStep[], byStep: Map<StepCode, ItemFact[]>, con
     if (s.state !== 'IN_PROGRESS' || s.waitingOn !== 'HR') continue;
     if (s.code === 'COLLECTION' || s.code === 'MEDICAL_EXAM' || s.code === 'SIGNATURES') {
       const items = byStep.get(s.code) ?? [];
-      const toReview = reviewable ? items.filter((i) => i.status === 'SUBMITTED').length : 0;
+      const toReview = reviewable ? items.filter(reviewableItem).length : 0;
       return toReview > 0 ? action(s, 'REVIEW', toReview) : action(s, 'GENERATE', toGenerate(items));
     }
     if (s.code === 'REGISTRATION') return action(s, 'SEND_TO_REGISTRATION');

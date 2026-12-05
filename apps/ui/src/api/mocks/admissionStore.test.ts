@@ -78,7 +78,15 @@ describe('store simulada da admissão', () => {
     store.uploadFile(ARKTALL, admittee(), itemId(d, 'ASO'), 'aso.pdf', 'application/pdf', pdf);
     expect(store.submit(ARKTALL, admittee()).status).toBe('IN_REVIEW');
 
+    // Fatia 5: ASO só com apto; documento gerado só depois do aceite da pessoa.
+    expect(() => store.reviewItem(ARKTALL, hr(), id, itemId(d, 'ASO'), 'approve')).toThrow(/apto/);
     d = store.generateDocuments(ARKTALL, hr(), id, {});
+    const contract = d.sections.flatMap((s) => s.items).find((x) => x.awaitingSignature)!;
+    expect(() => store.sign(ARKTALL, admittee(), contract.id)).toThrow(/NR-7/);
+    d = store.examResult(ARKTALL, hr(), id, { result: 'FIT' });
+    expect(() => store.reviewItem(ARKTALL, hr(), id, contract.id, 'approve')).toThrow(/aceitou/);
+    for (const i of d.sections.flatMap((s) => s.items).filter((x) => x.awaitingSignature)) store.sign(ARKTALL, admittee(), i.id);
+    d = store.getAdmission(ARKTALL, hr(), id);
     for (const i of d.sections.flatMap((s) => s.items).filter((x) => x.status === 'SUBMITTED')) {
       d = store.reviewItem(ARKTALL, hr(), id, i.id, 'approve');
     }
@@ -86,6 +94,10 @@ describe('store simulada da admissão', () => {
     const zip = store.exportPackage(ARKTALL, hr(), id, false);
     expect(zip.fileName).toBe('admissao-beatriz-souza.zip');
     expect(zip.data[0]).toBe(0x50); // "PK"
+    expect(() => store.conclude(ARKTALL, hr(), id)).toThrow(/recibo/);
+    d = store.registrationReceipt(ARKTALL, hr(), id, 'recibo.pdf', 'application/pdf', pdf);
+    expect(d.registration).toMatchObject({ event: 'S-2200', status: 'DONE' });
+    expect(d.journey.next?.kind).toBe('CONCLUDE');
     d = store.conclude(ARKTALL, hr(), id);
     expect(d.status).toBe('CONCLUDED');
     expect(admittee()!.membership.type).toBe('EMPLOYEE');

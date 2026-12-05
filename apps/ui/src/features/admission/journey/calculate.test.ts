@@ -116,4 +116,17 @@ describe('calculateJourney', () => {
     expect(j.next).toBeNull();
     expect(j.steps.every((s) => s.waitingOn === null)).toBe(true);
   });
+
+  it('generatedDocumentWaitsForThePersonToSign', () => {
+    const items: ItemFact[] = [form('PERSONAL', 'APPROVED'), { section: 'CONTRACT', kind: 'GENERATED_DOCUMENT', required: true, status: 'SUBMITTED', awaitingSignature: true }];
+    const j = calc('IN_REVIEW', 'CONTRACTOR', true, items);
+    expect(step(j, 'SIGNATURES').waitingOn).toBe('ADMITTEE');
+    expect(j.next).toMatchObject({ kind: 'WAIT_ADMITTEE', count: 1 });
+  });
+
+  it('receiptClosesRegistrationAndHrConcludes', () => {
+    const j = calculateJourney({ status: 'WITH_ACCOUNTANT', employmentType: 'CLT', startDate: START, inviteAccepted: true, items: clt('APPROVED', 'APPROVED', 'APPROVED'), rules: rules('CLT'), registrationReceived: true, today: TODAY });
+    expect(step(j, 'REGISTRATION').state).toBe('DONE');
+    expect(j.next?.kind).toBe('CONCLUDE');
+  });
 });

@@ -22,6 +22,7 @@ export type RowProps = {
 /** Linha de apoio do item: quem fez o quê e quando. */
 export function itemSubtitle(item: AdmissionItem): string {
   if (item.returnDraft) return `Vai devolver: ${item.returnDraft}`;
+  if (item.awaitingSignature) return 'Gerado · aguardando o aceite da pessoa';
   if (item.submittedBy === 'HR' && item.submittedAt) return `Anexado pelo RH em ${dateTimeBR(item.submittedAt)}`;
   if (item.kind === 'GENERATED_DOCUMENT') return currentDocument(item) ? 'Gerado pelo Arktall' : 'O RH gera a partir dos dados';
   if (item.kind === 'ACKNOWLEDGEMENT') return item.acknowledgedAt ? `Ciência em ${dateTimeBR(item.acknowledgedAt)}` : 'Aguardando ciência';
@@ -37,7 +38,7 @@ export function ItemActions({ item, row, onApproved }: { item: AdmissionItem; ro
   const fileInput = useRef<HTMLInputElement>(null);
   const { a, busy } = row;
   const review = canReview(a.status);
-  const showApprove = review && item.status === 'SUBMITTED' && !item.returnDraft;
+  const showApprove = review && item.status === 'SUBMITTED' && !item.returnDraft && !item.awaitingSignature;
   const showReturn = review && (item.status === 'SUBMITTED' || item.status === 'APPROVED') && !item.returnDraft;
   const showUnmark = review && !!item.returnDraft;
   // Documento que chegou por fora entra no item (DEC-RH-102).

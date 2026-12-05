@@ -31,6 +31,7 @@ import { ProgressBar, StatusBadge } from './components';
 import { dateBR, dateTimeBR, timelineLabel } from './labels';
 import { blockingConclusion, canConclude, canExport, canGenerate, canReview, isTerminal } from './logic';
 import { ReturnBatchBar, ReturnMessageDialog } from './ReturnBatch';
+import { StepsPanel } from './StepsPanel';
 import { FocusPage } from '@/components/page/PageTypes';
 import { JourneySteps, NextActionBar } from './journey/JourneySteps';
 import type { NextAction } from './journey/types';
@@ -162,6 +163,8 @@ export function AdmissionDetailPage() {
           rodapé de uma linha que abre a lista completa. */}
       <div className="space-y-6">
         <JobCard a={a} departmentName={dept} managerName={manager} />
+
+        <StepsPanel a={a} actions={actions} busy={busy} />
 
         <Group id="ficha" title="Ficha do candidato">
           <RecordReview row={rowProps} />

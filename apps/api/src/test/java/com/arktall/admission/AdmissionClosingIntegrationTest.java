@@ -10,6 +10,7 @@ import com.arktall.shared.events.OutboxEventRepository;
 import com.arktall.shared.events.OutboxProcessor;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -25,6 +26,7 @@ import java.util.zip.ZipInputStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -64,7 +66,7 @@ class AdmissionClosingIntegrationTest extends AdmissionTestSupport {
         Started started = startClt(org, email);
         UUID admittee = accept(started, email);
         fillAndSubmitClt(org, admittee, started.admissionId());
-        generateAndApproveAll(org, started.admissionId());
+        generateAndApproveAll(org, admittee, started.admissionId());
 
         byte[] zip = postAs(org.hr(), null, "/api/companies/{c}/admissions/{a}/export", org.companyId(),
                         started.admissionId())
@@ -89,6 +91,22 @@ class AdmissionClosingIntegrationTest extends AdmissionTestSupport {
                 "/api/companies/{c}/admissions/{a}/export?includeSensitive=true", org.companyId(),
                 started.admissionId()).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         assertThat(unzip(withSensitive).get("ficha.csv")).contains("raca_cor").contains("\"BROWN\"");
+
+        // Registro (fatia 5): sem o recibo não conclui; o recibo fecha a tarefa com o prazo da véspera.
+        postAs(org.hr(), null, "/api/companies/{c}/admissions/{a}/conclude", org.companyId(), started.admissionId())
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message").value(containsString("recibo")));
+        getAs(org.hr(), "/api/companies/{c}/admissions/{a}", org.companyId(), started.admissionId())
+                .andExpect(jsonPath("$.registration.event").value("S-2200"))
+                .andExpect(jsonPath("$.registration.status").value("OPEN"))
+                .andExpect(jsonPath("$.registration.dueDate").value(LocalDate.now().plusDays(4).toString()));
+        call(multipart("/api/companies/{c}/admissions/{a}/registration-receipt", org.companyId(),
+                        started.admissionId())
+                        .file(new MockMultipartFile("file", "recibo.pdf", "application/pdf", PDF)),
+                org.hr(), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registration.status").value("DONE"))
+                .andExpect(jsonPath("$.journey.next.kind").value("CONCLUDE"));
 
         postAs(org.hr(), null, "/api/companies/{c}/admissions/{a}/conclude", org.companyId(), started.admissionId())
                 .andExpect(status().isOk())

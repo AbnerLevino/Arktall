@@ -21,5 +21,6 @@ public record DetailResponse(UUID id, String inviteeName, String inviteeEmail, A
                              Instant concludedAt, Instant cancelledAt, String cancelReason,
                              boolean inviteAccepted, Progress progress, List<SectionResponse> sections,
                              InviteResponse invite, List<TimelineEntry> timeline,
-                             Journey journey, UUID jobPositionId, JobLevel jobLevel, UUID groupId) {
+                             Journey journey, UUID jobPositionId, JobLevel jobLevel, UUID groupId,
+                             ExamResponse exam, RegistrationResponse registration) {
 }

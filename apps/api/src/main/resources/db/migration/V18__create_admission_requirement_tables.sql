@@ -88,7 +88,7 @@ insert into seed_requirement values
      'Comprovante da sua empresa, para o contrato de prestação de serviços.',
      'FILE', null, 'CNPJ_CARD', null, true, 60, 'CONTRACTOR'),
     ('EMPLOYMENT_CONTRACT', 'CONTRACT', 'Contrato de trabalho',
-     'Gerado pelo RH com os termos combinados. Você recebe para ler; a assinatura é feita à parte.',
+     'Gerado pelo RH com os termos combinados. Você lê e aceita aqui no Arktall, depois do exame apto.',
      'GENERATED_DOCUMENT', null, 'EMPLOYMENT_CONTRACT', 'CLT_CONTRACT', true, 10, 'CLT,CLT_TRIAL,CLT_FIXED_TERM'),
     ('APPRENTICE_CONTRACT', 'CONTRACT', 'Contrato de aprendizagem',
      'Gerado pelo RH com os termos combinados (CLT art. 428).',

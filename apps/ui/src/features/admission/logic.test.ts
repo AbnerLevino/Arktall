@@ -20,6 +20,7 @@ const item = (over: Partial<AdmissionItem>): AdmissionItem => ({
   documents: [],
   returnDraft: null,
   submittedBy: null,
+  awaitingSignature: false,
   ...over,
 });
 

@@ -51,10 +51,12 @@ public class AdmissionExportService {
     private final FileService fileService;
     private final AuditService auditService;
 
+    private final AdmissionStepService steps;
+
     public AdmissionExportService(AdmissionAccess access, AdmissionService admissionService,
                                   AdmissionClosingService closingService, AdmissionFileService admissionFiles,
                                   AdmissionRepository admissionRepository, EmployeeRecordService recordService,
-                                  FileService fileService, AuditService auditService) {
+                                  FileService fileService, AuditService auditService, AdmissionStepService steps) {
         this.access = access;
         this.admissionService = admissionService;
         this.closingService = closingService;
@@ -63,6 +65,7 @@ public class AdmissionExportService {
         this.recordService = recordService;
         this.fileService = fileService;
         this.auditService = auditService;
+        this.steps = steps;
     }
 
     @Transactional
@@ -107,6 +110,8 @@ public class AdmissionExportService {
         Instant now = Instant.now();
         admission.apply(AdmissionAction.EXPORT, now);
         admissionRepository.save(admission);
+        // O registro vira tarefa com o prazo da lei; o recibo a fecha (DEC-RH-111).
+        steps.openRegistration(hr, admission);
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("documents", included.size());
         details.put("includeSensitive", includeSensitive);

@@ -4,6 +4,9 @@ import com.arktall.admission.Admission;
 import com.arktall.admission.AdmissionItem;
 import com.arktall.admission.AdmissionService;
 import com.arktall.admission.ContractCombos;
+import com.arktall.admission.AdmissionStepService;
+import com.arktall.admission.web.dto.ExamResponse;
+import com.arktall.admission.web.dto.RegistrationResponse;
 import com.arktall.admission.ItemView;
 import com.arktall.admission.Journey;
 import com.arktall.admission.JourneyCalculator;
@@ -58,10 +61,11 @@ public class AdmissionViews {
     private final InviteService inviteService;
     private final PersonDirectory personDirectory;
     private final ContractCombos combos;
+    private final AdmissionStepService steps;
 
     public AdmissionViews(AdmissionService admissionService, DocumentService documentService,
                           FileService fileService, AuditService auditService, InviteService inviteService,
-                          PersonDirectory personDirectory, ContractCombos combos) {
+                          PersonDirectory personDirectory, ContractCombos combos, AdmissionStepService steps) {
         this.admissionService = admissionService;
         this.documentService = documentService;
         this.fileService = fileService;
@@ -69,6 +73,7 @@ public class AdmissionViews {
         this.inviteService = inviteService;
         this.personDirectory = personDirectory;
         this.combos = combos;
+        this.steps = steps;
     }
 
     public enum Audience { HR, MANAGER, ADMITTEE }
@@ -87,6 +92,7 @@ public class AdmissionViews {
         boolean hr = audience == Audience.HR;
         boolean admittee = audience == Audience.ADMITTEE;
         boolean money = audience != Audience.MANAGER;
+        Set<UUID> awaiting = awaiting(details);
 
         List<UUID> itemIds = details.items().stream().map(v -> v.item().getId()).toList();
         List<Document> documents = documentService.forAdmissionItems(itemIds);
@@ -111,7 +117,7 @@ public class AdmissionViews {
                     hr ? item.getWaiveReason() : null, item.getSubmittedAt(), item.getReviewedAt(),
                     item.getAcknowledgedAt(),
                     audience == Audience.MANAGER ? List.of() : documentsByItem.getOrDefault(item.getId(), List.of()),
-                    hr ? item.getReturnDraft() : null, item.getSubmittedBy()));
+                    hr ? item.getReturnDraft() : null, item.getSubmittedBy(), awaiting.contains(item.getId())));
         }
         List<SectionResponse> sections = Arrays.stream(RequirementSection.values())
                 .filter(bySection::containsKey)
@@ -133,19 +139,46 @@ public class AdmissionViews {
                 a.getExportedAt(), a.getConcludedAt(), a.getCancelledAt(), hr || admittee ? a.getCancelReason() : null,
                 a.getMembershipId() != null, details.progress(), sections, invite,
                 hr ? timeline(a) : List.of(), journey(details), a.getJobPositionId(), a.getJobLevel(),
-                a.getGroupId());
+                a.getGroupId(), exam(a, audience), registration(a, hr));
     }
 
     /** O caminho da admissão (DEC-RH-99): calculado do estado, igual para todos os públicos. */
     public Journey journey(AdmissionService.Details details) {
         Admission a = details.admission();
+        Set<UUID> awaiting = awaiting(details);
         List<JourneyCalculator.ItemFact> facts = details.items().stream()
                 .map(v -> new JourneyCalculator.ItemFact(v.requirement().getSection(), v.requirement().getKind(),
-                        v.item().isRequired(), v.item().getStatus()))
+                        v.item().isRequired(), v.item().getStatus(), awaiting.contains(v.item().getId())))
                 .toList();
         return JourneyCalculator.calculate(new JourneyCalculator.Input(a.getStatus(), a.getEmploymentType(),
                 a.getStartDate(), a.getMembershipId() != null, facts, combos.stepRules(a.getEmploymentType()),
-                LocalDate.now()));
+                steps.registrationReceived(a), LocalDate.now()));
+    }
+
+    private Set<UUID> awaiting(AdmissionService.Details details) {
+        Map<UUID, com.arktall.admission.requirement.RequirementKind> kinds = details.items().stream()
+                .collect(Collectors.toMap(v -> v.item().getId(), v -> v.requirement().getKind()));
+        return steps.awaitingSignature(details.items().stream().map(v -> v.item()).toList(), kinds);
+    }
+
+    /** Exame: o RH e a pessoa veem data e clínica; o resultado é do RH e da pessoa, nunca do gestor (dado de saúde). */
+    private ExamResponse exam(Admission a, Audience audience) {
+        return steps.exam(a).map(e -> new ExamResponse(e.getClinic(), e.getScheduledAt(),
+                audience == Audience.MANAGER ? null : e.getResult(), audience == Audience.HR ? e.getNotes() : null,
+                e.getResultAt())).orElse(null);
+    }
+
+    private RegistrationResponse registration(Admission a, boolean hr) {
+        if (!hr) {
+            return null;
+        }
+        ContractCombos.StepRules rules = combos.stepRules(a.getEmploymentType());
+        if (rules.registrationEvent() == null) {
+            return null;
+        }
+        return steps.registration(a).map(t -> new RegistrationResponse(rules.registrationEvent(), t.getId(),
+                t.getStatus(), t.getDueDate(), t.getEvidenceFileId(), t.getCompletedAt()))
+                .orElse(new RegistrationResponse(rules.registrationEvent(), null, null, null, null, null));
     }
 
     private List<TimelineEntry> timeline(Admission admission) {

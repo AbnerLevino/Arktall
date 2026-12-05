@@ -74,6 +74,29 @@ export interface AdmissionItem {
   returnDraft: string | null;
   /** Quem enviou: a pessoa, ou o RH quando o documento chegou por fora (DEC-RH-102). */
   submittedBy: 'ADMITTEE' | 'HR' | null;
+  /** Documento gerado esperando o aceite da pessoa (fatia 5). */
+  awaitingSignature: boolean;
+}
+
+export type ExamResult = 'FIT' | 'UNFIT';
+
+/** Exame admissional: o gestor não vê o resultado (dado de saúde); notas só para o RH. */
+export interface ExamView {
+  clinic: string | null;
+  scheduledAt: IsoInstant | null;
+  result: ExamResult | null;
+  notes: string | null;
+  resultAt: IsoInstant | null;
+}
+
+/** Registro no eSocial como tarefa (DEC-RH-111). Só para o RH. */
+export interface RegistrationView {
+  event: string;
+  taskId: Id | null;
+  status: 'OPEN' | 'DONE' | 'CANCELLED' | null;
+  dueDate: IsoDate | null;
+  receiptFileId: Id | null;
+  receivedAt: IsoInstant | null;
 }
 
 export interface ReturnMessage {
@@ -131,6 +154,8 @@ export interface AdmissionDetail {
   jobPositionId: Id | null;
   jobLevel: JobLevel | null;
   groupId: Id | null;
+  exam: ExamView | null;
+  registration: RegistrationView | null;
 }
 
 export interface StartAdmissionRequest {

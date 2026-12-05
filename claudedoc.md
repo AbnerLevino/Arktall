@@ -168,6 +168,25 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
 
 ## 6. Próximo passo (ponto exato de retomada)
 
+**2026-12-05 — rajada das fatias 2 a 5 da fase "Caminho do RH" (`b4dc49b`, `7f5acd9`, `269a75f`, `2c8b94c` e o
+commit da fatia 5; nada enviado ao GitHub). Vale mais que tudo abaixo.** Correção da rodada: **combo = pacote por tipo
+de contrato** (`DEC-RH-100` corrigido), cargo em lista (dropdown) com nível separado, devolução avisada no Arktall +
+mensagem pronta + evento (`DEC-RH-110`), registro como tarefa do RH com recibo (`DEC-RH-111`).
+- **Fatia 2:** V23 (`contract_step_rule`, `company_contract_setting`, `job_position`); RH › Configurações (combos e
+  cargos). **Fatia 3:** V24 (`admission_group`); assistente Contrato → Termos → Lotação → Pessoas → Revisão, pessoa ou
+  turma (tudo ou nada). **Fatia 4:** V25; conferência ao chegar, tela de foco (A/D), devolução em lote com
+  `AdmissionItemsReturned` e mensagem Thymeleaf (`templates/mail/items-returned.html`), anexo do RH com origem.
+  **Fatia 5:** V26 (`task`, `admission_medical_exam`), `core/task/` (primeira peça de tarefa do núcleo, `GET /tasks`),
+  `AdmissionStepService`: ASO só aprova com apto; ninguém assina sem apto (NR-7); documento gerado só aprova depois do
+  aceite da pessoa ("Li e aceito") ou cópia assinada anexada; envio ao contador abre a tarefa S-2200 com prazo da
+  véspera; concluir exige o recibo; reabrir cancela a tarefa.
+- **Ficou de fora (honesto):** o detalhe da admissão ainda não é um PathPage com etapas clicáveis — usa o layout
+  atual + `JourneySteps` + tela de foco + painel de exame/registro (`StepsPanel.tsx`). Entra com a fatia 7 (quadro).
+- Testes: backend 174, telas 47, E2E 8 (2 pulados do WebKit), lint e build limpos.
+
+**Ao retomar:** pedir o ok para enviar os commits; depois **fatia 6 (Primeiro dia)**, que reaproveita a `task` do
+núcleo (novo `kind` no CHECK da V26 — migration, pedir confirmação).
+
 **2026-12-05 — plano de implementação do RH (`DEC-RH-99`…`109`). Vale mais que tudo abaixo desta seção.** O fundador
 fechou o como construir: a admissão vira **caminho por tipo de contrato** (etapas fixas no código, aplicação, travas e
 prazos como dado; PJ sem exame nem registro, estágio com TCE, exame em paralelo com a coleta e assinatura só com ASO

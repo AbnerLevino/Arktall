@@ -12,5 +12,6 @@ import java.util.UUID;
 public record ItemResponse(UUID id, String code, String label, String helpText, RequirementKind kind,
                            FormCode formCode, boolean required, ItemStatus status, String returnComment,
                            String waiveReason, Instant submittedAt, Instant reviewedAt, Instant acknowledgedAt,
-                           List<DocumentResponse> documents, String returnDraft, SubmittedBy submittedBy) {
+                           List<DocumentResponse> documents, String returnDraft, SubmittedBy submittedBy,
+                           boolean awaitingSignature) {
 }

@@ -12,6 +12,8 @@ export interface ItemActions {
   saveForm: (itemId: string, body: Record<string, unknown>) => void;
   upload: (itemId: string, file: File) => void;
   acknowledge: (itemId: string) => void;
+  /** Aceite do documento gerado (fatia 5). */
+  sign: (itemId: string) => void;
   pendingItemId: string | null;
   errorItemId: string | null;
   error: string | null;
@@ -36,10 +38,11 @@ export function ItemCard({
 }) {
   const returned = item.status === 'RETURNED';
   const canAct = editable && admitteeCanTouch(item);
-  const [open, setOpen] = useState(returned || (canAct && item.status === 'PENDING' && item.kind === 'FORM_SECTION'));
+  const toSign = item.awaitingSignature;
+  const [open, setOpen] = useState(returned || toSign || (canAct && item.status === 'PENDING' && item.kind === 'FORM_SECTION'));
   const busy = actions.pendingItemId === item.id;
   const error = actions.errorItemId === item.id ? actions.error : null;
-  const done = item.status === 'APPROVED' || item.status === 'WAIVED' || item.status === 'SUBMITTED';
+  const done = !toSign && (item.status === 'APPROVED' || item.status === 'WAIVED' || item.status === 'SUBMITTED');
   const saved = actions.savedItemId === item.id;
 
   // Salvou, enviou ou deu ciência com sucesso: o item fecha sozinho (DEC-RH-74). Roda depois dos efeitos dos filhos,
@@ -69,7 +72,11 @@ export function ItemCard({
           </span>
           {returned && item.returnComment && <span className="block text-xs text-warning">O RH pediu: {item.returnComment}</span>}
         </span>
-        <ItemStatusBadge status={item.status} />
+        {toSign ? (
+          <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-light">Para assinar</span>
+        ) : (
+          <ItemStatusBadge status={item.status} />
+        )}
         <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', open && 'rotate-180')} />
       </button>
 
@@ -94,9 +101,22 @@ export function ItemCard({
           )}
           {item.kind === 'GENERATED_DOCUMENT' &&
             (currentDocument(item) ? (
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-muted">Para você ler:</span>
-                <DocumentLink companyId={companyId} doc={currentDocument(item)!} />
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-muted">Para você ler:</span>
+                  <DocumentLink companyId={companyId} doc={currentDocument(item)!} />
+                </div>
+                {item.awaitingSignature ? (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button disabled={busy} onClick={() => actions.sign(item.id)}>
+                      {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Li e aceito
+                    </Button>
+                    <span className="text-xs text-muted">Registramos a data, o endereço de rede e o navegador como prova do seu aceite.</span>
+                  </div>
+                ) : (
+                  item.acknowledgedAt && <p className="text-sm text-ok">Aceito em {dateTimeBR(item.acknowledgedAt)}.</p>
+                )}
+                {error && <p className="text-sm text-warning">{error}</p>}
               </div>
             ) : (
               <p className="text-sm text-muted">O RH gera este documento a partir dos seus dados. Ele aparece aqui quando estiver pronto.</p>

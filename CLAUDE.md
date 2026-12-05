@@ -415,7 +415,7 @@ onda 1 da Trilha RH/DP. **Cada fatia entrega as telas sobre o mock e o backend p
 | 2 | **Combos de contrato** (pacote pronto por tipo; a empresa liga e ajusta a política) + cargo em lista com nível (`DEC-RH-100`) | Concluído (2026-12-05): V23 (`contract_step_rule`, `company_contract_setting`, `job_position`), RH › Configurações |
 | 3 | Nova admissão: combo → pessoa ou turma | Concluído (2026-12-05): V24 (`admission_group`), `POST/GET /admissions/groups` (tudo ou nada), assistente Contrato → Termos → Lotação → Pessoas → Revisão |
 | 4 | Caminho, etapas 1–2: proposta, coleta, conferência em foco com teclado, devolução em lote, anexo do RH como item | Concluído (2026-12-05): V25, conferência ao chegar, tela de foco (A/D/setas), lote com evento `AdmissionItemsReturned` e mensagem pronta (Thymeleaf), anexo do RH com origem |
-| 5 | `task` no núcleo + etapas 3–5: exame com trava, assinaturas (aceite simples), registro com prazo e recibo | A fazer |
+| 5 | `task` no núcleo + etapas 3–5: exame com trava, assinaturas (aceite simples), registro com prazo e recibo | Concluído (2026-12-05): V26 (`task`, `admission_medical_exam`), `core/task/`, `AdmissionStepService` (NR-7, aceite antes de aprovar, tarefa S-2200 aberta no envio ao contador, recibo para concluir) |
 | 6 | Primeiro dia: pedido de requisitos que vira tarefas | A fazer |
 | 7 | Quadro de Admissões + turma (matriz e ações em grupo) | A fazer |
 | 8 | Início do RH com cards vivos (pendências em formato único) | A fazer |
@@ -599,5 +599,5 @@ segmentos via pacotes de configuração.
   nas telas para ligar no backend real, portão do dado real (criptografia + contador/jurídico), Acessos v1 ou mural.
   Fase 0 ainda tem pendente só a P-9 (adiada) — 0.5, 0.6 e 0.8 estão feitos.
 - **Testes:** backend com o **JDK 21** (`~/.local/opt/jdk-21.0.13.1+2`; o `java` 25 do Fedora quebra o Mockito):
-  `systemctl --user start podman.socket` e `cd apps/api && ./mvnw verify` (**171 verdes** em 2026-12-05, com as regras do ArchUnit e o `PublicRoutesTest`). Telas: `npm test` (45),
+  `systemctl --user start podman.socket` e `cd apps/api && ./mvnw verify` (**174 verdes** em 2026-12-05, com as regras do ArchUnit e o `PublicRoutesTest`). Telas: `npm test` (47),
   `npm run lint`, `npm run build`; E2E `cd apps/ui && npm run e2e` (8 verdes, Chromium; WebKit só fora do Fedora).
