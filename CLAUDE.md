@@ -402,6 +402,28 @@ login real nas telas, operação básica.
 | F6 | Telas: login (senha), sessão com renovação, chave Dados simulados/backend real em Aparência, React Hook Form + Zod | Concluído (2026-12-03) |
 | F7 | Login com Google e Microsoft (backend + telas); falta o fundador criar as credenciais (passo a passo no `DEC-RH-81`) | Concluído (2026-12-03) |
 
+## Fase Caminho do RH · `Em andamento` (2026-12-05 — `DEC-RH-99`…`109`)
+
+**Objetivo:** a admissão vira um caminho por tipo de contrato (Proposta → Coleta → Exame → Assinaturas → Registro →
+Primeiro dia), com cargos e modelos de admissão, turmas, tarefas no núcleo e acompanhamento depois da entrada. Absorve a
+onda 1 da Trilha RH/DP. **Cada fatia entrega as telas sobre o mock e o backend pronto para ativar** (`DEC-RH-109`).
+
+| Fatia | O quê | Status |
+|---|---|---|
+| R | Rodada `DEC-RH-99`…`109` e este plano | Concluído (2026-12-05) |
+| 1 | Contrato do caminho (tipos, regra por tipo de contrato, `nextAction`) + tipos de página (Quadro, Caminho, Tela de foco, Assistente, Configuração) + componente de etapas | Em andamento |
+| 2 | Cargos (`job_position`) e modelos de admissão (`hiring_template`) | A fazer |
+| 3 | Nova admissão: tipo → modelo → pessoa ou turma | A fazer |
+| 4 | Caminho, etapas 1–2: proposta, coleta, conferência em foco com teclado, devolução em lote, anexo do RH como item | A fazer |
+| 5 | `task` no núcleo + etapas 3–5: exame com trava, assinaturas (aceite simples), registro com prazo e recibo | A fazer |
+| 6 | Primeiro dia: pedido de requisitos que vira tarefas | A fazer |
+| 7 | Quadro de Admissões + turma (matriz e ações em grupo) | A fazer |
+| 8 | Início do RH com cards vivos (pendências em formato único) | A fazer |
+| 9 | Tela do admitido por tipo de contrato | A fazer |
+| 10 | Acompanhamento: marcos por contrato, avaliação (PJ pela entrega), decisão, anotações RH × gestor | A fazer |
+| 11 | Configuração: tipos usados, padrões da empresa, checklist, lembretes | A fazer |
+| 12 | TI: receita do notebook + script de uso único (`DEC-RH-108`, degrau 1) | A fazer |
+
 ## Trilha RH/DP · `Proposta` (`DEC-RH-75`; detalhe em `docs/PLANO-RH-DP.md` §7)
 
 **Objetivo:** o RH faz tudo o que um RH/DP faz; o contador recebe tarefas com dados prontos e prazo e devolve comprovantes.
@@ -569,6 +591,10 @@ segmentos via pacotes de configuração.
   lote, modelos editáveis com a marca da empresa, assinatura eletrônica própria, dados prontos para o eSocial.
   Protótipo clicável e ordem de implementação no `claudedoc.md` §6. **Ao retomar, comece por ali** (vale mais que o
   item abaixo).
+- **2026-12-05 — plano de implementação (`DEC-RH-99`…`109`):** caminho por tipo de contrato, cargo e modelo de
+  admissão, turma, tarefa no núcleo, Primeiro dia, acompanhamento, Início com cards vivos, notebook em degraus até o
+  agente, fatias com mock completo e backend pronto para ativar. **Ao retomar, siga a fase "Caminho do RH"** (vale
+  mais que os itens acima e abaixo).
 - **Próximo passo (anterior à rodada):** perguntar ao fundador (opções no `claudedoc.md` §6): revisar a fase commit a commit, login
   nas telas para ligar no backend real, portão do dado real (criptografia + contador/jurídico), Acessos v1 ou mural.
   Fase 0 ainda tem pendente só a P-9 (adiada) — 0.5, 0.6 e 0.8 estão feitos.

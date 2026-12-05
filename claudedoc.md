@@ -1,4 +1,4 @@
-# claudedoc.md — Passagem de contexto do Arktall (atualizado em 2026-12-04)
+# claudedoc.md — Passagem de contexto do Arktall (atualizado em 2026-12-05)
 
 > **Único documento de status do projeto, com dois usos:**
 > 1. **Próxima sessão de trabalho:** leia `CLAUDE.md` inteiro e depois este arquivo. **Ponto exato de retomada: seção 6.**
@@ -167,6 +167,20 @@ nunca "vínculo"/"membership"; "funcionário" só para CLT e aprendiz.
   3.3.4**, cuja linha saiu do suporte gratuito (mexe no `pom.xml`).
 
 ## 6. Próximo passo (ponto exato de retomada)
+
+**2026-12-05 — plano de implementação do RH (`DEC-RH-99`…`109`). Vale mais que tudo abaixo desta seção.** O fundador
+fechou o como construir: a admissão vira **caminho por tipo de contrato** (etapas fixas no código, aplicação, travas e
+prazos como dado; PJ sem exame nem registro, estágio com TCE, exame em paralelo com a coleta e assinatura só com ASO
+apto), **cargo** no núcleo + **modelo de admissão** (combo por cargo e contrato), **turma** (várias admissões
+contratadas de uma vez, cada uma com o seu caminho), **`task` no núcleo**, **Primeiro dia** como pedido de requisitos,
+**acompanhamento** para todos os contratos (PJ avaliado pela entrega), **Início com cards vivos** no lugar de uma área
+"Hoje" (receio do fundador de tela morta), **notebook em degraus** (script de uso único → MDM do cliente → agente
+próprio com investimento de segurança) e **fatias com mock completo e backend pronto para ativar**.
+Também em 2026-12-05: Testcontainers 1.21.4 no `pom.xml` para o CI voltar a rodar (`2c0f0eb`, registrado na
+`DEC-RH-79`) e os commits de 03 e 04/12 enviados ao GitHub.
+
+**Ao retomar:** seguir a fase "Caminho do RH" do `CLAUDE.md`, fatia a fatia (cada fatia: telas sobre o mock + backend
+da mesma fatia, migrations só com confirmação). Fatia 1 em andamento.
 
 **2026-12-03/04 — rodada da experiência do RH/DP (`DEC-RH-85`…`98`, commits `6cee983`, `e81bb83` e o desta
 atualização; nada enviado ao GitHub).** O fundador avaliou que o backend da admissão é bom mas as telas não guiam o

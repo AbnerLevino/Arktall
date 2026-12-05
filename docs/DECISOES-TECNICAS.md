@@ -1317,3 +1317,109 @@ RH/DP e só no fim o esqueleto do design. As perguntas abertas vão para o `clau
   certificado da própria Arktall (e-CNPJ A1, custo anual: **precisa de aprovação do fundador**); sem ele, o selo usa um
   certificado próprio, que prova integridade mas não é reconhecido por validadores externos.
 - A gov.br continua como opção mais forte (`DEC-RH-92`).
+
+## Rodada do plano de implementação do RH — 2026-12-05
+
+Fecha a rodada da experiência do RH/DP (`DEC-RH-85`…`98`) com o **como construir**. Conversa com o fundador em
+2026-12-05, depois da análise do protótipo (`DEC-RH-97`). Detalhe da execução no `CLAUDE.md`, fase "Caminho do RH".
+
+### DEC-RH-99 — Caminho da admissão por tipo de contrato · `DECIDIDO` (2026-12-05)
+- Cada tipo de contrato tem o seu caminho: quais etapas existem, o que cada uma exige, o que trava a seguinte e quais
+  prazos a lei impõe. **Códigos das etapas fixos no código** (`PROPOSAL`, `COLLECTION`, `MEDICAL_EXAM`, `SIGNATURES`,
+  `REGISTRATION`, `FIRST_DAY`), porque cada etapa tem comportamento próprio; **o que se aplica a cada tipo, as travas e
+  os prazos são dado** (seed da Arktall, versionado como a `retention_policy`; a empresa ajusta só o que é política).
+  Sem motor de fluxo genérico.
+- Nomes canônicos (substituem os do protótipo): **Proposta → Coleta (com a conferência dentro) → Exame → Assinaturas →
+  Registro → Primeiro dia**. Etapa que não se aplica não aparece.
+- Tabela inicial (provisória até a P-6):
+
+  | Etapa | CLT (indeterminado, experiência, prazo determinado) | Aprendiz | Estágio | Temporário | PJ |
+  |---|---|---|---|---|---|
+  | Proposta | sim | + entidade formadora | bolsa, horas, supervisor, escola | não (vira "Cadastro") | escopo, valor, prazo, CNPJ |
+  | Coleta | ficha completa | + matrícula | + declaração de matrícula, apólice | mínimo para acesso | dados da PJ |
+  | Exame | ASO obrigatório (NR-7) | ASO | **política da empresa, desligado por padrão** | da agência | nunca |
+  | Assinaturas | contrato e termos | contrato de aprendizagem | TCE (pessoa, empresa, escola) | termos de TI | prestação, NDA, cessão |
+  | Registro | S-2200 até a véspera | S-2200 | S-2300 (prazo a validar) | — | — |
+  | Primeiro dia | sim | sim | sim | sim | sim |
+- **Exame em paralelo com a coleta** (pode ser agendado logo após o aceite); a trava legal é outra: **ninguém assina
+  sem ASO apto** onde o exame se aplica. Ajusta o `DEC-RH-90`, que punha o exame depois da coleta.
+- A tela desenha só as etapas que a API devolve; **nenhum `if` de tipo de contrato nas telas**.
+
+### DEC-RH-100 — Cargo no núcleo e modelo de admissão ("combo") · `DECIDIDO` (2026-12-05)
+- **Cargo** (`job_position`): catálogo de funções do núcleo (nome, nível, CBO, departamento padrão). Confirma a parte
+  "catálogo de funções com nível" do `DEC-RH-58`; a parte "administrador do módulo" segue para a P-8.
+- **Modelo de admissão** (`hiring_template`): cargo + tipo de contrato + padrões (faixa salarial, jornada,
+  experiência, documentos, termos, itens do Primeiro dia e, depois, a receita do notebook). Um cargo pode ter vários
+  modelos ("Dev backend pleno · CLT" e "· PJ"). A empresa monta os seus combos.
+
+### DEC-RH-101 — Turma: várias admissões contratadas de uma vez · `DECIDIDO` (2026-12-05)
+- Cada pessoa tem **a sua admissão e o seu caminho**; uma **turma** (`admission_group`) as amarra (mesmo modelo, mesma
+  data de início ajustável por pessoa, mesmo gestor).
+- Visão em matriz (pessoas × etapas, com quem está cada célula); ações em grupo com confirmação da lista (convites,
+  exames na mesma clínica, contratos, **uma tarefa de registro ao contador com todos**, Primeiro dia compartilhado).
+- Conclusão da turma quando todos os registros voltam (um fato e uma comunicação); cada pessoa conclui a sua. Desistência
+  sai da turma com motivo, sem travar as outras; atrasado aparece em destaque.
+
+### DEC-RH-102 — Tudo no Arktall; anexo do RH é item do processo · `DECIDIDO` (2026-12-05)
+- O objetivo é o processo inteiro acontecer no Arktall. Quando um documento chega por fora, o RH anexa **no item**: ele
+  entra na conferência como qualquer outro, com origem "enviado pelo RH" e auditoria. O sistema mostra quantos itens
+  chegaram por fora (onde o processo vaza).
+
+### DEC-RH-103 — Primeiro dia: pedido de requisitos que vira tarefas · `DECIDIDO` (2026-12-05)
+- Depois de documentos e exame, o gestor ou o RH preenche um **pedido**: acessos, equipamento e o que mais a empresa usar.
+  Cada item vira tarefa com responsável, prazo e evidência (modo manual guiado do Acessos). Itens vêm do modelo de
+  admissão, editáveis na hora; quando o Acessos v1 chegar, vêm do catálogo e dos pacotes, na mesma tela.
+- Puxa conscientemente um pedaço do Acessos para o RH (`DEC-RH-86`): só a lista de tarefas, sem catálogo nem conector.
+
+### DEC-RH-104 — Tarefa como peça do núcleo · `DECIDIDO` (2026-12-05)
+- `task`: responsável (pessoa ou papel), prazo, origem (módulo + entidade), estado, evidência e devolução. Primeiro uso:
+  registro ao contador, itens do Primeiro dia e avaliação. Desenhada agora para servir ao Acessos (`provisioning_task`),
+  TI e Chamados (responde a parte "tarefa com devolução" da P-10).
+
+### DEC-RH-105 — Acompanhamento para todos os contratos · `DECIDIDO` (2026-12-05)
+- Marcos por tipo de contrato (experiência: avaliação no dia 30, decisão antes dos dias 45 e 90; estágio: relatório
+  semestral; aprendiz e temporário: fim de prazo; PJ: revisão antes de renovar). Cada marco gera uma avaliação curta ao
+  gestor e termina em decisão (efetivar, prorrogar ou encerrar → nova vigência `CONTRACT_CHANGE` ou desligamento).
+- **PJ é avaliado pela entrega do contrato** (escopo, prazo, qualidade), com modelo e vocabulário próprios, nunca como
+  subordinado (risco de vínculo, `docs/CONTRATOS-E-PROCESSOS-DP.md` §2).
+- Anotações entre RH e gestor sobre a pessoa, com auditoria e **sem segredo**: é registro profissional e dado pessoal do
+  titular (LGPD art. 18). Vira conversa quando a mensageria chegar (Fase 3).
+
+### DEC-RH-106 — Início do RH com cards vivos, sem área "Hoje" · `DECIDIDO` (2026-12-05)
+- Receio do fundador aceito: uma área de tarefas alimentada só pela admissão ficaria vazia. O trabalho aparece onde
+  acontece (quadro de Admissões com "com quem"; caminho da pessoa com "quem está devendo") e o **Início** do RH recebe
+  cards do que está vivo (entradas da semana, experiências vencendo, pedidos do Primeiro dia, registros com prazo); sem
+  pendência, mostra o estado da empresa (próximos 30 dias).
+- O backend expõe as pendências num **formato único**, para folha, férias e desligamento entrarem depois sem tela nova.
+- O painel de Admissões vira **quadro de acompanhamento**: estações contando pessoas, "com quem", filtros. Sai dele o
+  bloco "precisa de você hoje".
+
+### DEC-RH-107 — RH sem perder tempo · `DECIDIDO` (2026-12-05)
+- Botão único de **próximo passo** em cada caminho (`nextAction` calculado pelo backend); ao abrir a pessoa, volta onde
+  parou. Conferência por teclado (aprovar, devolver, navegar) com motivos de devolução padronizados num e-mail só.
+- **Datas calculadas, nunca digitadas** (registro, fim de experiência, marcos), recalculadas quando a data de início muda.
+- **As telas nunca calculam lei:** a API devolve etapas, travas, prazos e próximo passo prontos.
+
+### DEC-RH-108 — Preparação do notebook: receita, comando e evolução até o agente · `DECIDIDO` no rumo (2026-12-05)
+- Objetivo do fundador: o Arktall manda um **comando** para o notebook, que liga e se prepara sozinho. Caminho em degraus,
+  do simples ao completo, todos a partir da mesma **receita de preparação** por modelo de admissão (programas pelo
+  identificador do gerenciador de pacotes, ferramentas de dev, configuração do Git — **nunca credencial**):
+  1. **Script gerado e executado uma vez** (PowerShell + `winget`, `brew`, `dnf`/`apt`): a TI baixa por link de uso único
+     que expira, o script instala tudo (inclusive o app desktop do Arktall, que abre a boas-vindas da empresa no primeiro
+     login) e avisa o Arktall (nome da máquina, sistema, número de série). Script mostrado com hash antes de rodar;
+     edição da receita auditada. Custo zero.
+  2. **Conector com o MDM do cliente** (Intune via Graph, Google), usando a licença que o cliente já paga (Fase 5).
+  3. **Agente ou servidor MDM do Arktall** (Fase 8+): só com o investimento de segurança do item 24 do `CLAUDE.md`
+     (assinatura de código, mTLS, atualização segura, pentest) e **aprovação de custo do fundador**. Avaliar integrar um
+     MDM aberto antes de escrever um próprio.
+- Ambiente de cada projeto fica no repositório do cliente (`devcontainer.json`); o Arktall aponta, não versiona.
+- **Limite permanente:** nada de vigilância de produtividade (capturas de tela, registro de teclas, "tempo ativo"):
+  LGPD, confiança e Portaria 671 (ponto só por REP-P).
+- Ordem: fatia própria do módulo de TI logo depois do caminho da admissão, não no meio dele.
+
+### DEC-RH-109 — Construção em fatias: mock completo e backend pronto para ativar · `DECIDIDO` (2026-12-05)
+- Cada fatia entrega **as duas coisas**: as telas sobre os dados simulados (MSW), onde o fundador testa o máximo
+  possível, e o backend da mesma fatia pronto e testado, para trocar a chave **Dados** (`DEC-RH-82`) e ativar.
+- O mock segue o formato exato da API e calcula regras numa função pura testada que espelha o Java; um teste por fatia
+  confere que mock e backend devolvem o mesmo formato. Resolve o atrito de 2026-12-03 (mock e backend divergindo).
+- Revisa o `DEC-RH-74` (cards empilhados): tipos de página **Quadro, Caminho, Tela de foco, Assistente, Configuração**.
