@@ -147,12 +147,13 @@ class JourneyCalculatorTest {
     }
 
     @Test
-    void submittedItemsAreNotHrWorkBeforeThePersonSends() {
+    void hrReviewsItemsAsTheyArrive() {
         Journey j = calc(AdmissionStatus.AWAITING_ADMITTEE, EmploymentType.CLT, true,
                 clt(SUBMITTED, PENDING, PENDING));
 
-        assertThat(step(j, StepCode.COLLECTION).waitingOn()).isEqualTo(Party.ADMITTEE);
-        assertThat(j.next().kind()).isEqualTo(ActionKind.WAIT_ADMITTEE);
+        assertThat(step(j, StepCode.COLLECTION).waitingOn()).isEqualTo(Party.HR);
+        assertThat(j.next().kind()).isEqualTo(ActionKind.REVIEW);
+        assertThat(j.next().count()).isEqualTo(2);
     }
 
     @Test

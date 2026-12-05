@@ -286,8 +286,10 @@ public class AdmissionService {
         ReviewTarget target = reviewTarget(hr, admissionId, itemId);
         Instant now = Instant.now();
         target.item().returnWith(comment.strip(), hr.membership().getId(), now);
-        target.admission().apply(AdmissionAction.RETURN_ITEM, now);
-        admissionRepository.save(target.admission());
+        if (target.admission().getStatus() != AdmissionStatus.AWAITING_ADMITTEE) {
+            target.admission().apply(AdmissionAction.RETURN_ITEM, now);
+            admissionRepository.save(target.admission());
+        }
         events.publish(hr.companyId(), AdmissionEvents.ITEM_RETURNED, AdmissionEvents.AGGREGATE,
                 target.admission().getId(), Map.of("admissionId", target.admission().getId().toString(),
                         "itemId", target.item().getId().toString(),

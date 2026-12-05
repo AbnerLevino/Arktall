@@ -110,7 +110,8 @@ public class AdmissionViews {
                     audience == Audience.MANAGER ? null : item.getReturnComment(),
                     hr ? item.getWaiveReason() : null, item.getSubmittedAt(), item.getReviewedAt(),
                     item.getAcknowledgedAt(),
-                    audience == Audience.MANAGER ? List.of() : documentsByItem.getOrDefault(item.getId(), List.of())));
+                    audience == Audience.MANAGER ? List.of() : documentsByItem.getOrDefault(item.getId(), List.of()),
+                    hr ? item.getReturnDraft() : null, item.getSubmittedBy()));
         }
         List<SectionResponse> sections = Arrays.stream(RequirementSection.values())
                 .filter(bySection::containsKey)

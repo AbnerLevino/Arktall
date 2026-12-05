@@ -7,7 +7,7 @@ import { downloadFile, useAdmissionRecord } from './api';
 import { DocumentLink, ItemStatusBadge } from './components';
 import { ItemActions, itemSubtitle, type RowProps } from './ItemActions';
 import { dateBR } from './labels';
-import { currentDocument, isResolved, itemsIn } from './logic';
+import { canReview, currentDocument, isResolved, itemsIn } from './logic';
 import type { AdmissionDetail, AdmissionDocument, AdmissionItem } from './types';
 
 // Revisão em duas colunas do RH (DEC-RH-74) e o card Documentos: lista à esquerda, visualização à direita. O RH seleciona o documento, vê o arquivo
@@ -62,6 +62,20 @@ export function ReviewSplit({
   };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // Conferência pelo teclado (DEC-RH-91): A aprova e segue; D marca para devolver.
+    const key = e.key.toLowerCase();
+    if (selected && canReview(row.a.status) && !row.busy && (key === 'a' || key === 'd')) {
+      if (key === 'a' && selected.status === 'SUBMITTED' && !selected.returnDraft) {
+        e.preventDefault();
+        row.onApprove(selected);
+        afterApprove();
+      } else if (key === 'd' && (selected.status === 'SUBMITTED' || selected.status === 'APPROVED') && !selected.returnDraft) {
+        e.preventDefault();
+        row.onAsk('return', selected);
+      }
+      return;
+    }
     const delta = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
     if (delta === 0) return;
     e.preventDefault();
@@ -101,7 +115,11 @@ export function ReviewSplit({
                         </span>
                         <span className="block truncate text-xs text-muted">{itemSubtitle(item)}</span>
                       </span>
-                      <ItemStatusBadge status={item.status} />
+                      {item.returnDraft ? (
+                        <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning">Vai devolver</span>
+                      ) : (
+                        <ItemStatusBadge status={item.status} />
+                      )}
                     </button>
                   </li>
                 );
@@ -142,6 +160,9 @@ export function ReviewSplit({
           {/* Conteúdo rola por dentro; cabeçalho e rodapé (ações) ficam fixos no quadro. */}
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             {body(selected)}
+            {selected.returnDraft && (
+              <p className="mt-3 rounded-field bg-warning-soft px-3 py-2 text-xs text-warning">Marcado para devolver: {selected.returnDraft} · sai no próximo envio de devoluções</p>
+            )}
             {selected.status === 'RETURNED' && selected.returnComment && (
               <p className="mt-3 rounded-field bg-warning-soft px-3 py-2 text-xs text-warning">Devolvido: {selected.returnComment}</p>
             )}

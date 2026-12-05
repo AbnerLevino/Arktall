@@ -27,7 +27,7 @@ test('história completa da admissão', async ({ page }) => {
   await page.getByRole('button', { name: 'Enviar para o RH' }).click();
   await expect(page.getByTestId('admission-status')).toContainText('O RH está revisando seus documentos.');
 
-  // 4. O RH devolve o ASO com comentário
+  // 4. O RH marca o ASO para devolver e envia as devoluções de uma vez (DEC-RH-91, DEC-RH-110)
   await as(page, 'p-marina');
   await page.goto(`/c/${COMPANY}/rh/admissoes`);
   await page.getByText('Beatriz Souza').click();
@@ -47,9 +47,13 @@ test('história completa da admissão', async ({ page }) => {
   await expect(review.locator('iframe')).toBeVisible();
   await expect(review.getByText('Confira com a ficha')).toBeVisible();
   await review.getByRole('button', { name: /Mais ações/ }).click();
-  await page.getByRole('menuitem', { name: 'Devolver' }).click();
+  await page.getByRole('menuitem', { name: 'Marcar para devolver' }).click();
   await page.getByLabel('O que precisa ser corrigido?').fill('Foto ilegível, envie de novo');
-  await page.getByRole('dialog').getByRole('button', { name: 'Devolver' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Marcar' }).click();
+  await expect(item(page, 'ASO').getByText('Vai devolver', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Enviar devoluções (1)' }).click();
+  await expect(page.getByTestId('return-subject')).toContainText('1 item da sua admissão precisa de ajuste');
+  await page.keyboard.press('Escape');
   await expect(page.getByText('Devolvida para ajustes').first()).toBeVisible();
 
   // 5. A Beatriz vê o pedido em destaque, corrige e reenvia

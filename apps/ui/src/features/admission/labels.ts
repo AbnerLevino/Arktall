@@ -72,6 +72,8 @@ export const timelineLabel: Record<string, string> = {
   SUBMIT: 'Enviada para revisão',
   APPROVE: 'Item aprovado',
   RETURN: 'Item devolvido',
+  RETURN_BATCH: 'Devoluções enviadas',
+  MARK_RETURN: 'Item marcado para devolver',
   WAIVE: 'Item dispensado',
   GENERATE_DOCUMENT: 'Documento gerado',
   EXPORT: 'Pacote enviado ao contador',

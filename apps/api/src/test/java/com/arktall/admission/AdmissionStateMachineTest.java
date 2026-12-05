@@ -55,6 +55,7 @@ class AdmissionStateMachineTest {
         assertThat(AdmissionStateMachine.admitteeCanEdit(AWAITING_ADMITTEE)).isTrue();
         assertThat(AdmissionStateMachine.admitteeCanEdit(RETURNED)).isTrue();
         assertThat(AdmissionStateMachine.admitteeCanEdit(IN_REVIEW)).isFalse();
+        assertThat(AdmissionStateMachine.canReview(AWAITING_ADMITTEE)).isTrue();
         assertThat(AdmissionStateMachine.canReview(IN_REVIEW)).isTrue();
         assertThat(AdmissionStateMachine.canReview(RETURNED)).isTrue();
         assertThat(AdmissionStateMachine.canReview(WITH_ACCOUNTANT)).isFalse();

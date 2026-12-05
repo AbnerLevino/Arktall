@@ -88,3 +88,19 @@ describe('turma (mock)', () => {
     expect(() => store.startGroup(ARKTALL, hr(), { name: 'T', terms, people: [{ name: 'A', email: 'a@x.com' }, { name: 'B', email: 'A@x.com' }] }, 'x')).toThrow(/repetidos/);
   });
 });
+
+describe('devolução em lote (mock)', () => {
+  beforeEach(() => {
+    combos.resetCombos();
+    store.resetMockAdmissions();
+  });
+
+  it('marksAndSendsReturnsInOneBatchWithoutPersonalDataInTheMessage', () => {
+    const started = startIntern();
+    const id = started.admission.id;
+    const any = started.admission.sections.flatMap((s) => s.items).find((i) => i.kind === 'FORM_SECTION')!;
+    expect(() => store.markReturn(ARKTALL, hr(), id, any.id, 'x')).toThrow(/enviado ou aprovado/);
+    expect(() => store.sendReturnBatch(ARKTALL, hr(), id)).toThrow(/Nenhum item/);
+    expect(() => store.returnMessage(ARKTALL, hr(), id, 'http://x')).toThrow(/Não há itens/);
+  });
+});

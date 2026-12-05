@@ -102,6 +102,18 @@ export const admissionHandlers = [
     const { text } = (await request.json()) as { text: string };
     return run(() => store.reviewItem(cid(params), viewer(cid(params)), aid(params), iid(params), 'waive', text));
   }),
+  http.put(`${A}/items/:itemId/return-mark`, async ({ params, request }) => {
+    const body = (await request.json()) as { text?: string };
+    return run(() => store.markReturn(cid(params), viewer(cid(params)), aid(params), params.itemId as string, body.text));
+  }),
+  http.delete(`${A}/items/:itemId/return-mark`, async ({ params }) =>
+    run(() => store.unmarkReturn(cid(params), viewer(cid(params)), aid(params), params.itemId as string)),
+  ),
+  http.post(`${A}/return-batch`, async ({ params }) => {
+    await delay(150);
+    return run(() => store.sendReturnBatch(cid(params), viewer(cid(params)), aid(params)));
+  }),
+  http.get(`${A}/return-message`, async ({ params }) => run(() => store.returnMessage(cid(params), viewer(cid(params)), aid(params), location.origin))),
   http.post(`${A}/items/:itemId/files`, async ({ params, request }) => {
     const f = await fileOf(request);
     return run(() => store.uploadSigned(cid(params), viewer(cid(params)), aid(params), iid(params), f.name, f.type, f.base64));

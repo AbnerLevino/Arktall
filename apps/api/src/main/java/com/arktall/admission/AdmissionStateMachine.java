@@ -51,9 +51,12 @@ public final class AdmissionStateMachine {
         return status == AWAITING_ADMITTEE || status == RETURNED;
     }
 
-    /** O RH aprova, devolve e dispensa itens durante a revisão (inclusive com algum item já devolvido). */
+    /**
+     * O RH confere cada item quando ele chega (DEC-RH-91): aprova, marca para devolver e dispensa também enquanto a
+     * pessoa ainda preenche, não só depois do envio final.
+     */
     public static boolean canReview(AdmissionStatus status) {
-        return status == IN_REVIEW || status == RETURNED;
+        return status == AWAITING_ADMITTEE || status == IN_REVIEW || status == RETURNED;
     }
 
     /** Documentos da empresa podem ser gerados antes do envio ao contador. */

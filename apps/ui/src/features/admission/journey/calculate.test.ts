@@ -80,10 +80,10 @@ describe('calculateJourney', () => {
     expect(j.next).toMatchObject({ kind: 'REVIEW', count: 1 });
   });
 
-  it('submittedItemsAreNotHrWorkBeforeThePersonSends', () => {
+  it('hrReviewsItemsAsTheyArrive', () => {
     const j = calc('AWAITING_ADMITTEE', 'CLT', true, clt('SUBMITTED', 'PENDING', 'PENDING'));
-    expect(step(j, 'COLLECTION').waitingOn).toBe('ADMITTEE');
-    expect(j.next?.kind).toBe('WAIT_ADMITTEE');
+    expect(step(j, 'COLLECTION').waitingOn).toBe('HR');
+    expect(j.next).toMatchObject({ kind: 'REVIEW', count: 2 });
   });
 
   it('readyCltGoesToRegistrationDueTheDayBeforeStart', () => {

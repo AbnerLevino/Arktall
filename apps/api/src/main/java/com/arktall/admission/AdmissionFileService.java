@@ -68,8 +68,8 @@ public class AdmissionFileService {
     }
 
     /**
-     * O RH envia a versão assinada de um documento gerado (contrato assinado fora — DEC-RH-69 item 7). O arquivo
-     * fica ligado ao gerado (substitui) e o item volta a "enviado" para aprovação.
+     * O RH anexa um arquivo no item (DEC-RH-102): o documento que chegou por fora (item FILE) ou a versão assinada
+     * de um documento gerado (DEC-RH-69 item 7). Entra na conferência como qualquer envio, com origem "RH".
      */
     @Transactional
     public Document uploadSignedByHr(CompanyContext hr, UUID admissionId, UUID itemId, String originalName,
@@ -80,13 +80,14 @@ public class AdmissionFileService {
         }
         AdmissionItem item = access.item(admission, itemId);
         AdmissionRequirement requirement = requirement(item);
-        if (requirement.getKind() != RequirementKind.GENERATED_DOCUMENT) {
-            throw new AdmissionRuleException("Só documentos gerados recebem a versão assinada.");
+        if (requirement.getKind() == RequirementKind.GENERATED_DOCUMENT) {
+            if (latest(item.getId()).isEmpty()) {
+                throw new AdmissionRuleException("Gere o documento antes de anexar a versão assinada.");
+            }
+        } else if (requirement.getKind() != RequirementKind.FILE) {
+            throw new AdmissionRuleException("Esse item não recebe arquivo.");
         }
-        if (latest(item.getId()).isEmpty()) {
-            throw new AdmissionRuleException("Gere o documento antes de anexar a versão assinada.");
-        }
-        item.submit(Instant.now());
+        item.submit(AdmissionItem.SubmittedBy.HR, Instant.now());
         return store(admission, item, requirement, AdmissionService.actor(hr), originalName, content);
     }
 

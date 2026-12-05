@@ -9,6 +9,7 @@ import {
   Loader2,
   PackageCheck,
   RotateCcw,
+  ScanSearch,
   UserCheck,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -28,7 +29,9 @@ import type { RowProps } from './ItemActions';
 import { Band, JobCard } from './JobProposal';
 import { ProgressBar, StatusBadge } from './components';
 import { dateBR, dateTimeBR, timelineLabel } from './labels';
-import { blockingConclusion, canConclude, canExport, canGenerate, isTerminal } from './logic';
+import { blockingConclusion, canConclude, canExport, canGenerate, canReview, isTerminal } from './logic';
+import { ReturnBatchBar, ReturnMessageDialog } from './ReturnBatch';
+import { FocusPage } from '@/components/page/PageTypes';
 import { JourneySteps, NextActionBar } from './journey/JourneySteps';
 import type { NextAction } from './journey/types';
 import type { AdmissionDetail, AdmissionItem } from './types';
@@ -45,6 +48,8 @@ export function AdmissionDetailPage() {
   const [generateOpen, setGenerateOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [link, setLink] = useState<string | null>(null);
+  const [focus, setFocus] = useState(false);
+  const [messageOpen, setMessageOpen] = useState(false);
   const departments = useDepartments(company.companyId);
   const members = useMembers(company.companyId, true);
 
@@ -64,13 +69,17 @@ export function AdmissionDetailPage() {
     onAsk: (kind, item) => setAsk({ kind, item }),
     onRegenerate: (item) => actions.generate.mutate({ itemIds: [item.id] }),
     onUploadSigned: (item, file) => actions.uploadSigned.mutate({ itemId: item.id, file }),
+    onUnmark: (item) => actions.unmarkReturn.mutate(item.id),
   };
+  const marked = a.sections.flatMap((x) => x.items).filter((i) => i.returnDraft);
+  const toReview = a.sections.flatMap((x) => x.items).filter((i) => i.status === 'SUBMITTED' && !i.returnDraft).length;
 
   // Liga o botão de próximo passo às ações que já existem nesta página.
   const actOn = (next: NextAction) => {
     if (next.kind === 'SEND_TO_REGISTRATION') setExportOpen(true);
     else if (next.kind === 'CONCLUDE') actions.conclude.mutate();
     else if (next.kind === 'GENERATE' && next.count > 0) setGenerateOpen(true);
+    else if (next.kind === 'REVIEW') setFocus(true);
     else document.getElementById(next.step === 'COLLECTION' ? 'ficha' : 'documentos')?.scrollIntoView({ behavior: 'smooth' });
   };
 
@@ -87,6 +96,11 @@ export function AdmissionDetailPage() {
           <StatusBadge status={a.status} />
         </div>
         <div className="mt-6 flex flex-wrap gap-2">
+          {canReview(a.status) && a.inviteAccepted && (
+            <Button variant="outline" onClick={() => setFocus(true)}>
+              <ScanSearch className="size-4" /> Conferir{toReview > 0 ? ` (${toReview})` : ''}
+            </Button>
+          )}
           {canGenerate(a.status) && a.inviteAccepted && (
             <Button variant="outline" onClick={() => setGenerateOpen(true)} disabled={busy}>
               <FilePlus2 className="size-4" /> Gerar documentos
@@ -168,6 +182,34 @@ export function AdmissionDetailPage() {
         )}
       </div>
 
+      {marked.length > 0 && (
+        <ReturnBatchBar
+          count={marked.length}
+          busy={actions.sendReturns.isPending}
+          onSend={() => actions.sendReturns.mutate(undefined, { onSuccess: () => setMessageOpen(true) })}
+        />
+      )}
+      {focus && (
+        <FocusPage
+          title={`Conferência · ${a.inviteeName}`}
+          meta={`${toReview} para conferir${marked.length ? ` · ${marked.length} marcado(s) para devolver` : ''} · A aprova · D devolve · ←/→ navega · Esc sai`}
+          onExit={() => setFocus(false)}
+        >
+          <div className="mx-auto max-w-7xl space-y-8 p-6">
+            <DocumentReview row={rowProps} />
+            <RecordReview row={rowProps} />
+            {marked.length > 0 && (
+              <ReturnBatchBar
+                count={marked.length}
+                busy={actions.sendReturns.isPending}
+                onSend={() => actions.sendReturns.mutate(undefined, { onSuccess: () => (setFocus(false), setMessageOpen(true)) })}
+              />
+            )}
+          </div>
+        </FocusPage>
+      )}
+      <ReturnMessageDialog open={messageOpen} onOpenChange={setMessageOpen} companyId={company.companyId} admissionId={a.id} />
+
       <TextDialog
         open={ask !== null}
         onOpenChange={(o) => !o && setAsk(null)}
@@ -176,7 +218,7 @@ export function AdmissionDetailPage() {
         onConfirm={(text) => {
           const done = { onSuccess: () => setAsk(null) };
           if (!ask) return;
-          if (ask.kind === 'return') actions.returnItem.mutate({ itemId: ask.item.id, text }, done);
+          if (ask.kind === 'return') actions.markReturn.mutate({ itemId: ask.item.id, text }, done);
           if (ask.kind === 'waive') actions.waive.mutate({ itemId: ask.item.id, text }, done);
           if (ask.kind === 'cancel') actions.cancel.mutate(text, done);
           if (ask.kind === 'reopen') actions.reopen.mutate(text, done);
@@ -270,8 +312,11 @@ function History({ a }: { a: AdmissionDetail }) {
   );
 }
 
+/** Motivos comuns de devolução: um clique preenche, o RH ajusta se quiser. */
+const RETURN_REASONS = ['Foto ilegível ou cortada', 'Documento vencido', 'Falta o verso', 'Documento de outra pessoa', 'Comprovante com mais de 90 dias'];
+
 const ASK_TEXT = {
-  return: { title: 'Devolver item', label: 'O que precisa ser corrigido?', confirm: 'Devolver', hint: 'A pessoa vê este comentário no item.' },
+  return: { title: 'Marcar para devolver', label: 'O que precisa ser corrigido?', confirm: 'Marcar', hint: 'A pessoa vê este comentário quando você enviar as devoluções, todas de uma vez.' },
   waive: { title: 'Dispensar item', label: 'Motivo da dispensa', confirm: 'Dispensar', hint: 'Fica registrado na auditoria.' },
   cancel: { title: 'Cancelar admissão', label: 'Motivo do cancelamento', confirm: 'Cancelar admissão', hint: 'O convite deixa de valer e os documentos passam à retenção de fim da finalidade.' },
   reopen: { title: 'Reabrir revisão', label: 'O que o contador apontou? (opcional)', confirm: 'Reabrir', hint: undefined },
@@ -285,8 +330,24 @@ function TextDialog({ open, onOpenChange, ask, busy, onConfirm }: { open: boolea
   return (
     <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setText(''); }}>
       <DialogContent title={t.title} description={'item' in ask ? ask.item.label : undefined}>
+        {ask.kind === 'return' && (
+          <div className="mb-3 flex flex-wrap gap-1.5" aria-label="Motivos comuns">
+            {RETURN_REASONS.map((r) => (
+              <button key={r} type="button" onClick={() => setText(r)} className="rounded-select border border-border px-2.5 py-1 text-xs text-muted hover:border-border-active hover:text-text">
+                {r}
+              </button>
+            ))}
+          </div>
+        )}
         <Field label={t.label} hint={t.hint}>
-          <Textarea value={text} onChange={(e) => setText(e.target.value)} autoFocus />
+          <Textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && (optional || text.trim())) onConfirm(text.trim());
+            }}
+            autoFocus
+          />
         </Field>
         <div className="mt-5 flex justify-end">
           <Button disabled={busy || (!optional && !text.trim())} onClick={() => onConfirm(text.trim())}>

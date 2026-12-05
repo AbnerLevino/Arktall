@@ -63,7 +63,8 @@ public final class JourneyCalculator {
         boolean cancelled = in.status() == AdmissionStatus.CANCELLED;
         // Hoje o RH só confere depois que a pessoa envia tudo (ADMISSAO-TECNICO §4.2). Na fatia 4 passa a conferir
         // cada item quando chega (DEC-RH-91) e esta trava sai.
-        boolean reviewable = in.status() == AdmissionStatus.IN_REVIEW || in.status() == AdmissionStatus.RETURNED;
+        // O RH confere cada item quando ele chega, não só depois do envio final (DEC-RH-91).
+        boolean reviewable = AdmissionStateMachine.canReview(in.status());
 
         List<Step> steps = new ArrayList<>();
         boolean proposalDone = in.inviteAccepted() || concluded;

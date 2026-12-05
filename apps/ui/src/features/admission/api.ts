@@ -15,6 +15,7 @@ import type {
   InvitePreview,
   JobPositionResponse,
   RecordView,
+  ReturnMessage,
   StartAdmissionRequest,
   StartedResponse,
   UpdateComboRequest,
@@ -94,6 +95,15 @@ export function useAdmissionActions(companyId: string, admissionId: string) {
     }),
     reopen: useMutation({ mutationFn: (text: string) => post('/reopen', { text }), onSuccess: set }),
     conclude: useMutation({ mutationFn: () => post('/conclude'), onSuccess: set }),
+    markReturn: useMutation({
+      mutationFn: (v: { itemId: string; text: string }) => apiSend<AdmissionDetail>('PUT', `${url}/items/${v.itemId}/return-mark`, { text: v.text }),
+      onSuccess: set,
+    }),
+    unmarkReturn: useMutation({
+      mutationFn: (itemId: string) => apiSend<AdmissionDetail>('DELETE', `${url}/items/${itemId}/return-mark`),
+      onSuccess: set,
+    }),
+    sendReturns: useMutation({ mutationFn: () => post('/return-batch'), onSuccess: set }),
     cancel: useMutation({ mutationFn: (text: string) => post('/cancel', { text }), onSuccess: set }),
   };
 }
@@ -164,6 +174,14 @@ export function useAcceptInvite() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['me'] }),
   });
 }
+
+/** A mensagem pronta do aviso de devolução (DEC-RH-110). */
+export const useReturnMessage = (companyId: string, admissionId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ['return-message', companyId, admissionId],
+    queryFn: () => apiGet<ReturnMessage>(`${base(companyId)}/${admissionId}/return-message`),
+    enabled,
+  });
 
 /** Download autorizado de um arquivo (o servidor audita). */
 export const downloadFile = (companyId: string, fileId: string) => apiBlob('GET', `/api/companies/${companyId}/files/${fileId}`);

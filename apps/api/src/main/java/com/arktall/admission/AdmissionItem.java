@@ -68,6 +68,19 @@ public class AdmissionItem {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "return_draft", length = 1000)
+    private String returnDraft;
+
+    @Column(name = "return_draft_at")
+    private Instant returnDraftAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "submitted_by", length = 10)
+    private SubmittedBy submittedBy;
+
+    /** Quem enviou o item (DEC-RH-102): a pessoa, ou o RH quando o documento chegou por fora. */
+    public enum SubmittedBy { ADMITTEE, HR }
+
     protected AdmissionItem() {
     }
 
@@ -83,25 +96,51 @@ public class AdmissionItem {
     }
 
     void submit(Instant now) {
+        submit(SubmittedBy.ADMITTEE, now);
+    }
+
+    void submit(SubmittedBy by, Instant now) {
         this.status = AdmissionStateMachine.submitItem(status);
         this.submittedAt = now;
+        this.submittedBy = by;
+        // Um envio novo invalida a marcação de devolução feita sobre o anterior.
+        clearReturnDraft();
         this.updatedAt = now;
+    }
+
+    /** Marca para devolver no próximo lote (DEC-RH-91); o estado do item não muda. */
+    void markReturn(String comment, Instant now) {
+        if (status != ItemStatus.SUBMITTED && status != ItemStatus.APPROVED) {
+            throw new com.arktall.admission.exception.InvalidTransitionException(
+                    "Só um item enviado ou aprovado pode ser marcado para devolver.");
+        }
+        this.returnDraft = comment;
+        this.returnDraftAt = now;
+        this.updatedAt = now;
+    }
+
+    void clearReturnDraft() {
+        this.returnDraft = null;
+        this.returnDraftAt = null;
     }
 
     void approve(UUID reviewer, Instant now) {
         this.status = AdmissionStateMachine.approveItem(status);
+        clearReturnDraft();
         review(reviewer, now);
     }
 
     void returnWith(String comment, UUID reviewer, Instant now) {
         this.status = AdmissionStateMachine.returnItem(status);
         this.returnComment = comment;
+        clearReturnDraft();
         review(reviewer, now);
     }
 
     void waive(String reason, UUID reviewer, Instant now) {
         this.status = AdmissionStateMachine.waiveItem(status);
         this.waiveReason = reason;
+        clearReturnDraft();
         review(reviewer, now);
     }
 
@@ -185,5 +224,13 @@ public class AdmissionItem {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public String getReturnDraft() {
+        return returnDraft;
+    }
+
+    public SubmittedBy getSubmittedBy() {
+        return submittedBy;
     }
 }

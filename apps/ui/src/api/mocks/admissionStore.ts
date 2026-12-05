@@ -39,6 +39,9 @@ interface StoredItem {
   required: boolean;
   status: ItemStatus;
   returnComment: string | null;
+  /** Marcado para devolver no próximo lote (DEC-RH-91). */
+  returnDraft?: string | null;
+  submittedBy?: 'ADMITTEE' | 'HR' | null;
   waiveReason: string | null;
   submittedAt: string | null;
   reviewedAt: string | null;
@@ -448,15 +451,18 @@ export function next(s: AdmissionStatus, action: Action): AdmissionStatus {
 }
 
 const admitteeCanEdit = (s: AdmissionStatus) => s === 'AWAITING_ADMITTEE' || s === 'RETURNED';
-const canReview = (s: AdmissionStatus) => s === 'IN_REVIEW' || s === 'RETURNED';
+// O RH confere cada item quando ele chega (DEC-RH-91).
+const canReview = (s: AdmissionStatus) => s === 'AWAITING_ADMITTEE' || s === 'IN_REVIEW' || s === 'RETURNED';
 const canGenerate = (s: AdmissionStatus) => s === 'AWAITING_ADMITTEE' || s === 'IN_REVIEW' || s === 'RETURNED';
 
-function submitItem(i: StoredItem) {
+function submitItem(i: StoredItem, by: 'ADMITTEE' | 'HR' = 'ADMITTEE') {
   if (i.status === 'APPROVED' || i.status === 'WAIVED') {
     throw new MockError(409, i.status === 'APPROVED' ? 'Esse item já foi aprovado pelo RH.' : 'Esse item foi dispensado pelo RH.');
   }
   i.status = 'SUBMITTED';
   i.submittedAt = now();
+  i.submittedBy = by;
+  i.returnDraft = null;
 }
 
 // ---------- visões ----------
@@ -521,6 +527,8 @@ function detail(a: StoredAdmission, audience: Audience): AdmissionDetail {
           reviewedAt: i.reviewedAt,
           acknowledgedAt: i.acknowledgedAt,
           documents: manager ? [] : a.documents.filter((d) => d.itemId === i.id).map(publicDoc),
+          returnDraft: hr ? (i.returnDraft ?? null) : null,
+          submittedBy: i.submittedBy ?? null,
         };
       }),
   })).filter((s) => s.items.length > 0);
@@ -677,6 +685,7 @@ export function reviewItem(companyId: string, v: Viewer | null, id: string, item
   if (kind !== 'approve' && !text?.trim()) {
     throw new MockError(400, kind === 'return' ? 'Escreva o que precisa ser corrigido.' : 'Informe o motivo da dispensa.');
   }
+  i.returnDraft = null;
   if (kind === 'approve') {
     if (i.status !== 'SUBMITTED') throw new MockError(409, 'Só um item enviado pode ser aprovado.');
     i.status = 'APPROVED';
@@ -684,7 +693,7 @@ export function reviewItem(companyId: string, v: Viewer | null, id: string, item
     if (i.status !== 'SUBMITTED' && i.status !== 'APPROVED') throw new MockError(409, 'Só um item enviado ou aprovado pode ser devolvido.');
     i.status = 'RETURNED';
     i.returnComment = text!.trim();
-    a.status = next(a.status, 'RETURN_ITEM');
+    if (a.status !== 'AWAITING_ADMITTEE') a.status = next(a.status, 'RETURN_ITEM');
   } else {
     if (i.status === 'APPROVED' || i.status === 'WAIVED') throw new MockError(409, 'Esse item já está resolvido.');
     i.status = 'WAIVED';
@@ -721,17 +730,86 @@ export function generateDocuments(companyId: string, v: Viewer | null, id: strin
   return commit(detail(a, 'HR'));
 }
 
+/** O RH anexa no item (DEC-RH-102): documento que chegou por fora (FILE) ou a versão assinada de um gerado. */
 export function uploadSigned(companyId: string, v: Viewer | null, id: string, itemId: string, name: string, type: string, base64: string) {
   const a = forHr(companyId, v, id);
   if (!canGenerate(a.status)) throw new MockError(409, 'Não dá para anexar documentos nesta etapa da admissão.');
   const i = item(a, itemId);
-  if (byCode(i.code).kind !== 'GENERATED_DOCUMENT') throw new MockError(422, 'Só documentos gerados recebem a versão assinada.');
-  if (!a.documents.some((d) => d.itemId === i.id)) throw new MockError(422, 'Gere o documento antes de anexar a versão assinada.');
+  const kind = byCode(i.code).kind;
+  if (kind === 'GENERATED_DOCUMENT') {
+    if (!a.documents.some((d) => d.itemId === i.id)) throw new MockError(422, 'Gere o documento antes de anexar a versão assinada.');
+  } else if (kind !== 'FILE') {
+    throw new MockError(422, 'Esse item não recebe arquivo.');
+  }
+  if (!a.membershipId) throw new MockError(422, 'O admitido ainda não aceitou o convite.');
   checkFile(name, type, base64);
-  submitItem(i);
+  submitItem(i, 'HR');
   addFile(state, a, i, name, type, 'UPLOADED', base64);
-  a.timeline.push(entry('UPLOAD_FILE', v!.name, { requirement: i.code }));
+  a.timeline.push(entry('UPLOAD_FILE', v!.name, { requirement: i.code, by: 'HR' }));
   return commit(detail(a, 'HR'));
+}
+
+// ---------- devolução em lote (DEC-RH-91, DEC-RH-110), como o AdmissionReturnService ----------
+
+function reviewable(companyId: string, v: Viewer | null, id: string) {
+  const a = forHr(companyId, v, id);
+  if (!canReview(a.status)) throw new MockError(409, 'A admissão não está em conferência.');
+  return a;
+}
+
+export function markReturn(companyId: string, v: Viewer | null, id: string, itemId: string, text?: string) {
+  if (!text?.trim()) throw new MockError(422, 'Escreva o que precisa ser corrigido.');
+  const a = reviewable(companyId, v, id);
+  const i = item(a, itemId);
+  if (i.status !== 'SUBMITTED' && i.status !== 'APPROVED') throw new MockError(409, 'Só um item enviado ou aprovado pode ser marcado para devolver.');
+  i.returnDraft = text.trim();
+  return commit(detail(a, 'HR'));
+}
+
+export function unmarkReturn(companyId: string, v: Viewer | null, id: string, itemId: string) {
+  const a = reviewable(companyId, v, id);
+  item(a, itemId).returnDraft = null;
+  return commit(detail(a, 'HR'));
+}
+
+export function sendReturnBatch(companyId: string, v: Viewer | null, id: string) {
+  const a = reviewable(companyId, v, id);
+  const marked = a.items.filter((i) => i.returnDraft);
+  if (!marked.length) throw new MockError(422, 'Nenhum item marcado para devolver.');
+  for (const i of marked) {
+    i.status = 'RETURNED';
+    i.returnComment = i.returnDraft!;
+    i.returnDraft = null;
+    i.reviewedAt = now();
+  }
+  if (a.status !== 'AWAITING_ADMITTEE') a.status = next(a.status, 'RETURN_ITEM');
+  a.timeline.push(entry('RETURN_BATCH', v!.name, { items: marked.length }));
+  return commit(detail(a, 'HR'));
+}
+
+/** Mesmo texto do AdmissionReturnService.render: sem o motivo nem o documento (DEC-RH-89). */
+export function returnMessage(companyId: string, v: Viewer | null, id: string, origin: string) {
+  const a = forHr(companyId, v, id);
+  const count = a.items.filter((i) => i.status === 'RETURNED').length;
+  if (!count) throw new MockError(422, 'Não há itens devolvidos para avisar.');
+  const c = companies.find((x) => x.id === companyId);
+  const company = c?.tradeName || c?.legalName || 'Empresa';
+  const first = a.inviteeName.trim().split(/\s+/)[0];
+  const subject = `${company}: ${count === 1 ? '1 item da sua admissão precisa de ajuste' : `${count} itens da sua admissão precisam de ajuste`}`;
+  const body = count === 1
+    ? 'O RH conferiu o que você enviou e 1 item precisa ser corrigido. Entre no Arktall para ver o que mudar e reenviar.'
+    : `O RH conferiu o que você enviou e ${count} itens precisam ser corrigidos. Entre no Arktall para ver o que mudar em cada um e reenviar.`;
+  const link = `${origin}/c/${companyId}/admissao`;
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const brand = '#5b4bdb';
+  const html = `<!DOCTYPE html><html lang="pt-BR"><body style="margin:0;padding:32px 12px;background:#f4f4f7;font-family:Arial,Helvetica,sans-serif;color:#1f2330;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;">
+<tr><td style="background:${brand};padding:20px 28px;color:#fff;font-size:18px;font-weight:bold;">${esc(company)}</td></tr>
+<tr><td style="padding:28px;"><p style="margin:0 0 12px;font-size:16px;">Olá, ${esc(first)}!</p><p style="margin:0 0 20px;font-size:15px;line-height:22px;">${esc(body)}</p>
+<a href="${esc(link)}" style="display:inline-block;padding:12px 22px;background:${brand};border-radius:8px;color:#fff;font-weight:bold;text-decoration:none;">Ver o que corrigir</a>
+<p style="margin:20px 0 0;font-size:12px;color:#6b7080;">Se o botão não abrir, copie este endereço no navegador:<br/>${esc(link)}</p></td></tr>
+<tr><td style="padding:14px 28px;border-top:1px solid #ececf1;font-size:11px;color:#9a9eac;">feito com Arktall</td></tr></table></body></html>`;
+  return { subject, html, text: `Olá, ${first}!\n\n${body}\n\n${link}\n\n${company}`, count };
 }
 
 function blocking(a: StoredAdmission) {

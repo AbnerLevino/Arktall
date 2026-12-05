@@ -15,6 +15,8 @@ import com.arktall.admission.web.dto.GenerateRequest;
 import com.arktall.admission.web.dto.OptionalCommentRequest;
 import com.arktall.admission.web.dto.StartRequest;
 import com.arktall.admission.web.dto.StartedResponse;
+import com.arktall.admission.web.dto.ReturnMessageResponse;
+import com.arktall.admission.AdmissionReturnService;
 import com.arktall.admission.web.dto.GroupResponse;
 import com.arktall.admission.web.dto.GroupStartedResponse;
 import com.arktall.admission.web.dto.StartGroupRequest;
@@ -31,6 +33,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -52,18 +56,21 @@ public class AdmissionController {
     private final AdmissionViews views;
     private final AdmissionFormService formService;
     private final AdmissionFileService fileService;
+    private final AdmissionReturnService returnService;
     private final AdmissionDocumentService documentService;
     private final AdmissionClosingService closingService;
     private final AdmissionExportService exportService;
 
     public AdmissionController(AdmissionService admissionService, AdmissionAccess access, AdmissionViews views,
                                AdmissionFormService formService, AdmissionFileService fileService,
+                               AdmissionReturnService returnService,
                                AdmissionDocumentService documentService, AdmissionClosingService closingService,
                                AdmissionExportService exportService) {
         this.closingService = closingService;
         this.exportService = exportService;
         this.documentService = documentService;
         this.fileService = fileService;
+        this.returnService = returnService;
         this.admissionService = admissionService;
         this.access = access;
         this.views = views;
@@ -220,6 +227,41 @@ public class AdmissionController {
             throws IOException {
         fileService.uploadSignedByHr(context, admissionId, itemId, file.getOriginalFilename(), file.getBytes());
         return hrDetail(context, admissionId);
+    }
+
+    /** Marca o item para devolver no próximo lote (DEC-RH-91); a pessoa só vê quando o lote for enviado. */
+    @PutMapping("/{admissionId}/items/{itemId}/return-mark")
+    public ResponseEntity<DetailResponse> markReturn(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId, @PathVariable UUID itemId, @Valid @RequestBody CommentRequest request) {
+        returnService.mark(context, admissionId, itemId, request.text());
+        return hrDetail(context, admissionId);
+    }
+
+    @DeleteMapping("/{admissionId}/items/{itemId}/return-mark")
+    public ResponseEntity<DetailResponse> unmarkReturn(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId, @PathVariable UUID itemId) {
+        returnService.unmark(context, admissionId, itemId);
+        return hrDetail(context, admissionId);
+    }
+
+    /** Envia o lote de devoluções de uma vez (DEC-RH-110). */
+    @PostMapping("/{admissionId}/return-batch")
+    public ResponseEntity<DetailResponse> sendReturnBatch(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId) {
+        returnService.sendBatch(context, admissionId);
+        return hrDetail(context, admissionId);
+    }
+
+    /** A mensagem pronta do aviso de devolução: assunto, HTML com a marca da empresa e texto simples. */
+    @GetMapping("/{admissionId}/return-message")
+    public ResponseEntity<ReturnMessageResponse> returnMessage(
+            @RequireRole({MembershipRole.HR, MembershipRole.ADMIN}) CompanyContext context,
+            @PathVariable UUID admissionId) {
+        AdmissionReturnService.Message m = returnService.message(context, admissionId);
+        return ResponseEntity.ok(new ReturnMessageResponse(m.subject(), m.html(), m.text(), m.count()));
     }
 
     /** Ficha do admitido para o RH: CPF, conta e Pix mascarados, sem dados sensíveis. */

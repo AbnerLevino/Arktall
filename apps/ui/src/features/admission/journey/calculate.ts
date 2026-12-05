@@ -94,8 +94,8 @@ export function calculateJourney(input: JourneyInput): Journey {
   }
   const concluded = input.status === 'CONCLUDED';
   const cancelled = input.status === 'CANCELLED';
-  // Hoje o RH só confere depois que a pessoa envia tudo; sai na fatia 4 (DEC-RH-91).
-  const reviewable = input.status === 'IN_REVIEW' || input.status === 'RETURNED';
+  // O RH confere cada item quando ele chega, não só depois do envio final (DEC-RH-91).
+  const reviewable = input.status === 'AWAITING_ADMITTEE' || input.status === 'IN_REVIEW' || input.status === 'RETURNED';
 
   const steps: JourneyStep[] = [];
   const proposalDone = input.inviteAccepted || concluded;

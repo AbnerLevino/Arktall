@@ -18,6 +18,8 @@ const item = (over: Partial<AdmissionItem>): AdmissionItem => ({
   reviewedAt: null,
   acknowledgedAt: null,
   documents: [],
+  returnDraft: null,
+  submittedBy: null,
   ...over,
 });
 

@@ -4,7 +4,8 @@
 import type { AdmissionDetail, AdmissionItem, AdmissionSection, AdmissionStatus, ItemStatus, RequirementSection } from './types';
 
 export const admitteeCanEdit = (s: AdmissionStatus) => s === 'AWAITING_ADMITTEE' || s === 'RETURNED';
-export const canReview = (s: AdmissionStatus) => s === 'IN_REVIEW' || s === 'RETURNED';
+/** O RH confere cada item quando ele chega, não só depois do envio final (DEC-RH-91). */
+export const canReview = (s: AdmissionStatus) => s === 'AWAITING_ADMITTEE' || s === 'IN_REVIEW' || s === 'RETURNED';
 export const canGenerate = (s: AdmissionStatus) => s === 'AWAITING_ADMITTEE' || s === 'IN_REVIEW' || s === 'RETURNED';
 export const canExport = (s: AdmissionStatus) => s === 'IN_REVIEW' || s === 'WITH_ACCOUNTANT';
 export const canConclude = (s: AdmissionStatus) => s === 'IN_REVIEW' || s === 'WITH_ACCOUNTANT';

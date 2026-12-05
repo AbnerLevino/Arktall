@@ -70,6 +70,17 @@ export interface AdmissionItem {
   reviewedAt: IsoInstant | null;
   acknowledgedAt: IsoInstant | null;
   documents: AdmissionDocument[];
+  /** Só para o RH: marcado para devolver no próximo lote (DEC-RH-91). */
+  returnDraft: string | null;
+  /** Quem enviou: a pessoa, ou o RH quando o documento chegou por fora (DEC-RH-102). */
+  submittedBy: 'ADMITTEE' | 'HR' | null;
+}
+
+export interface ReturnMessage {
+  subject: string;
+  html: string;
+  text: string;
+  count: number;
 }
 
 export interface AdmissionSection {

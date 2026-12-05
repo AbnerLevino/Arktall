@@ -15,17 +15,21 @@ export type RowProps = {
   onAsk: (kind: 'return' | 'waive', item: AdmissionItem) => void;
   onRegenerate: (item: AdmissionItem) => void;
   onUploadSigned: (item: AdmissionItem, file: File) => void;
+  /** Tira a marcação de devolver (DEC-RH-91). */
+  onUnmark: (item: AdmissionItem) => void;
 };
 
 /** Linha de apoio do item: quem fez o quê e quando. */
 export function itemSubtitle(item: AdmissionItem): string {
+  if (item.returnDraft) return `Vai devolver: ${item.returnDraft}`;
+  if (item.submittedBy === 'HR' && item.submittedAt) return `Anexado pelo RH em ${dateTimeBR(item.submittedAt)}`;
   if (item.kind === 'GENERATED_DOCUMENT') return currentDocument(item) ? 'Gerado pelo Arktall' : 'O RH gera a partir dos dados';
   if (item.kind === 'ACKNOWLEDGEMENT') return item.acknowledgedAt ? `Ciência em ${dateTimeBR(item.acknowledgedAt)}` : 'Aguardando ciência';
   return item.submittedAt ? `Enviado em ${dateTimeBR(item.submittedAt)}` : 'Aguardando o admitido';
 }
 
 /**
- * Ações de revisão de um item: só Aprovar fica à vista; Devolver, Dispensar e as ações de documento gerado ficam no
+ * Ações de revisão de um item (atalhos na conferência: A aprova, D marca para devolver): só Aprovar fica à vista; Devolver, Dispensar e as ações de documento gerado ficam no
  * menu "⋯" (DEC-RH-74). modal={false}: o menu abre um Dialog (devolver/dispensar) e o modo modal do Radix travaria o
  * foco da página.
  */
@@ -33,12 +37,15 @@ export function ItemActions({ item, row, onApproved }: { item: AdmissionItem; ro
   const fileInput = useRef<HTMLInputElement>(null);
   const { a, busy } = row;
   const review = canReview(a.status);
-  const showApprove = review && item.status === 'SUBMITTED';
-  const showReturn = review && (item.status === 'SUBMITTED' || item.status === 'APPROVED');
+  const showApprove = review && item.status === 'SUBMITTED' && !item.returnDraft;
+  const showReturn = review && (item.status === 'SUBMITTED' || item.status === 'APPROVED') && !item.returnDraft;
+  const showUnmark = review && !!item.returnDraft;
+  // Documento que chegou por fora entra no item (DEC-RH-102).
+  const showAttach = item.kind === 'FILE' && a.inviteAccepted && canGenerate(a.status) && item.status !== 'APPROVED' && item.status !== 'WAIVED';
   const showWaive = review && ['PENDING', 'SUBMITTED', 'RETURNED'].includes(item.status);
   const showGenerated =
     item.kind === 'GENERATED_DOCUMENT' && currentDocument(item) !== null && canGenerate(a.status) && item.status !== 'APPROVED' && item.status !== 'WAIVED';
-  const hasMenu = showGenerated || showWaive || showReturn;
+  const hasMenu = showGenerated || showWaive || showReturn || showUnmark || showAttach;
   if (!showApprove && !hasMenu) return null;
   return (
     <>
@@ -66,7 +73,17 @@ export function ItemActions({ item, row, onApproved }: { item: AdmissionItem; ro
           <DropdownMenuContent align="end">
             {showReturn && (
               <DropdownMenuItem onSelect={() => row.onAsk('return', item)}>
-                <Undo2 className="size-3.5" /> Devolver
+                <Undo2 className="size-3.5" /> Marcar para devolver
+              </DropdownMenuItem>
+            )}
+            {showUnmark && (
+              <DropdownMenuItem onSelect={() => row.onUnmark(item)}>
+                <Undo2 className="size-3.5" /> Desmarcar devolução
+              </DropdownMenuItem>
+            )}
+            {showAttach && (
+              <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
+                <Upload className="size-3.5" /> Anexar arquivo recebido
               </DropdownMenuItem>
             )}
             {showWaive && (
@@ -87,7 +104,7 @@ export function ItemActions({ item, row, onApproved }: { item: AdmissionItem; ro
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {showGenerated && (
+      {(showGenerated || showAttach) && (
         <input
           ref={fileInput}
           type="file"
